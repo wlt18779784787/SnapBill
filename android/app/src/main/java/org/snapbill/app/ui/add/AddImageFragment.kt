@@ -84,22 +84,13 @@ class AddImageFragment : Fragment(R.layout.fragment_add_image) {
         val active = ModelConfigStore.getActiveModel()
         binding.currentModelHintImage.text =
             "当前模型：${active?.let { "${it.provider.name} · ${it.modelName}" } ?: "未配置"}"
-        when {
-            active == null -> {
-                binding.imagePromptText.text = "还没有配置模型，去设置里填一个 API Key 即可使用。"
-                binding.imagePromptCard.visibility = View.VISIBLE
-                binding.btnChooseImage.isEnabled = false
-            }
-            !active.supportsVision -> {
-                binding.imagePromptText.text =
-                    "当前模型 ${active.provider.name} 不支持图片，请到设置换一个支持看图的模型。"
-                binding.imagePromptCard.visibility = View.VISIBLE
-                binding.btnChooseImage.isEnabled = false
-            }
-            else -> {
-                binding.imagePromptCard.visibility = View.GONE
-                binding.btnChooseImage.isEnabled = !isProcessing
-            }
+        if (active == null) {
+            binding.imagePromptText.text = "还没有配置模型，去设置里填一个 API Key 即可使用。"
+            binding.imagePromptCard.visibility = View.VISIBLE
+            binding.btnChooseImage.isEnabled = false
+        } else {
+            binding.imagePromptCard.visibility = View.GONE
+            binding.btnChooseImage.isEnabled = !isProcessing
         }
     }
 
@@ -132,10 +123,6 @@ class AddImageFragment : Fragment(R.layout.fragment_add_image) {
         val active = ModelConfigStore.getActiveModel()
         if (active == null) {
             updateModelState()
-            return
-        }
-        if (!active.supportsVision) {
-            showImageError("当前模型 ${active.provider.name} 不支持图片，请到设置换一个支持看图的模型", true)
             return
         }
 

@@ -82,6 +82,62 @@ object TimeUtils {
         return fmt.format(start.time) to fmt.format(now.time)
     }
 
+    /** Inclusive [start, end] bill_time range for a given month (1..12). */
+    fun monthRange(year: Int, month: Int): Pair<String, String> {
+        val fmt = SimpleDateFormat(BILL_TIME_PATTERN, Locale.US)
+        val start = Calendar.getInstance().apply {
+            clear()
+            set(year, month - 1, 1, 0, 0, 0)
+        }
+        val lastDay = start.getActualMaximum(Calendar.DAY_OF_MONTH)
+        val end = Calendar.getInstance().apply {
+            clear()
+            set(year, month - 1, lastDay, 23, 59, 0)
+        }
+        return fmt.format(start.time) to fmt.format(end.time)
+    }
+
+    /** Inclusive [start, end] bill_time range for a whole year. */
+    fun yearRange(year: Int): Pair<String, String> =
+        String.format(Locale.US, "%04d-01-01 00:00", year) to
+            String.format(Locale.US, "%04d-12-31 23:59", year)
+
+    /** "今天" / "昨天" / "12月17日 周三" style label for bill list day sections. */
+    fun daySectionLabel(billTime: String): String {
+        val date = parseBillTime(billTime) ?: return billTime
+        val now = Calendar.getInstance()
+        val target = Calendar.getInstance().apply { time = date }
+        val yesterday = Calendar.getInstance().apply { add(Calendar.DAY_OF_YEAR, -1) }
+
+        val sameDay = isSameDay(target, now)
+        val isYesterday = isSameDay(target, yesterday)
+        val sameYear = target.get(Calendar.YEAR) == now.get(Calendar.YEAR)
+        val weekdays = arrayOf("周日", "周一", "周二", "周三", "周四", "周五", "周六")
+        val monthDay = "${target.get(Calendar.MONTH) + 1}月${target.get(Calendar.DAY_OF_MONTH)}日"
+        val weekday = weekdays[target.get(Calendar.DAY_OF_WEEK) - 1]
+
+        return when {
+            sameDay -> "今天"
+            isYesterday -> "昨天"
+            sameYear -> "$monthDay $weekday"
+            else -> "${target.get(Calendar.YEAR)}年$monthDay $weekday"
+        }
+    }
+
+    fun formatHm(billTime: String): String {
+        val date = parseBillTime(billTime) ?: return billTime
+        return SimpleDateFormat("HH:mm", Locale.US).format(date)
+    }
+
+    fun formatMonthDayHm(billTime: String): String {
+        val date = parseBillTime(billTime) ?: return billTime
+        return SimpleDateFormat("MM-dd HH:mm", Locale.US).format(date)
+    }
+
+    private fun isSameDay(a: Calendar, b: Calendar): Boolean =
+        a.get(Calendar.YEAR) == b.get(Calendar.YEAR) &&
+            a.get(Calendar.DAY_OF_YEAR) == b.get(Calendar.DAY_OF_YEAR)
+
     fun toDateParts(billTime: String): Triple<Int, Int, Int>? {
         val date = parseBillTime(billTime) ?: return null
         val cal = Calendar.getInstance().apply { time = date }

@@ -8,7 +8,6 @@ data class ModelProvider(
     val name: String,
     val defaultBaseUrl: String,
     val defaultModel: String,
-    val supportsVision: Boolean,
     val isCustom: Boolean = false
 )
 
@@ -23,29 +22,25 @@ object ModelProviders {
             id = DEEPSEEK,
             name = "DeepSeek",
             defaultBaseUrl = "https://api.deepseek.com/v1",
-            defaultModel = "deepseek-chat",
-            supportsVision = false
+            defaultModel = "deepseek-chat"
         ),
         ModelProvider(
             id = KIMI,
             name = "Kimi",
             defaultBaseUrl = "https://api.moonshot.cn/v1",
-            defaultModel = "kimi-latest",
-            supportsVision = true
+            defaultModel = "kimi-latest"
         ),
         ModelProvider(
             id = YUANBAO,
             name = "腾讯元宝",
             defaultBaseUrl = "https://api.hunyuan.cloud.tencent.com/v1",
-            defaultModel = "hunyuan-vision",
-            supportsVision = true
+            defaultModel = "hunyuan-vision"
         ),
         ModelProvider(
             id = CUSTOM,
             name = "自定义",
             defaultBaseUrl = "",
             defaultModel = "",
-            supportsVision = true,
             isCustom = true
         )
     )
@@ -57,8 +52,7 @@ data class ActiveModel(
     val provider: ModelProvider,
     val apiKey: String,
     val modelName: String,
-    val baseUrl: String,
-    val supportsVision: Boolean
+    val baseUrl: String
 )
 
 object ModelConfigStore {
@@ -133,8 +127,7 @@ object ModelConfigStore {
             provider = provider,
             apiKey = getApiKey(provider.id),
             modelName = getModelName(provider.id),
-            baseUrl = getBaseUrl(provider.id),
-            supportsVision = provider.supportsVision
+            baseUrl = getBaseUrl(provider.id)
         )
     }
 

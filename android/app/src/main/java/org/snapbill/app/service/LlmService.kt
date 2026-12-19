@@ -31,16 +31,10 @@ object LlmService {
     fun parseText(active: ActiveModel, text: String): ParsedBill {
         val userContent = "请解析下面这条记账内容：\n$text"
         val content = callChat(active, buildSystemPrompt(), userContent)
-        return parseBillJson(content)
+        return parseBillJson(content, sourceText = text)
     }
 
     fun parseImage(active: ActiveModel, base64Jpeg: String): ParsedBill {
-        if (!active.supportsVision) {
-            throw LlmException(
-                "当前模型 ${active.provider.name} 不支持图片，请到设置换一个支持看图的模型",
-                "NO_VISION"
-            )
-        }
         val content = JSONArray()
             .put(JSONObject().put("type", "text").put("text", "请识别这张账单图片中的消费或收入信息，并按规则解析。"))
             .put(
@@ -48,7 +42,7 @@ object LlmService {
                     .put("image_url", JSONObject().put("url", "data:image/jpeg;base64,$base64Jpeg"))
             )
         val reply = callChat(active, buildSystemPrompt(), content)
-        return parseBillJson(reply)
+        return parseBillJson(reply, sourceText = null)
     }
 
     fun testConnection(active: ActiveModel): String {
@@ -168,7 +162,8 @@ object LlmService {
             code == 429 -> LlmException("请求太频繁或额度不足，请稍后再试")
             code in 500..599 -> LlmException("模型服务暂时不可用（HTTP $code）")
             (code == 400 || code == 422) && visionRelated -> LlmException(
-                "当前模型 ${active.provider.name} 不支持图片，请到设置换一个支持看图的模型",
+                "当前模型 ${active.provider.name} 无法识别图片" +
+                    (if (message.isNotBlank()) "：$message" else ""),
                 "NO_VISION"
             )
             (code == 400 || code == 422) && lower.contains("model") ->
@@ -192,7 +187,7 @@ object LlmService {
         }
     }
 
-    private fun parseBillJson(content: String): ParsedBill {
+    private fun parseBillJson(content: String, sourceText: String?): ParsedBill {
         var text = content.trim()
         text = text.replace(Regex("^```(?:json)?\\s*", RegexOption.IGNORE_CASE), "")
             .replace(Regex("\\s*```$"), "")
@@ -227,7 +222,10 @@ object LlmService {
         val category = Categories.normalize(obj.optString("category"))
         val merchant = obj.optString("merchant").trim()
         val note = obj.optString("note").trim()
-        val billTime = TimeUtils.normalizeBillTime(obj.optString("bill_time"))
+        val billTime = sanitizeBillTime(
+            TimeUtils.normalizeBillTime(obj.optString("bill_time")),
+            sourceText
+        )
 
         return ParsedBill(
             amount = amount,
@@ -238,6 +236,36 @@ object LlmService {
             billTime = billTime
         )
     }
+
+    /**
+     * Models sometimes invent a date/time (e.g. a year from their training data), which makes
+     * the saved bill disappear from the current period's list and statistics. Keep the model's
+     * time only when the input actually mentions a date/time or the timestamp is sane.
+     */
+    private fun sanitizeBillTime(billTime: String, sourceText: String?): String {
+        val parsedDate = TimeUtils.parseBillTime(billTime) ?: return TimeUtils.nowBillTime()
+        val diff = parsedDate.time - System.currentTimeMillis()
+        val day = 24L * 3600 * 1000
+
+        if (sourceText != null) {
+            val hasExplicitTime = DATE_HINT_REGEX.containsMatchIn(sourceText)
+            if (!hasExplicitTime) {
+                return if (kotlin.math.abs(diff) <= 10 * 60 * 1000L) billTime
+                else TimeUtils.nowBillTime()
+            }
+            return if (diff > -366 * day && diff < 366 * day) billTime
+            else TimeUtils.nowBillTime()
+        }
+
+        // Image receipts: past dates are fine, reject obviously future timestamps.
+        return if (diff > -3660 * day && diff < day) billTime else TimeUtils.nowBillTime()
+    }
+
+    private val DATE_HINT_REGEX = Regex(
+        "今天|今日|昨天|昨日|前天|明天|后天|上周|本周|这周|下周|上个月|上月|本月|这个月|下个月|" +
+            "去年|今年|明年|星期|周[一二三四五六日天]|上午|下午|中午|早上|晚上|凌晨|昨晚|今晚|今早|明早|" +
+            "\\d{1,4}\\s*[年/.-]\\s*\\d{1,2}|\\d{1,2}\\s*[月日号]|\\d{1,2}\\s*[:点时]"
+    )
 
     private fun validateConfig(active: ActiveModel) {
         if (active.apiKey.isBlank()) throw LlmException("请先填写 API Key")

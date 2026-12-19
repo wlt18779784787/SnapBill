@@ -52,9 +52,7 @@ class ProviderConfigFragment : Fragment(R.layout.fragment_provider_config) {
         } else {
             "默认：${provider.defaultBaseUrl}（可修改）"
         }
-        if (!provider.supportsVision) {
-            binding.apiKeyLayout.helperText = "该服务商不支持图片记账，仅可用于文字记账"
-        }
+        binding.apiKeyLayout.helperText = "图片记账会直接调用当前模型，识别失败时会显示原因"
 
         binding.btnBack.setOnClickListener { parentFragmentManager.popBackStack() }
         binding.btnSave.setOnClickListener { save() }
@@ -109,8 +107,7 @@ class ProviderConfigFragment : Fragment(R.layout.fragment_provider_config) {
             provider = provider,
             apiKey = apiKey,
             modelName = modelName,
-            baseUrl = baseUrl,
-            supportsVision = provider.supportsVision
+            baseUrl = baseUrl
         )
         binding.btnTest.isEnabled = false
         binding.btnTest.text = "测试中…"

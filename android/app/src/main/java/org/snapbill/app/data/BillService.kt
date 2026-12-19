@@ -69,6 +69,15 @@ object BillService {
 
     fun getBillsByRange(rangeType: String): List<Bill> {
         val (start, end) = TimeUtils.billTimeRange(rangeType)
+        return getBillsBetween(start, end)
+    }
+
+    fun getBillsByPeriod(period: Period): List<Bill> {
+        val (start, end) = period.range()
+        return getBillsBetween(start, end)
+    }
+
+    private fun getBillsBetween(start: String, end: String): List<Bill> {
         db().readableDatabase.query(
             "bills", null, "bill_time >= ? AND bill_time <= ?", arrayOf(start, end),
             null, null, "bill_time DESC, id DESC"
@@ -92,6 +101,15 @@ object BillService {
 
     fun getCategoryStats(rangeType: String): List<CategoryStat> {
         val (start, end) = TimeUtils.billTimeRange(rangeType)
+        return getCategoryStatsBetween(start, end)
+    }
+
+    fun getCategoryStats(period: Period): List<CategoryStat> {
+        val (start, end) = period.range()
+        return getCategoryStatsBetween(start, end)
+    }
+
+    private fun getCategoryStatsBetween(start: String, end: String): List<CategoryStat> {
         val map = LinkedHashMap<String, DoubleArray>() // [income, expense]
         db().readableDatabase.rawQuery(
             """
