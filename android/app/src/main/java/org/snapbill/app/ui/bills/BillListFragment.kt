@@ -118,7 +118,7 @@ class BillListFragment : Fragment(R.layout.fragment_bill_list) {
         }
 
         binding.btnGoAdd.setOnClickListener {
-            (activity as? MainActivity)?.openAddBillSheet()
+            (activity as? MainActivity)?.openAddBill()
         }
 
         parentFragmentManager.setFragmentResultListener(

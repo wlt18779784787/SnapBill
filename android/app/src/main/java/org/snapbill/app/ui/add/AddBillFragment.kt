@@ -1,23 +1,18 @@
 package org.snapbill.app.ui.add
 
-import android.content.DialogInterface
 import android.content.Context
 import android.net.Uri
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
-import android.view.WindowManager
 import android.view.inputmethod.InputMethodManager
+import android.widget.LinearLayout
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.FileProvider
-import androidx.core.content.ContextCompat
-import androidx.core.os.bundleOf
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.lifecycleScope
-import com.google.android.material.bottomsheet.BottomSheetDialog
-import com.google.android.material.bottomsheet.BottomSheetDialogFragment
 import com.google.android.material.datepicker.MaterialDatePicker
 import com.google.android.material.timepicker.MaterialTimePicker
 import com.google.android.material.timepicker.TimeFormat
@@ -28,15 +23,18 @@ import org.snapbill.app.MainActivity
 import org.snapbill.app.R
 import org.snapbill.app.data.Bill
 import org.snapbill.app.data.BillService
+import org.snapbill.app.data.Categories
 import org.snapbill.app.data.ModelConfigStore
 import org.snapbill.app.data.SubCategories
-import org.snapbill.app.databinding.SheetAddBillBinding
+import org.snapbill.app.databinding.FragmentAddBillBinding
+import org.snapbill.app.databinding.ItemCategoryBinding
+import org.snapbill.app.databinding.ItemSubcategoryBinding
 import org.snapbill.app.service.LlmService
-import org.snapbill.app.ui.bills.CategorySheet
-import org.snapbill.app.ui.bills.SubcategorySheet
 import org.snapbill.app.util.ImageUtils
 import org.snapbill.app.util.TimeUtils
 import org.snapbill.app.util.categoryIcon
+import org.snapbill.app.util.color
+import org.snapbill.app.util.tint
 import java.io.File
 import java.text.SimpleDateFormat
 import java.util.Calendar
@@ -44,9 +42,9 @@ import java.util.Date
 import java.util.Locale
 import java.util.TimeZone
 
-class AddBillSheet : BottomSheetDialogFragment() {
+class AddBillFragment : Fragment(R.layout.fragment_add_bill) {
 
-    private var _binding: SheetAddBillBinding? = null
+    private var _binding: FragmentAddBillBinding? = null
     private val binding get() = _binding!!
 
     private var selectedImageUri: Uri? = null
@@ -76,7 +74,7 @@ class AddBillSheet : BottomSheetDialogFragment() {
         container: ViewGroup?,
         savedInstanceState: Bundle?
     ): View {
-        _binding = SheetAddBillBinding.inflate(inflater, container, false)
+        _binding = FragmentAddBillBinding.inflate(inflater, container, false)
         return binding.root
     }
 
@@ -84,6 +82,11 @@ class AddBillSheet : BottomSheetDialogFragment() {
         super.onViewCreated(view, savedInstanceState)
         isBusy = false
         selectedTime = TimeUtils.nowBillTime()
+        binding.manualTimeValue.text = selectedTime
+
+        binding.btnBack.setOnClickListener {
+            if (!isBusy) parentFragmentManager.popBackStack()
+        }
 
         binding.billModeGroup.check(R.id.btnModeAi)
         binding.billModeGroup.addOnButtonCheckedListener { _, checkedId, isChecked ->
@@ -91,11 +94,7 @@ class AddBillSheet : BottomSheetDialogFragment() {
             val manual = checkedId == R.id.btnModeManual
             binding.aiPanel.visibility = if (manual) View.GONE else View.VISIBLE
             binding.manualPanel.visibility = if (manual) View.VISIBLE else View.GONE
-            if (manual) {
-                hideKeyboard()
-            } else {
-                focusAiInput()
-            }
+            if (manual) hideKeyboard() else focusAiInput()
         }
 
         binding.btnPickImage.setOnClickListener {
@@ -115,73 +114,29 @@ class AddBillSheet : BottomSheetDialogFragment() {
             }
         }
         binding.btnRemoveImage.setOnClickListener {
-            if (isBusy) return@setOnClickListener
-            clearSelectedImage()
+            if (!isBusy) clearSelectedImage()
         }
         binding.btnAiSend.setOnClickListener { submitAi() }
 
         binding.manualTypeGroup.check(R.id.btnManualExpense)
-        binding.manualTimeValue.text = selectedTime
-        binding.manualCategoryValue.text = "请选择"
-        binding.manualSubcategoryValue.text = SubCategories.UNCATEGORIZED
-
-        binding.rowManualCategory.setOnClickListener {
-            if (isBusy) return@setOnClickListener
-            CategorySheet.newInstance(selectedCategory ?: "其他")
-                .show(parentFragmentManager, "categorySheet")
-        }
-        parentFragmentManager.setFragmentResultListener(
-            CategorySheet.REQUEST_KEY, viewLifecycleOwner
-        ) { _, bundle ->
-            val category = bundle.getString(CategorySheet.RESULT_KEY) ?: return@setFragmentResultListener
-            selectedCategory = category
-            selectedSubcategory = SubCategories.normalize(category, selectedSubcategory)
-            binding.manualCategoryValue.text = category
-            binding.manualCategoryIcon.setImageResource(categoryIcon(category))
-            binding.manualSubcategoryValue.text = SubCategories.displayName(selectedSubcategory)
-            binding.manualErrorText.visibility = View.GONE
-        }
-
-        binding.rowManualSubcategory.setOnClickListener {
-            if (isBusy) return@setOnClickListener
-            val category = selectedCategory
-            if (category == null) {
-                showManualError("请先选择一级分类")
-                return@setOnClickListener
-            }
-            SubcategorySheet.newInstance(category, selectedSubcategory)
-                .show(parentFragmentManager, "subcategorySheet")
-        }
-        parentFragmentManager.setFragmentResultListener(
-            SubcategorySheet.REQUEST_KEY, viewLifecycleOwner
-        ) { _, bundle ->
-            selectedSubcategory = bundle.getString(SubcategorySheet.RESULT_KEY).orEmpty()
-            binding.manualSubcategoryValue.text = SubCategories.displayName(selectedSubcategory)
-        }
-
+        renderCategoryGrid()
+        renderSubcategoryGrid()
         binding.rowManualTime.setOnClickListener {
-            if (isBusy) return@setOnClickListener
-            pickDate()
+            if (!isBusy) pickDate()
         }
         binding.btnManualSave.setOnClickListener { saveManual() }
 
         focusAiInput()
     }
 
-    override fun onStart() {
-        super.onStart()
-        val dialog = dialog as? BottomSheetDialog ?: return
-        dialog.behavior.state = com.google.android.material.bottomsheet.BottomSheetBehavior.STATE_EXPANDED
-        dialog.behavior.skipCollapsed = true
-        dialog.window?.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
-        val sheet = dialog.findViewById<View>(com.google.android.material.R.id.design_bottom_sheet)
-        sheet?.setBackgroundResource(android.R.color.transparent)
-        (activity as? MainActivity)?.setAddSheetOpen(true)
-    }
-
-    override fun onDismiss(dialog: DialogInterface) {
-        super.onDismiss(dialog)
-        (activity as? MainActivity)?.setAddSheetOpen(false)
+    override fun onResume() {
+        super.onResume()
+        val active = ModelConfigStore.getActiveModel()
+        binding.aiModelHint.text = if (active == null) {
+            "当前模型：未配置（请先到设置里配置模型）"
+        } else {
+            "当前模型：${active.provider.name} · ${active.modelName}"
+        }
     }
 
     private fun focusAiInput() {
@@ -190,7 +145,7 @@ class AddBillSheet : BottomSheetDialogFragment() {
             binding.aiInput.requestFocus()
             val imm = requireContext().getSystemService(Context.INPUT_METHOD_SERVICE) as? InputMethodManager
             imm?.showSoftInput(binding.aiInput, InputMethodManager.SHOW_IMPLICIT)
-        }, 180)
+        }, 200)
     }
 
     private fun hideKeyboard() {
@@ -206,10 +161,10 @@ class AddBillSheet : BottomSheetDialogFragment() {
         binding.btnPickImage.isEnabled = !busy
         binding.btnRemoveImage.isEnabled = !busy
         binding.btnManualSave.isEnabled = !busy
-        binding.billModeGroup.children().forEach { it.isEnabled = !busy }
+        for (i in 0 until binding.billModeGroup.childCount) {
+            binding.billModeGroup.getChildAt(i).isEnabled = !busy
+        }
     }
-
-    private fun ViewGroup.children() = (0 until childCount).map { getChildAt(it) }
 
     private fun showAiError(message: String) {
         binding.aiErrorText.text = message
@@ -219,6 +174,98 @@ class AddBillSheet : BottomSheetDialogFragment() {
     private fun showManualError(message: String) {
         binding.manualErrorText.text = message
         binding.manualErrorText.visibility = View.VISIBLE
+    }
+
+    private fun renderCategoryGrid() {
+        val container = binding.manualCategoryContainer
+        container.removeAllViews()
+        val context = requireContext()
+        var row: LinearLayout? = null
+        Categories.ALL.forEachIndexed { index, category ->
+            if (index % 4 == 0) {
+                row = LinearLayout(context).apply { orientation = LinearLayout.HORIZONTAL }
+                container.addView(row, LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT
+                ))
+            }
+            val item = ItemCategoryBinding.inflate(layoutInflater, row, false)
+            val lp = item.root.layoutParams as? LinearLayout.LayoutParams
+                ?: LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT)
+            lp.width = 0
+            lp.weight = 1f
+            item.root.layoutParams = lp
+            val selected = category == selectedCategory
+            item.root.isSelected = selected
+            item.catIcon.setImageResource(categoryIcon(category))
+            item.catIcon.tint(if (selected) R.color.theme_blue else R.color.text_secondary)
+            item.catName.text = category
+            item.catName.setTextColor(
+                context.color(if (selected) R.color.theme_blue else R.color.text_primary)
+            )
+            item.root.setOnClickListener {
+                if (isBusy) return@setOnClickListener
+                selectedCategory = category
+                selectedSubcategory = ""
+                binding.manualErrorText.visibility = View.GONE
+                renderCategoryGrid()
+                renderSubcategoryGrid()
+            }
+            row?.addView(item.root)
+        }
+        val remainder = Categories.ALL.size % 4
+        if (remainder != 0) {
+            repeat(4 - remainder) {
+                val spacer = View(context)
+                spacer.layoutParams = LinearLayout.LayoutParams(0, 1, 1f)
+                row?.addView(spacer)
+            }
+        }
+    }
+
+    private fun renderSubcategoryGrid() {
+        val category = selectedCategory
+        binding.manualSubcatHint.visibility = if (category == null) View.VISIBLE else View.GONE
+        binding.manualSubcategoryContainer.visibility =
+            if (category == null) View.GONE else View.VISIBLE
+        binding.manualSubcategoryContainer.removeAllViews()
+        if (category == null) return
+
+        val context = requireContext()
+        val options = listOf("") + SubCategories.forCategory(category)
+        var row: LinearLayout? = null
+        options.forEachIndexed { index, value ->
+            if (index % 3 == 0) {
+                row = LinearLayout(context).apply { orientation = LinearLayout.HORIZONTAL }
+                binding.manualSubcategoryContainer.addView(row, LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT
+                ))
+            }
+            val item = ItemSubcategoryBinding.inflate(layoutInflater, row, false)
+            val lp = item.root.layoutParams as? LinearLayout.LayoutParams
+                ?: LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT)
+            lp.width = 0
+            lp.weight = 1f
+            item.root.layoutParams = lp
+            item.subcatCell.text =
+                if (value.isEmpty()) SubCategories.UNCATEGORIZED else value
+            item.subcatCell.isSelected = value == selectedSubcategory
+            item.subcatCell.setOnClickListener {
+                if (isBusy) return@setOnClickListener
+                selectedSubcategory = value
+                renderSubcategoryGrid()
+            }
+            row?.addView(item.root)
+        }
+        val remainder = options.size % 3
+        if (remainder != 0) {
+            repeat(3 - remainder) {
+                val spacer = View(context)
+                spacer.layoutParams = LinearLayout.LayoutParams(0, 1, 1f)
+                row?.addView(spacer)
+            }
+        }
     }
 
     private fun launchGallery() {
@@ -310,7 +357,7 @@ class AddBillSheet : BottomSheetDialogFragment() {
                     draft.copy(id = id)
                 }
                 if (_binding == null) return@launch
-                dismiss()
+                parentFragmentManager.popBackStack()
                 host?.onBillSaved(bill)
             } catch (e: Exception) {
                 if (_binding == null) return@launch
@@ -322,12 +369,12 @@ class AddBillSheet : BottomSheetDialogFragment() {
 
     private fun saveManual() {
         if (isBusy) return
-        binding.manualAmountLayout.error = null
         binding.manualErrorText.visibility = View.GONE
 
         val amount = binding.manualAmountInput.text?.toString()?.trim()?.toDoubleOrNull()
         if (amount == null || !amount.isFinite() || amount <= 0.0) {
-            binding.manualAmountLayout.error = "请输入大于 0 的金额"
+            showManualError("请输入大于 0 的金额")
+            binding.manualAmountInput.requestFocus()
             return
         }
         val category = selectedCategory
@@ -360,7 +407,7 @@ class AddBillSheet : BottomSheetDialogFragment() {
                     draft.copy(id = id)
                 }
                 if (_binding == null) return@launch
-                dismiss()
+                parentFragmentManager.popBackStack()
                 host?.onBillSaved(bill)
             } catch (e: Exception) {
                 if (_binding == null) return@launch
@@ -428,8 +475,6 @@ class AddBillSheet : BottomSheetDialogFragment() {
     }
 
     companion object {
-        const val TAG = "addBillSheet"
-
-        fun newInstance(): AddBillSheet = AddBillSheet()
+        fun newInstance(): AddBillFragment = AddBillFragment()
     }
 }

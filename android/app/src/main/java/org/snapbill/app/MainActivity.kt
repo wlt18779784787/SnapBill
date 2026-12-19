@@ -11,7 +11,7 @@ import androidx.fragment.app.Fragment
 import com.google.android.material.snackbar.Snackbar
 import org.snapbill.app.data.Bill
 import org.snapbill.app.databinding.ActivityMainBinding
-import org.snapbill.app.ui.add.AddBillSheet
+import org.snapbill.app.ui.add.AddBillFragment
 import org.snapbill.app.ui.bills.BillEditFragment
 import org.snapbill.app.ui.bills.BillListFragment
 import org.snapbill.app.ui.settings.SettingsFragment
@@ -21,7 +21,6 @@ class MainActivity : AppCompatActivity() {
 
     private lateinit var binding: ActivityMainBinding
     private var currentTabId: Int = R.id.nav_bills
-    private var addSheetOpen = false
     private var imeVisible = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -31,11 +30,10 @@ class MainActivity : AppCompatActivity() {
         setContentView(binding.root)
         applyInsets()
 
-        binding.liquidNav.bindBackdropSource(binding.fragmentContainer)
         binding.liquidNav.onSelectTab = { slot ->
             selectTab(if (slot == 0) R.id.nav_bills else R.id.nav_settings)
         }
-        binding.liquidNav.onAddClick = { openAddBillSheet() }
+        binding.liquidNav.onAddClick = { openAddBill() }
 
         supportFragmentManager.addOnBackStackChangedListener {
             updateNavVisibility()
@@ -110,15 +108,8 @@ class MainActivity : AppCompatActivity() {
         updateNavVisibility()
     }
 
-    fun openAddBillSheet() {
-        if (supportFragmentManager.findFragmentByTag(AddBillSheet.TAG) != null) return
-        AddBillSheet.newInstance().show(supportFragmentManager, AddBillSheet.TAG)
-    }
-
-    fun setAddSheetOpen(open: Boolean) {
-        if (addSheetOpen == open) return
-        addSheetOpen = open
-        updateNavVisibility()
+    fun openAddBill() {
+        openDetail(AddBillFragment.newInstance())
     }
 
     fun onBillSaved(bill: Bill) {
@@ -138,7 +129,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun updateNavVisibility() {
-        val show = supportFragmentManager.backStackEntryCount == 0 && !addSheetOpen && !imeVisible
+        val show = supportFragmentManager.backStackEntryCount == 0 && !imeVisible
         binding.liquidNav.setNavVisible(show)
     }
 
