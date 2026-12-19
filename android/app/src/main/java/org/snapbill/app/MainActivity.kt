@@ -113,17 +113,28 @@ class MainActivity : AppCompatActivity() {
     }
 
     fun onBillSaved(bill: Bill) {
+        onBillsSaved(listOf(bill))
+    }
+
+    fun onBillsSaved(bills: List<Bill>) {
+        if (bills.isEmpty()) return
         supportFragmentManager.setFragmentResult(KEY_BILLS_CHANGED, bundleOf())
-        val categoryText = if (bill.subcategory.isBlank()) bill.category
-        else "${bill.category} · ${bill.subcategory}"
-        Snackbar.make(
-            binding.root,
-            "已保存：$categoryText ${formatMoney(bill.amount)}",
-            Snackbar.LENGTH_LONG
-        )
+        val message = if (bills.size == 1) {
+            val bill = bills.first()
+            val categoryText = if (bill.subcategory.isBlank()) bill.category
+            else "${bill.category} · ${bill.subcategory}"
+            "已保存：$categoryText ${formatMoney(bill.amount)}"
+        } else {
+            "已保存 ${bills.size} 笔账单 · ${formatMoney(bills.sumOf { it.amount })}"
+        }
+        Snackbar.make(binding.root, message, Snackbar.LENGTH_LONG)
             .setAnchorView(binding.liquidNav)
             .setAction("查看") {
-                openDetail(BillEditFragment.newInstance(bill.id))
+                if (bills.size == 1) {
+                    openDetail(BillEditFragment.newInstance(bills.first().id))
+                } else {
+                    selectTab(R.id.nav_bills)
+                }
             }
             .show()
     }

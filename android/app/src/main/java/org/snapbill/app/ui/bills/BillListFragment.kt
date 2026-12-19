@@ -56,13 +56,12 @@ class BillListFragment : Fragment(R.layout.fragment_bill_list) {
         binding.billRecycler.adapter = adapter
         attachBillSwipeDelete(binding.billRecycler, adapter) { refresh() }
 
-        binding.modeGroup.check(
-            if (period.mode == PeriodMode.YEAR) R.id.btnModeYear else R.id.btnModeMonth
+        binding.modeSegment.setItems(listOf("月", "年"))
+        binding.modeSegment.setSelectedIndex(
+            if (period.mode == PeriodMode.YEAR) 1 else 0, animate = false
         )
-        binding.modeGroup.addOnButtonCheckedListener { _, checkedId, isChecked ->
-            if (!isChecked) return@addOnButtonCheckedListener
-            val newMode =
-                if (checkedId == R.id.btnModeYear) PeriodMode.YEAR else PeriodMode.MONTH
+        binding.modeSegment.onSelectionChanged = { index ->
+            val newMode = if (index == 1) PeriodMode.YEAR else PeriodMode.MONTH
             if (period.mode != newMode) {
                 period = period.withMode(newMode)
                 refresh()
@@ -85,32 +84,30 @@ class BillListFragment : Fragment(R.layout.fragment_bill_list) {
             PeriodPickerSheet.REQUEST_KEY, viewLifecycleOwner
         ) { _, bundle ->
             period = PeriodPickerSheet.readResult(bundle)
-            val targetId =
-                if (period.mode == PeriodMode.YEAR) R.id.btnModeYear else R.id.btnModeMonth
-            if (binding.modeGroup.checkedButtonId != targetId) {
-                binding.modeGroup.check(targetId)
-            }
+            binding.modeSegment.setSelectedIndex(
+                if (period.mode == PeriodMode.YEAR) 1 else 0
+            )
             refresh()
         }
 
-        binding.viewGroup.check(
-            if (viewMode == "category") R.id.btnViewCategory else R.id.btnViewList
+        binding.viewSegment.setItems(listOf("明细", "分类"))
+        binding.viewSegment.setSelectedIndex(
+            if (viewMode == "category") 1 else 0, animate = false
         )
-        binding.viewGroup.addOnButtonCheckedListener { _, checkedId, isChecked ->
-            if (!isChecked) return@addOnButtonCheckedListener
-            val newMode = if (checkedId == R.id.btnViewCategory) "category" else "list"
+        binding.viewSegment.onSelectionChanged = { index ->
+            val newMode = if (index == 1) "category" else "list"
             if (viewMode != newMode) {
                 viewMode = newMode
                 refresh()
             }
         }
 
-        binding.categoryTypeGroup.check(
-            if (categoryType == "income") R.id.btnCatIncome else R.id.btnCatExpense
+        binding.categoryTypeSegment.setItems(listOf("支出", "收入"))
+        binding.categoryTypeSegment.setSelectedIndex(
+            if (categoryType == "income") 1 else 0, animate = false
         )
-        binding.categoryTypeGroup.addOnButtonCheckedListener { _, checkedId, isChecked ->
-            if (!isChecked) return@addOnButtonCheckedListener
-            val newType = if (checkedId == R.id.btnCatIncome) "income" else "expense"
+        binding.categoryTypeSegment.onSelectionChanged = { index ->
+            val newType = if (index == 1) "income" else "expense"
             if (categoryType != newType) {
                 categoryType = newType
                 renderCategories(currentBills)
@@ -159,13 +156,13 @@ class BillListFragment : Fragment(R.layout.fragment_bill_list) {
             binding.emptySubtitle.text = "「${period.label()}」还没有账单记录"
             binding.billRecycler.visibility = View.GONE
             binding.categoryScroll.visibility = View.GONE
-            binding.categoryTypeGroup.visibility = View.GONE
+            binding.categoryTypeSegment.visibility = View.GONE
             return
         }
 
         binding.emptyState.visibility = View.GONE
         val showCategory = viewMode == "category"
-        binding.categoryTypeGroup.visibility = if (showCategory) View.VISIBLE else View.GONE
+        binding.categoryTypeSegment.visibility = if (showCategory) View.VISIBLE else View.GONE
         binding.billRecycler.visibility = if (showCategory) View.GONE else View.VISIBLE
         binding.categoryScroll.visibility = if (showCategory) View.VISIBLE else View.GONE
         if (showCategory) {

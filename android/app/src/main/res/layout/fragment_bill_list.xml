@@ -29,29 +29,10 @@
                 android:paddingBottom="12dp"
                 android:text="账单" />
 
-            <com.google.android.material.button.MaterialButtonToggleGroup
-                android:id="@+id/modeGroup"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:background="@drawable/bg_seg_track"
-                android:padding="3dp"
-                app:selectionRequired="true"
-                app:singleSelection="true">
-
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/btnModeMonth"
-                    style="@style/SegButtonCompact"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="月" />
-
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/btnModeYear"
-                    style="@style/SegButtonCompact"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="年" />
-            </com.google.android.material.button.MaterialButtonToggleGroup>
+            <org.snapbill.app.ui.widget.SlidingSegmentView
+                android:id="@+id/modeSegment"
+                android:layout_width="110dp"
+                android:layout_height="36dp" />
         </LinearLayout>
 
         <LinearLayout
@@ -154,58 +135,18 @@
             android:gravity="center_vertical"
             android:orientation="horizontal">
 
-            <com.google.android.material.button.MaterialButtonToggleGroup
-                android:id="@+id/viewGroup"
+            <org.snapbill.app.ui.widget.SlidingSegmentView
+                android:id="@+id/viewSegment"
                 android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:background="@drawable/bg_seg_track"
-                android:padding="3dp"
-                app:selectionRequired="true"
-                app:singleSelection="true">
+                android:layout_height="38dp"
+                android:layout_weight="1" />
 
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/btnViewList"
-                    style="@style/SegButton"
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:text="明细" />
-
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/btnViewCategory"
-                    style="@style/SegButton"
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:text="分类" />
-            </com.google.android.material.button.MaterialButtonToggleGroup>
-
-            <com.google.android.material.button.MaterialButtonToggleGroup
-                android:id="@+id/categoryTypeGroup"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
+            <org.snapbill.app.ui.widget.SlidingSegmentView
+                android:id="@+id/categoryTypeSegment"
+                android:layout_width="112dp"
+                android:layout_height="36dp"
                 android:layout_marginStart="10dp"
-                android:background="@drawable/bg_seg_track"
-                android:padding="3dp"
-                android:visibility="gone"
-                app:selectionRequired="true"
-                app:singleSelection="true">
-
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/btnCatExpense"
-                    style="@style/SegButtonCompact"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="支出" />
-
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/btnCatIncome"
-                    style="@style/SegButtonCompact"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="收入" />
-            </com.google.android.material.button.MaterialButtonToggleGroup>
+                android:visibility="gone" />
         </LinearLayout>
     </LinearLayout>
 

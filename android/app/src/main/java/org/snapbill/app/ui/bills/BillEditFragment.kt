@@ -54,11 +54,10 @@ class BillEditFragment : Fragment(R.layout.fragment_bill_edit) {
 
         binding.btnBack.setOnClickListener { parentFragmentManager.popBackStack() }
         binding.amountInput.setText(formatAmountInput(loaded.amount))
-        if (loaded.type == "income") {
-            binding.typeGroup.check(R.id.btnTypeIncome)
-        } else {
-            binding.typeGroup.check(R.id.btnTypeExpense)
-        }
+        binding.typeSegment.setItems(listOf("支出", "收入"))
+        binding.typeSegment.setSelectedIndex(
+            if (loaded.type == "income") 1 else 0, animate = false
+        )
         binding.noteInput.setText(loaded.note)
         binding.categoryValue.text = selectedCategory
         binding.categoryRowIcon.setImageResource(categoryIcon(selectedCategory))
@@ -163,7 +162,7 @@ class BillEditFragment : Fragment(R.layout.fragment_bill_edit) {
         }
         binding.amountLayout.error = null
 
-        val type = if (binding.typeGroup.checkedButtonId == R.id.btnTypeIncome) "income" else "expense"
+        val type = if (binding.typeSegment.selectedIndex == 1) "income" else "expense"
         val current = bill ?: return
         val updated = current.copy(
             amount = amount,

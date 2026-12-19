@@ -3,7 +3,6 @@ package org.snapbill.app.ui.nav
 import android.content.Context
 import android.graphics.Canvas
 import android.graphics.Color
-import android.graphics.LinearGradient
 import android.graphics.Outline
 import android.graphics.Paint
 import android.graphics.Path
@@ -23,8 +22,8 @@ import org.snapbill.app.R
 import kotlin.math.abs
 
 /**
- * Floating Liquid Glass capsule nav: bills | gradient + | settings.
- * Frosted white capsule, spring sliding indicator, drag scrub, press deform, touch glow.
+ * Floating Liquid Glass capsule nav: bills | + | settings.
+ * Translucent white capsule, white sliding indicator, drag scrub, press deform, white touch glow.
  */
 class LiquidGlassNavView @JvmOverloads constructor(
     context: Context,
@@ -43,18 +42,27 @@ class LiquidGlassNavView @JvmOverloads constructor(
 
     private val capsulePath = Path()
     private val indicatorRect = RectF()
+    private val indicatorShadowRect = RectF()
     private val strokeRect = RectF()
 
-    private val glassPaint = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val glassPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = Color.argb(202, 255, 255, 255)
+    }
     private val edgePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE
         strokeWidth = dp(1.1f)
+        color = Color.argb(235, 255, 255, 255)
     }
-    private val indicatorPaint = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val indicatorPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = Color.WHITE
+    }
+    private val indicatorShadowPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = Color.argb(22, 24, 39, 61)
+    }
     private val indicatorStrokePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE
-        strokeWidth = dp(0.8f)
-        color = Color.argb(70, 0, 122, 255)
+        strokeWidth = dp(0.6f)
+        color = Color.argb(24, 24, 39, 61)
     }
     private val glowPaint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val plusPaint = Paint(Paint.ANTI_ALIAS_FLAG)
@@ -158,32 +166,12 @@ class LiquidGlassNavView @JvmOverloads constructor(
         capsulePath.reset()
         capsulePath.addRoundRect(RectF(0f, 0f, w.toFloat(), h.toFloat()), h / 2f, h / 2f, Path.Direction.CW)
 
-        glassPaint.shader = LinearGradient(
-            0f, 0f, 0f, h.toFloat(),
-            intArrayOf(
-                Color.argb(246, 255, 255, 255),
-                Color.argb(232, 246, 248, 252),
-                Color.argb(226, 242, 244, 249)
-            ),
-            floatArrayOf(0f, 0.55f, 1f),
-            Shader.TileMode.CLAMP
-        )
-        edgePaint.shader = LinearGradient(
-            0f, 0f, 0f, h.toFloat(),
-            intArrayOf(
-                Color.argb(255, 255, 255, 255),
-                Color.argb(90, 255, 255, 255),
-                Color.argb(46, 120, 130, 150)
-            ),
-            floatArrayOf(0f, 0.5f, 1f),
-            Shader.TileMode.CLAMP
-        )
-        indicatorPaint.shader = LinearGradient(
-            0f, dp(10f), 0f, h - dp(10f),
-            intArrayOf(Color.argb(34, 0, 122, 255), Color.argb(24, 0, 122, 255)),
-            null,
-            Shader.TileMode.CLAMP
-        )
+        glassPaint.shader = null
+        glassPaint.color = Color.argb(202, 255, 255, 255)
+        edgePaint.shader = null
+        edgePaint.color = Color.argb(235, 255, 255, 255)
+        indicatorPaint.shader = null
+        indicatorPaint.color = Color.WHITE
         indicatorSpring.snapTo(slotCenter(selectedIndex))
         touchX = w / 2f
         touchY = h / 2f
@@ -218,6 +206,11 @@ class LiquidGlassNavView @JvmOverloads constructor(
             indCenter - indW / 2f, (h - indH) / 2f,
             indCenter + indW / 2f, (h + indH) / 2f
         )
+        indicatorShadowRect.set(
+            indicatorRect.left, indicatorRect.top + dp(1.5f),
+            indicatorRect.right, indicatorRect.bottom + dp(1.5f)
+        )
+        canvas.drawRoundRect(indicatorShadowRect, indH / 2f, indH / 2f, indicatorShadowPaint)
         canvas.drawRoundRect(indicatorRect, indH / 2f, indH / 2f, indicatorPaint)
         canvas.drawRoundRect(indicatorRect, indH / 2f, indH / 2f, indicatorStrokePaint)
         canvas.restore()
@@ -230,9 +223,9 @@ class LiquidGlassNavView @JvmOverloads constructor(
             glowPaint.shader = RadialGradient(
                 cx, cy, dp(76f),
                 intArrayOf(
-                    Color.argb(150, 255, 255, 255),
-                    Color.argb(80, 0, 122, 255),
-                    Color.argb(0, 0, 122, 255)
+                    Color.argb(120, 255, 255, 255),
+                    Color.argb(52, 255, 255, 255),
+                    Color.argb(0, 255, 255, 255)
                 ),
                 floatArrayOf(0f, 0.45f, 1f),
                 Shader.TileMode.CLAMP
@@ -257,12 +250,8 @@ class LiquidGlassNavView @JvmOverloads constructor(
                 val radius = dp(24f)
                 val plusScale = if (touchActive && hoverSlot == 1) 1.10f * scale else 1f
                 val r = radius * plusScale
-                plusPaint.shader = LinearGradient(
-                    cx - r, h / 2f - r, cx + r, h / 2f + r,
-                    intArrayOf(Color.parseColor("#3EDB9B"), Color.parseColor("#1E9BFF")),
-                    null,
-                    Shader.TileMode.CLAMP
-                )
+                plusPaint.shader = null
+                plusPaint.color = colorBlue
                 // soft white ring halo
                 canvas.drawCircle(cx, h / 2f, r + dp(1.5f), plusRingPaint)
                 canvas.drawCircle(cx, h / 2f, r, plusPaint)

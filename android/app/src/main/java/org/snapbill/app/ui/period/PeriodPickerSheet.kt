@@ -82,10 +82,10 @@ class PeriodPickerSheet : BottomSheetDialogFragment() {
             monthAdapter?.notifyDataSetChanged()
         }
 
+        binding.pickModeSegment.setItems(listOf("按月", "按年"))
         setMode(mode)
-        binding.pickModeGroup.addOnButtonCheckedListener { _, checkedId, isChecked ->
-            if (!isChecked) return@addOnButtonCheckedListener
-            setMode(if (checkedId == R.id.btnPickYear) PeriodMode.YEAR else PeriodMode.MONTH)
+        binding.pickModeSegment.onSelectionChanged = { index ->
+            setMode(if (index == 1) PeriodMode.YEAR else PeriodMode.MONTH)
         }
 
         binding.quickResetText.setOnClickListener {
@@ -96,10 +96,7 @@ class PeriodPickerSheet : BottomSheetDialogFragment() {
 
     private fun setMode(newMode: PeriodMode) {
         mode = newMode
-        val checkedId = if (mode == PeriodMode.YEAR) R.id.btnPickYear else R.id.btnPickMonth
-        if (binding.pickModeGroup.checkedButtonId != checkedId) {
-            binding.pickModeGroup.check(checkedId)
-        }
+        binding.pickModeSegment.setSelectedIndex(if (mode == PeriodMode.YEAR) 1 else 0)
         binding.pickerTitle.text = if (mode == PeriodMode.YEAR) "选择年份" else "选择月份"
         binding.monthPanel.visibility = if (mode == PeriodMode.MONTH) View.VISIBLE else View.GONE
         binding.yearGrid.visibility = if (mode == PeriodMode.YEAR) View.VISIBLE else View.GONE

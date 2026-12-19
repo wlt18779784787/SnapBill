@@ -116,11 +116,10 @@ class ExportFragment : Fragment(R.layout.fragment_export) {
         binding.yearGrid.layoutManager = GridLayoutManager(requireContext(), 3)
         binding.yearGrid.adapter = yearAdapter
 
-        binding.modeGroup.check(R.id.btnModeMonth)
-        binding.modeGroup.addOnButtonCheckedListener { _, checkedId, isChecked ->
-            if (!isChecked) return@addOnButtonCheckedListener
-            val newMode =
-                if (checkedId == R.id.btnModeYear) PeriodMode.YEAR else PeriodMode.MONTH
+        binding.modeSegment.setItems(listOf("按月", "按年"))
+        binding.modeSegment.setSelectedIndex(0, animate = false)
+        binding.modeSegment.onSelectionChanged = { index ->
+            val newMode = if (index == 1) PeriodMode.YEAR else PeriodMode.MONTH
             if (mode != newMode) {
                 mode = newMode
                 applyMode()

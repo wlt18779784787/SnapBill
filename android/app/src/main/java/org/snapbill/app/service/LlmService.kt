@@ -30,15 +30,38 @@ object LlmService {
     private const val CONNECT_TIMEOUT = 15_000
     private const val READ_TIMEOUT = 60_000
 
-    fun parseText(active: ActiveModel, text: String): ParsedBill {
-        val userContent = "请解析下面这条记账内容：\n$text"
-        val content = callChat(active, buildSystemPrompt(), userContent)
-        return parseBillJson(content, sourceText = text)
+    fun parseText(active: ActiveModel, text: String): List<ParsedBill> {
+        val localBills = LocalBillParser.splitLocalBills(text)
+        val segments = text.split(Regex("[、,，;；\\n]+"))
+            .map { it.trim() }
+            .filter { it.isNotEmpty() }
+        val modelResult = runCatching {
+            val userContent = "请解析下面这条记账内容，注意拆成独立的多笔账单：\n$text"
+            val content = callChat(active, buildSystemPrompt(), userContent)
+            parseBillsJson(content, sourceText = text)
+        }
+        val bills = modelResult.getOrElse { error ->
+            if (localBills.isNotEmpty()) return localBills
+            throw if (error is LlmException) error
+            else LlmException(error.message ?: "识别失败，请重试")
+        }
+        if (localBills.isNotEmpty()) {
+            if (bills.size < localBills.size) return localBills
+            if (bills.size == localBills.size) {
+                return bills.mapIndexed { index, bill ->
+                    val hint = if (segments.size == bills.size) segments[index]
+                    else localBills[index].note
+                    applyKeywordRule(bill, hint)
+                }
+            }
+        }
+        if (bills.size == 1) return bills.map { applyKeywordRule(it, text) }
+        return bills
     }
 
-    fun parseImage(active: ActiveModel, base64Jpeg: String, caption: String? = null): ParsedBill {
+    fun parseImage(active: ActiveModel, base64Jpeg: String, caption: String? = null): List<ParsedBill> {
         val instruction = buildString {
-            append("请识别这张账单图片中的消费或收入信息，并按规则解析。")
+            append("请识别这张账单图片中的所有消费或收入信息，每笔独立事件各生成一条账单，并按规则解析。")
             if (!caption.isNullOrBlank()) append("\n用户补充说明：${caption.trim()}")
         }
         val content = JSONArray()
@@ -48,7 +71,7 @@ object LlmService {
                     .put("image_url", JSONObject().put("url", "data:image/jpeg;base64,$base64Jpeg"))
             )
         val reply = callChat(active, buildSystemPrompt(), content)
-        return parseBillJson(reply, sourceText = null)
+        return parseBillsJson(reply, sourceText = null)
     }
 
     fun testConnection(active: ActiveModel): String {
@@ -72,16 +95,19 @@ object LlmService {
         return """
             你是记账解析助手。请把用户的记账内容解析成严格 JSON，不要输出任何解释或 markdown。
             当前时间：${TimeUtils.nowBillTime()}
+            同一句话或同一张图片里可能包含多笔消费或收入。必须把每个独立事件拆成 bills 数组里的一个元素；禁止把多笔合并成一笔，也禁止把多笔金额相加。
+            例如“午餐 25、打车 30”必须返回两个元素：一笔餐饮/午餐 25，一笔交通/打车 30。
             只返回如下 JSON 对象：
-            {"amount": 数字, "type": "expense" 或 "income", "category": "一级分类", "subcategory": "子分类，可为空", "merchant": "商家，可为空", "note": "简短备注，可为空", "bill_time": "YYYY-MM-DD HH:mm"}
+            {"bills": [{"amount": 数字, "type": "expense" 或 "income", "category": "一级分类", "subcategory": "子分类，可为空", "merchant": "商家，可为空", "note": "简短备注，可为空", "bill_time": "YYYY-MM-DD HH:mm"}]}
             规则：
-            1. amount 是正数，单位元。
+            1. 每个事件生成一个 bill，amount 是该事件对应的正数金额，单位元。
             2. type：花钱、消费、付款、支出为 "expense"；收入、工资、到账、退款为 "income"。
             3. category 必须且只能是以下之一：$categories。
             4. subcategory 必须与所选 category 对应，只能从下面每个分类的子分类里选一个；无法判断时填空字符串：
 $subcategoryLines
             5. bill_time 精确到分钟，格式 YYYY-MM-DD HH:mm；根据“今天/昨天/前天/上午/下午/晚上”等相对时间结合当前时间推算；未提到时间则使用当前时间。
-            6. merchant 是商家名称（如“星巴克”），note 是简短说明（如“午饭”）。
+            6. merchant 是商家名称（如“星巴克”），note 是这个事件本身的简短说明（如“午餐”“打车”）。
+            7. note 必须填写事件内容，并据此选择最贴切的 category 和 subcategory，不要全部填“其他”。
         """.trimIndent()
     }
 
@@ -198,47 +224,93 @@ $subcategoryLines
         }
     }
 
-    private fun parseBillJson(content: String, sourceText: String?): ParsedBill {
+    private fun parseBillsJson(content: String, sourceText: String?): List<ParsedBill> {
         var text = content.trim()
         text = text.replace(Regex("^```(?:json)?\\s*", RegexOption.IGNORE_CASE), "")
             .replace(Regex("\\s*```$"), "")
-        val start = text.indexOf('{')
-        val end = text.lastIndexOf('}')
-        if (start < 0 || end <= start) {
+            .trim()
+
+        val firstObj = text.indexOf('{')
+        val firstArr = text.indexOf('[')
+        val useArray = firstArr >= 0 && (firstObj < 0 || firstArr < firstObj)
+        val rawObjects = ArrayList<JSONObject>()
+        if (useArray) {
+            val end = text.lastIndexOf(']')
+            if (end <= firstArr) throw LlmException("模型没有返回有效的账单数据，请重试")
+            val arr = try {
+                JSONArray(text.substring(firstArr, end + 1))
+            } catch (e: Exception) {
+                throw LlmException("模型返回的账单数据无法解析，请重试")
+            }
+            for (i in 0 until arr.length()) {
+                arr.optJSONObject(i)?.let { rawObjects.add(it) }
+            }
+        } else {
+            val start = firstObj
+            val end = text.lastIndexOf('}')
+            if (start < 0 || end <= start) {
+                throw LlmException("模型没有返回有效的账单数据，请重试")
+            }
+            val obj = try {
+                JSONObject(text.substring(start, end + 1))
+            } catch (e: Exception) {
+                throw LlmException("模型返回的账单数据无法解析，请重试")
+            }
+            val billsArray = obj.optJSONArray("bills")
+                ?: obj.optJSONArray("items")
+                ?: obj.optJSONArray("data")
+            if (billsArray != null) {
+                for (i in 0 until billsArray.length()) {
+                    billsArray.optJSONObject(i)?.let { rawObjects.add(it) }
+                }
+            } else {
+                val nested = obj.optJSONObject("bill") ?: obj.optJSONObject("data")
+                if (obj.has("amount") || obj.has("金额")) rawObjects.add(obj)
+                else if (nested != null) rawObjects.add(nested)
+            }
+        }
+        if (rawObjects.isEmpty()) {
             throw LlmException("模型没有返回有效的账单数据，请重试")
         }
-        val obj = try {
-            JSONObject(text.substring(start, end + 1))
-        } catch (e: Exception) {
-            throw LlmException("模型返回的账单数据无法解析，请重试")
-        }
 
-        val rawAmount = obj.opt("amount")
+        val bills = rawObjects.mapNotNull { parseBillObject(it, sourceText) }
+        if (bills.isEmpty()) {
+            throw LlmException("没有识别到有效金额，请重试")
+        }
+        return bills.map { bill ->
+            val hint = listOf(bill.note, bill.merchant).filter(String::isNotBlank).joinToString(" ")
+            applyKeywordRule(bill, hint)
+        }
+    }
+
+    private fun parseBillObject(obj: JSONObject, sourceText: String?): ParsedBill? {
+        val rawAmount = obj.opt("amount") ?: obj.opt("金额")
         val parsedAmount: Double? = when (rawAmount) {
             is Number -> rawAmount.toDouble()
             is String -> rawAmount.trim()
                 .replace("¥", "")
+                .replace("￥", "")
                 .replace(",", "")
                 .replace("元", "")
                 .toDoubleOrNull()
             else -> null
         }
         val amount = parsedAmount?.let { kotlin.math.abs(it) }
-        if (amount == null || !amount.isFinite() || amount <= 0.0) {
-            throw LlmException("没有识别到有效金额，请重试")
-        }
+        if (amount == null || !amount.isFinite() || amount <= 0.0) return null
 
-        val rawType = obj.optString("type").trim().lowercase()
+        val rawType = (obj.optString("type").ifBlank { obj.optString("类型") }).trim().lowercase()
         val type = if (rawType.contains("income") || rawType.contains("收入")) "income" else "expense"
-        val category = Categories.normalize(obj.optString("category"))
-        val subcategory = SubCategories.normalize(category, obj.optString("subcategory"))
-        val merchant = obj.optString("merchant").trim()
-        val note = obj.optString("note").trim()
+        val rawCategory = obj.optString("category").ifBlank { obj.optString("分类") }
+        val rawSub = obj.optString("subcategory").ifBlank { obj.optString("子分类") }
+        val category = Categories.normalize(rawCategory)
+        val subcategory = SubCategories.normalize(category, rawSub)
+        val merchant = (obj.optString("merchant").ifBlank { obj.optString("商家") }).trim()
+        val note = (obj.optString("note").ifBlank { obj.optString("备注") }).trim()
+        val rawTime = obj.optString("bill_time").ifBlank { obj.optString("时间") }
         val billTime = sanitizeBillTime(
-            TimeUtils.normalizeBillTime(obj.optString("bill_time")),
+            TimeUtils.normalizeBillTime(rawTime),
             sourceText
         )
-
         return ParsedBill(
             amount = amount,
             type = type,
@@ -247,6 +319,17 @@ $subcategoryLines
             merchant = merchant,
             note = note,
             billTime = billTime
+        )
+    }
+
+    private fun applyKeywordRule(bill: ParsedBill, hint: String): ParsedBill {
+        val classification = BillClassifier.classify(
+            hint, bill.type, bill.category, bill.subcategory
+        )
+        return bill.copy(
+            type = classification.type,
+            category = classification.category,
+            subcategory = classification.subcategory
         )
     }
 

@@ -32,55 +32,39 @@
                 android:text="记一笔" />
         </LinearLayout>
 
-        <com.google.android.material.button.MaterialButtonToggleGroup
-            android:id="@+id/billModeGroup"
+        <org.snapbill.app.ui.widget.SlidingSegmentView
+            android:id="@+id/modeSegment"
             android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="10dp"
-            android:background="@drawable/bg_seg_track"
-            android:padding="3dp"
-            app:selectionRequired="true"
-            app:singleSelection="true">
-
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/btnModeAi"
-                style="@style/SegButton"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:text="一句话记账" />
-
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/btnModeManual"
-                style="@style/SegButton"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:text="手动填写" />
-        </com.google.android.material.button.MaterialButtonToggleGroup>
+            android:layout_height="40dp"
+            android:layout_marginTop="10dp" />
     </LinearLayout>
 
-    <ScrollView
+    <org.snapbill.app.ui.widget.TwoPageSwipeLayout
+        android:id="@+id/swipeLayout"
         android:layout_width="match_parent"
         android:layout_height="0dp"
         android:layout_marginTop="4dp"
-        android:layout_weight="1"
-        android:fillViewport="true">
+        android:layout_weight="1">
 
-        <LinearLayout
+        <ScrollView
             android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="vertical"
-            android:paddingStart="20dp"
-            android:paddingTop="10dp"
-            android:paddingEnd="20dp"
-            android:paddingBottom="28dp">
+            android:layout_height="match_parent"
+            android:fillViewport="true">
 
             <LinearLayout
-                android:id="@+id/aiPanel"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:orientation="vertical">
+                android:orientation="vertical"
+                android:paddingStart="20dp"
+                android:paddingTop="10dp"
+                android:paddingEnd="20dp"
+                android:paddingBottom="28dp">
+
+                <LinearLayout
+                    android:id="@+id/aiPanel"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical">
 
                 <com.google.android.material.card.MaterialCardView
                     style="@style/AppCard"
@@ -206,6 +190,61 @@
                     android:textSize="13sp"
                     android:visibility="gone" />
 
+                <LinearLayout
+                    android:id="@+id/aiResultSection"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="16dp"
+                    android:orientation="vertical"
+                    android:visibility="gone">
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginBottom="9dp"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal"
+                        android:paddingStart="3dp"
+                        android:paddingEnd="3dp">
+
+                        <TextView
+                            android:id="@+id/aiResultTitle"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:text="识别结果"
+                            android:textColor="@color/text_primary"
+                            android:textSize="14sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:id="@+id/aiResultMeta"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="分类已判断"
+                            android:textColor="@color/theme_blue"
+                            android:textSize="12sp"
+                            android:textStyle="bold" />
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:id="@+id/aiResultContainer"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical" />
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btnSaveAll"
+                        android:layout_width="match_parent"
+                        android:layout_height="48dp"
+                        android:layout_marginTop="10dp"
+                        android:text="保存账单"
+                        android:textAllCaps="false"
+                        android:textSize="14sp"
+                        app:backgroundTint="@color/theme_blue"
+                        app:cornerRadius="12dp" />
+                </LinearLayout>
+
                 <TextView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
@@ -213,7 +252,7 @@
                     android:paddingStart="4dp"
                     android:paddingEnd="4dp"
                     android:lineSpacingExtra="2dp"
-                    android:text="输入一句话或选择一张账单图片，AI 识别成功后直接保存；选图后还可以补充文字说明。"
+                    android:text="输入一句话或选择一张账单图片，AI 会拆成多笔并自动判断分类；确认后可一键保存，每一笔都能编辑。左右滑动可切换到手动填写。"
                     android:textColor="@color/text_secondary"
                     android:textSize="12sp" />
 
@@ -226,14 +265,29 @@
                     android:paddingEnd="4dp"
                     android:textColor="@color/text_secondary"
                     android:textSize="12sp" />
+                </LinearLayout>
             </LinearLayout>
+        </ScrollView>
+
+        <ScrollView
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:fillViewport="true">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:paddingStart="20dp"
+                android:paddingTop="10dp"
+                android:paddingEnd="20dp"
+                android:paddingBottom="28dp">
 
             <LinearLayout
                 android:id="@+id/manualPanel"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:orientation="vertical"
-                android:visibility="gone">
+                android:orientation="vertical">
 
                 <com.google.android.material.card.MaterialCardView
                     style="@style/AppCard"
@@ -284,32 +338,11 @@
                                 android:textStyle="bold" />
                         </LinearLayout>
 
-                        <com.google.android.material.button.MaterialButtonToggleGroup
-                            android:id="@+id/manualTypeGroup"
+                        <org.snapbill.app.ui.widget.SlidingSegmentView
+                            android:id="@+id/manualTypeSegment"
                             android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="12dp"
-                            android:background="@drawable/bg_seg_track"
-                            android:padding="3dp"
-                            app:selectionRequired="true"
-                            app:singleSelection="true">
-
-                            <com.google.android.material.button.MaterialButton
-                                android:id="@+id/btnManualExpense"
-                                style="@style/SegButton"
-                                android:layout_width="0dp"
-                                android:layout_height="wrap_content"
-                                android:layout_weight="1"
-                                android:text="支出" />
-
-                            <com.google.android.material.button.MaterialButton
-                                android:id="@+id/btnManualIncome"
-                                style="@style/SegButton"
-                                android:layout_width="0dp"
-                                android:layout_height="wrap_content"
-                                android:layout_weight="1"
-                                android:text="收入" />
-                        </com.google.android.material.button.MaterialButtonToggleGroup>
+                            android:layout_height="40dp"
+                            android:layout_marginTop="12dp" />
                     </LinearLayout>
                 </com.google.android.material.card.MaterialCardView>
 
@@ -488,6 +521,7 @@
                     android:textSize="16sp"
                     app:cornerRadius="16dp" />
             </LinearLayout>
-        </LinearLayout>
-    </ScrollView>
+            </LinearLayout>
+        </ScrollView>
+    </org.snapbill.app.ui.widget.TwoPageSwipeLayout>
 </LinearLayout>

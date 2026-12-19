@@ -10,10 +10,12 @@ import android.view.inputmethod.InputMethodManager
 import android.widget.LinearLayout
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.appcompat.app.AlertDialog
 import androidx.core.content.FileProvider
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.lifecycleScope
 import com.google.android.material.datepicker.MaterialDatePicker
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.timepicker.MaterialTimePicker
 import com.google.android.material.timepicker.TimeFormat
 import kotlinx.coroutines.Dispatchers
@@ -26,14 +28,19 @@ import org.snapbill.app.data.BillService
 import org.snapbill.app.data.Categories
 import org.snapbill.app.data.ModelConfigStore
 import org.snapbill.app.data.SubCategories
+import org.snapbill.app.databinding.DialogEditAiBillBinding
 import org.snapbill.app.databinding.FragmentAddBillBinding
+import org.snapbill.app.databinding.ItemAiResultRowBinding
 import org.snapbill.app.databinding.ItemCategoryBinding
 import org.snapbill.app.databinding.ItemSubcategoryBinding
 import org.snapbill.app.service.LlmService
+import org.snapbill.app.ui.bills.CategorySheet
+import org.snapbill.app.ui.bills.SubcategorySheet
 import org.snapbill.app.util.ImageUtils
 import org.snapbill.app.util.TimeUtils
 import org.snapbill.app.util.categoryIcon
 import org.snapbill.app.util.color
+import org.snapbill.app.util.formatMoney
 import org.snapbill.app.util.tint
 import java.io.File
 import java.text.SimpleDateFormat
@@ -55,6 +62,12 @@ class AddBillFragment : Fragment(R.layout.fragment_add_bill) {
     private var selectedSubcategory: String = ""
     private var selectedTime: String = TimeUtils.nowBillTime()
     private var pendingDate: Triple<Int, Int, Int>? = null
+
+    private var aiDrafts: MutableList<Bill> = mutableListOf()
+    private var editingIndex: Int = -1
+    private var editingDraft: Bill? = null
+    private var editingBinding: DialogEditAiBillBinding? = null
+    private var editingDialog: AlertDialog? = null
 
     private val pickMedia = registerForActivityResult(
         ActivityResultContracts.PickVisualMedia()
@@ -88,13 +101,16 @@ class AddBillFragment : Fragment(R.layout.fragment_add_bill) {
             if (!isBusy) parentFragmentManager.popBackStack()
         }
 
-        binding.billModeGroup.check(R.id.btnModeAi)
-        binding.billModeGroup.addOnButtonCheckedListener { _, checkedId, isChecked ->
-            if (!isChecked || isBusy) return@addOnButtonCheckedListener
-            val manual = checkedId == R.id.btnModeManual
-            binding.aiPanel.visibility = if (manual) View.GONE else View.VISIBLE
-            binding.manualPanel.visibility = if (manual) View.VISIBLE else View.GONE
-            if (manual) hideKeyboard() else focusAiInput()
+        aiDrafts = mutableListOf()
+        binding.modeSegment.setItems(listOf("一句话记账", "手动填写"))
+        binding.modeSegment.setSelectedIndex(0, animate = false)
+        binding.modeSegment.onSelectionChanged = { index ->
+            binding.swipeLayout.setPage(index, animate = true)
+            if (index == 1) hideKeyboard()
+        }
+        binding.swipeLayout.onPageChanged = { page ->
+            binding.modeSegment.setSelectedIndex(page)
+            if (page == 1) hideKeyboard()
         }
 
         binding.btnPickImage.setOnClickListener {
@@ -117,8 +133,30 @@ class AddBillFragment : Fragment(R.layout.fragment_add_bill) {
             if (!isBusy) clearSelectedImage()
         }
         binding.btnAiSend.setOnClickListener { submitAi() }
+        binding.btnSaveAll.setOnClickListener { saveAiResults() }
 
-        binding.manualTypeGroup.check(R.id.btnManualExpense)
+        parentFragmentManager.setFragmentResultListener(
+            CategorySheet.REQUEST_KEY, viewLifecycleOwner
+        ) { _, bundle ->
+            val category = bundle.getString(CategorySheet.RESULT_KEY) ?: return@setFragmentResultListener
+            val draft = editingDraft ?: return@setFragmentResultListener
+            editingDraft = draft.copy(
+                category = category,
+                subcategory = SubCategories.normalize(category, draft.subcategory)
+            )
+            syncDraftEditor()
+        }
+        parentFragmentManager.setFragmentResultListener(
+            SubcategorySheet.REQUEST_KEY, viewLifecycleOwner
+        ) { _, bundle ->
+            val sub = bundle.getString(SubcategorySheet.RESULT_KEY).orEmpty()
+            val draft = editingDraft ?: return@setFragmentResultListener
+            editingDraft = draft.copy(subcategory = SubCategories.normalize(draft.category, sub))
+            syncDraftEditor()
+        }
+
+        binding.manualTypeSegment.setItems(listOf("支出", "收入"))
+        binding.manualTypeSegment.setSelectedIndex(0, animate = false)
         renderCategoryGrid()
         renderSubcategoryGrid()
         binding.rowManualTime.setOnClickListener {
@@ -141,7 +179,7 @@ class AddBillFragment : Fragment(R.layout.fragment_add_bill) {
 
     private fun focusAiInput() {
         binding.aiInput.postDelayed({
-            if (_binding == null) return@postDelayed
+            if (_binding == null || binding.swipeLayout.currentPage != 0) return@postDelayed
             binding.aiInput.requestFocus()
             val imm = requireContext().getSystemService(Context.INPUT_METHOD_SERVICE) as? InputMethodManager
             imm?.showSoftInput(binding.aiInput, InputMethodManager.SHOW_IMPLICIT)
@@ -161,9 +199,10 @@ class AddBillFragment : Fragment(R.layout.fragment_add_bill) {
         binding.btnPickImage.isEnabled = !busy
         binding.btnRemoveImage.isEnabled = !busy
         binding.btnManualSave.isEnabled = !busy
-        for (i in 0 until binding.billModeGroup.childCount) {
-            binding.billModeGroup.getChildAt(i).isEnabled = !busy
-        }
+        binding.btnSaveAll.isEnabled = !busy
+        binding.modeSegment.isEnabled = !busy
+        binding.manualTypeSegment.isEnabled = !busy
+        binding.swipeLayout.isLocked = busy
     }
 
     private fun showAiError(message: String) {
@@ -330,39 +369,174 @@ class AddBillFragment : Fragment(R.layout.fragment_add_bill) {
             return
         }
 
+        hideKeyboard()
         setBusy(true)
         val appContext = requireContext().applicationContext
-        val host = activity as? MainActivity
         viewLifecycleOwner.lifecycleScope.launch {
             try {
-                val bill = withContext(Dispatchers.IO) {
-                    val parsed = if (uri != null) {
+                val drafts = withContext(Dispatchers.IO) {
+                    val parsedList = if (uri != null) {
                         val base64 = ImageUtils.encodeJpegBase64(appContext, uri)
                         LlmService.parseImage(active, base64, caption = text.takeIf { it.isNotBlank() })
                     } else {
                         LlmService.parseText(active, text)
                     }
-                    val draft = Bill(
-                        amount = parsed.amount,
-                        type = parsed.type,
-                        category = parsed.category,
-                        subcategory = parsed.subcategory,
-                        merchant = parsed.merchant,
-                        note = parsed.note,
-                        source = if (uri != null) "image" else "text",
-                        rawText = text,
-                        billTime = parsed.billTime
-                    )
-                    val id = BillService.addBill(draft)
-                    draft.copy(id = id)
+                    parsedList.map { parsed ->
+                        Bill(
+                            amount = parsed.amount,
+                            type = parsed.type,
+                            category = parsed.category,
+                            subcategory = parsed.subcategory,
+                            merchant = parsed.merchant,
+                            note = parsed.note,
+                            source = if (uri != null) "image" else "text",
+                            rawText = text,
+                            billTime = parsed.billTime
+                        )
+                    }
                 }
                 if (_binding == null) return@launch
-                parentFragmentManager.popBackStack()
-                host?.onBillSaved(bill)
+                aiDrafts = drafts.toMutableList()
+                renderAiResults()
+                setBusy(false)
             } catch (e: Exception) {
                 if (_binding == null) return@launch
                 setBusy(false)
                 showAiError(e.message ?: "识别失败，请重试")
+            }
+        }
+    }
+
+    private fun renderAiResults() {
+        val b = _binding ?: return
+        val container = b.aiResultContainer
+        container.removeAllViews()
+        if (aiDrafts.isEmpty()) {
+            b.aiResultSection.visibility = View.GONE
+            return
+        }
+        b.aiResultSection.visibility = View.VISIBLE
+        val total = aiDrafts.sumOf { it.amount }
+        b.aiResultTitle.text = "识别结果 · ${aiDrafts.size} 笔"
+        b.aiResultMeta.text = "分类已判断"
+        b.btnSaveAll.text = "保存 ${aiDrafts.size} 笔账单 · ${formatMoney(total)}"
+        aiDrafts.forEachIndexed { index, draft ->
+            val item = ItemAiResultRowBinding.inflate(layoutInflater, container, false)
+            item.rowIcon.setImageResource(categoryIcon(draft.category))
+            item.rowName.text = draft.note.ifBlank { draft.merchant }.ifBlank { draft.category }
+            item.rowCategory.text = draft.category
+            item.rowSubcategory.text = draft.subcategory.ifBlank { SubCategories.UNCATEGORIZED }
+            item.rowTypeBadge.visibility = if (draft.type == "income") View.VISIBLE else View.GONE
+            item.rowAmount.text = formatMoney(draft.amount)
+            item.rowRoot.setOnClickListener { openDraftEditor(index) }
+            item.rowEdit.setOnClickListener { openDraftEditor(index) }
+            container.addView(item.root)
+        }
+    }
+
+    private fun openDraftEditor(index: Int) {
+        if (isBusy || index !in aiDrafts.indices) return
+        hideKeyboard()
+        editingIndex = index
+        editingDraft = aiDrafts[index]
+        val b = DialogEditAiBillBinding.inflate(layoutInflater)
+        editingBinding = b
+        val draft = editingDraft!!
+        b.draftAmountInput.setText(formatAmountInput(draft.amount))
+        b.draftTypeSegment.setItems(listOf("支出", "收入"))
+        b.draftTypeSegment.setSelectedIndex(
+            if (draft.type == "income") 1 else 0, animate = false
+        )
+        b.draftTypeSegment.onSelectionChanged = { typeIndex ->
+            editingDraft = editingDraft?.copy(type = if (typeIndex == 1) "income" else "expense")
+        }
+        b.draftNoteInput.setText(draft.note)
+        b.draftRowCategory.setOnClickListener {
+            val current = editingDraft ?: return@setOnClickListener
+            CategorySheet.newInstance(current.category)
+                .show(parentFragmentManager, "draftCategorySheet")
+        }
+        b.draftRowSubcategory.setOnClickListener {
+            val current = editingDraft ?: return@setOnClickListener
+            SubcategorySheet.newInstance(current.category, current.subcategory)
+                .show(parentFragmentManager, "draftSubcategorySheet")
+        }
+        syncDraftEditor()
+
+        val dialog = MaterialAlertDialogBuilder(requireContext())
+            .setTitle("编辑这笔账单")
+            .setView(b.root)
+            .setNegativeButton("取消", null)
+            .setPositiveButton("保存", null)
+            .create()
+        dialog.setOnShowListener {
+            dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+                val amount = b.draftAmountInput.text?.toString()?.trim()?.toDoubleOrNull()
+                if (amount == null || !amount.isFinite() || amount <= 0.0) {
+                    b.draftAmountLayout.error = "请输入大于 0 的金额"
+                    return@setOnClickListener
+                }
+                b.draftAmountLayout.error = null
+                val current = editingDraft ?: return@setOnClickListener
+                val updated = current.copy(
+                    amount = amount,
+                    type = if (b.draftTypeSegment.selectedIndex == 1) "income" else "expense",
+                    note = b.draftNoteInput.text?.toString()?.trim().orEmpty()
+                )
+                if (editingIndex in aiDrafts.indices) aiDrafts[editingIndex] = updated
+                dialog.dismiss()
+                renderAiResults()
+            }
+        }
+        dialog.setOnDismissListener {
+            editingDialog = null
+            editingBinding = null
+            editingDraft = null
+            editingIndex = -1
+        }
+        editingDialog = dialog
+        dialog.show()
+    }
+
+    private fun syncDraftEditor() {
+        val b = editingBinding ?: return
+        val draft = editingDraft ?: return
+        b.draftCategoryValue.text = draft.category
+        b.draftSubcategoryValue.text = SubCategories.displayName(draft.subcategory)
+    }
+
+    private fun formatAmountInput(amount: Double): String {
+        return if (amount == amount.toLong().toDouble()) {
+            amount.toLong().toString()
+        } else {
+            String.format(Locale.US, "%.2f", amount)
+        }
+    }
+
+    private fun saveAiResults() {
+        if (isBusy || aiDrafts.isEmpty()) return
+        hideKeyboard()
+        binding.aiErrorText.visibility = View.GONE
+        val toSave = aiDrafts.toList()
+        setBusy(true)
+        binding.btnSaveAll.text = "保存中…"
+        val host = activity as? MainActivity
+        viewLifecycleOwner.lifecycleScope.launch {
+            try {
+                val saved = withContext(Dispatchers.IO) {
+                    toSave.map { draft ->
+                        val id = BillService.addBill(draft)
+                        draft.copy(id = id)
+                    }
+                }
+                if (_binding == null) return@launch
+                parentFragmentManager.popBackStack()
+                host?.onBillsSaved(saved)
+            } catch (e: Exception) {
+                if (_binding == null) return@launch
+                setBusy(false)
+                renderAiResults()
+                showAiError("保存失败：${e.message ?: "未知错误"}")
             }
         }
     }
@@ -382,11 +556,7 @@ class AddBillFragment : Fragment(R.layout.fragment_add_bill) {
             showManualError("请选择一级分类")
             return
         }
-        val type = if (binding.manualTypeGroup.checkedButtonId == R.id.btnManualIncome) {
-            "income"
-        } else {
-            "expense"
-        }
+        val type = if (binding.manualTypeSegment.selectedIndex == 1) "income" else "expense"
         val note = binding.manualNoteInput.text?.toString()?.trim().orEmpty()
         val draft = Bill(
             amount = amount,
@@ -470,6 +640,11 @@ class AddBillFragment : Fragment(R.layout.fragment_add_bill) {
     }
 
     override fun onDestroyView() {
+        editingDialog?.dismiss()
+        editingDialog = null
+        editingBinding = null
+        editingDraft = null
+        editingIndex = -1
         super.onDestroyView()
         _binding = null
     }

@@ -24,29 +24,10 @@
         android:textSize="17sp"
         android:textStyle="bold" />
 
-    <com.google.android.material.button.MaterialButtonToggleGroup
-        android:id="@+id/pickModeGroup"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:background="@drawable/bg_seg_track"
-        android:padding="3dp"
-        app:selectionRequired="true"
-        app:singleSelection="true">
-
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/btnPickMonth"
-            style="@style/SegButtonCompact"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="按月" />
-
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/btnPickYear"
-            style="@style/SegButtonCompact"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="按年" />
-    </com.google.android.material.button.MaterialButtonToggleGroup>
+    <org.snapbill.app.ui.widget.SlidingSegmentView
+        android:id="@+id/pickModeSegment"
+        android:layout_width="160dp"
+        android:layout_height="36dp" />
 
     <LinearLayout
         android:id="@+id/monthPanel"
