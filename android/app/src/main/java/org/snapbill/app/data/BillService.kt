@@ -77,6 +77,31 @@ object BillService {
         return getBillsBetween(start, end)
     }
 
+    /** Bills belonging to any of the given periods, deduplicated and sorted oldest first. */
+    fun getBillsForPeriods(periods: List<Period>): List<Bill> {
+        if (periods.isEmpty()) return emptyList()
+        val byId = LinkedHashMap<Long, Bill>()
+        periods.forEach { period ->
+            getBillsByPeriod(period).forEach { bill -> byId[bill.id] = bill }
+        }
+        return byId.values.sortedWith(compareBy<Bill>({ it.billTime }, { it.id }))
+    }
+
+    /** Distinct years that currently have at least one bill, newest first. */
+    fun getBillYears(): List<Int> {
+        val years = LinkedHashSet<Int>()
+        db().readableDatabase.rawQuery(
+            "SELECT DISTINCT substr(bill_time, 1, 4) FROM bills",
+            null
+        ).use { cursor ->
+            while (cursor.moveToNext()) {
+                val year = cursor.getString(0)?.toIntOrNull()
+                if (year != null && year in 1900..2200) years.add(year)
+            }
+        }
+        return years.sortedDescending()
+    }
+
     private fun getBillsBetween(start: String, end: String): List<Bill> {
         db().readableDatabase.query(
             "bills", null, "bill_time >= ? AND bill_time <= ?", arrayOf(start, end),

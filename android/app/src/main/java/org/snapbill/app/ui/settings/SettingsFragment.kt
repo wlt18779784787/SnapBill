@@ -23,6 +23,7 @@ import org.snapbill.app.databinding.FragmentSettingsBinding
 import org.snapbill.app.service.UpdateCheckResult
 import org.snapbill.app.service.UpdateInfo
 import org.snapbill.app.service.UpdateService
+import org.snapbill.app.ui.export.ExportFragment
 import org.snapbill.app.util.showSnackbar
 import java.io.File
 import java.util.Locale
@@ -44,6 +45,9 @@ class SettingsFragment : Fragment(R.layout.fragment_settings) {
         binding.updateSubtitle.text = "当前版本 ${BuildConfig.VERSION_NAME} · 点击检查更新"
         binding.rowModelConfig.setOnClickListener {
             (activity as? MainActivity)?.openDetail(ModelSettingsFragment())
+        }
+        binding.rowExport.setOnClickListener {
+            (activity as? MainActivity)?.openDetail(ExportFragment())
         }
         binding.rowCheckUpdate.setOnClickListener { checkForUpdates() }
     }

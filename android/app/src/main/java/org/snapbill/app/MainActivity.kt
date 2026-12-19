@@ -11,7 +11,6 @@ import org.snapbill.app.databinding.ActivityMainBinding
 import org.snapbill.app.ui.bills.BillListFragment
 import org.snapbill.app.ui.home.HomeFragment
 import org.snapbill.app.ui.settings.SettingsFragment
-import org.snapbill.app.ui.stats.StatsFragment
 
 class MainActivity : AppCompatActivity() {
 
@@ -101,7 +100,6 @@ class MainActivity : AppCompatActivity() {
     private fun replaceTab(tabId: Int) {
         val fragment: Fragment = when (tabId) {
             R.id.nav_bills -> BillListFragment()
-            R.id.nav_stats -> StatsFragment()
             R.id.nav_settings -> SettingsFragment()
             else -> HomeFragment()
         }
