@@ -1,0 +1,1121 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>秒记 · 方案 D — 极简纸感 · 黑白 + 一点蓝</title>
+<style>
+/* 秒记 · 方案 D — 极简纸感 · 黑白 + 一点蓝 */
+
+:root {
+  --bg: #FFFFFF;
+  --paper: #FAFAF7;
+  --ink: #111111;
+  --ink-2: #6B6B70;
+  --ink-3: #A6A6AB;
+  --hairline: #E7E7E3;
+  --hairline-soft: #F1F1EE;
+  --blue: #007AFF;
+  --blue-soft: #EDF5FF;
+  --green: #1F8A4C;
+  --red: #C9352B;
+  --red-soft: #FDF2F0;
+  --fill: #F4F4F1;
+  --font: -apple-system, "SF Pro Text", "PingFang SC", "Noto Sans SC", "Microsoft YaHei", sans-serif;
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; }
+body {
+  font-family: var(--font);
+  background: #ECECE8;
+  color: var(--ink);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ---------- 画廊画布 ---------- */
+.gallery-head { max-width: 1760px; margin: 0 auto; padding: 56px 40px 8px; }
+.gallery-head h1 { margin: 0; font-size: 30px; letter-spacing: -0.02em; font-weight: 700; }
+.gallery-head p { margin: 10px 0 0; font-size: 14px; color: var(--ink-2); }
+.gallery {
+  max-width: 1760px; margin: 0 auto; padding: 36px 32px 96px;
+  display: flex; flex-wrap: wrap; gap: 56px 40px; justify-content: center;
+}
+.frame-wrap { width: 390px; }
+.frame-label {
+  display: flex; align-items: baseline; gap: 10px; margin: 0 4px 14px;
+  font-size: 15px; font-weight: 600; color: #2A2A2C;
+}
+.frame-label .num {
+  font-size: 11px; letter-spacing: 0.1em; color: var(--ink-3); font-weight: 700;
+}
+.phone {
+  position: relative; width: 390px; height: 844px;
+  background: var(--bg); border: 1px solid #E2E2DE; border-radius: 46px;
+  overflow: hidden;
+  box-shadow: 0 30px 70px rgba(20, 20, 20, 0.10);
+}
+.statusbar {
+  height: 54px; padding: 18px 32px 0;
+  display: flex; align-items: flex-start; justify-content: space-between;
+  font-size: 15px; font-weight: 600; letter-spacing: 0.01em;
+}
+.sb-icons { display: inline-flex; align-items: center; height: 16px; }
+.sb-icons svg { width: 68px; height: 14px; display: block; }
+.screen {
+  position: relative; height: 790px;
+  display: flex; flex-direction: column; overflow: hidden;
+}
+.content { flex: 1; min-height: 0; padding: 6px 24px 0; overflow: hidden; }
+.home-indicator {
+  position: absolute; left: 50%; bottom: 9px; width: 134px; height: 5px;
+  margin-left: -67px; border-radius: 3px; background: #111; z-index: 40;
+}
+
+/* ---------- 排版 ---------- */
+.large-title {
+  margin: 0; font-size: 38px; line-height: 1.1; font-weight: 700;
+  letter-spacing: -0.03em;
+}
+.title-28 {
+  margin: 0; font-size: 28px; line-height: 1.15; font-weight: 700;
+  letter-spacing: -0.02em;
+}
+.eyebrow {
+  font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase;
+  color: var(--ink-3); font-weight: 700;
+}
+.caption { font-size: 12px; color: var(--ink-3); line-height: 1.4; }
+.sub { font-size: 14px; color: var(--ink-2); line-height: 1.55; }
+.num { font-variant-numeric: tabular-nums; }
+.hairline { height: 1px; background: var(--hairline); border: 0; margin: 0; }
+.ic { width: 22px; height: 22px; flex: none; }
+.chevron { width: 16px; height: 16px; color: var(--ink-3); flex: none; }
+
+/* ---------- 按钮 ---------- */
+.btn {
+  display: flex; align-items: center; justify-content: center; gap: 8px;
+  width: 100%; height: 52px; border-radius: 14px; border: 0;
+  font-family: inherit; font-size: 16px; font-weight: 600; cursor: default;
+}
+.btn-primary { background: var(--blue); color: #fff; }
+.btn-outline { background: #fff; color: var(--ink); border: 1px solid var(--hairline); }
+.btn.is-disabled { background: #EBEBE8; color: #A6A6AB; }
+.btn-sm { height: 44px; font-size: 14px; border-radius: 12px; }
+.btn-link { color: var(--blue); font-size: 13px; font-weight: 500; }
+
+/* ---------- 表单 ---------- */
+.input-box {
+  background: var(--paper); border: 1px solid var(--hairline); border-radius: 14px;
+  padding: 14px 16px; font-size: 16px; line-height: 1.55; color: var(--ink);
+}
+.input-box .placeholder { color: var(--ink-3); }
+.input-box .cursor {
+  display: inline-block; width: 2px; height: 18px; background: var(--blue);
+  vertical-align: -3px; margin-left: 1px;
+}
+.field {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding: 14px 0; border-bottom: 1px solid var(--hairline-soft);
+}
+.field:last-child { border-bottom: 0; }
+.field-label { font-size: 12px; color: var(--ink-3); margin-bottom: 5px; }
+.field-value { font-size: 15px; color: var(--ink); }
+.input-line {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 12px 0; border-bottom: 1px solid var(--hairline);
+}
+.input-line .val { font-size: 15px; color: var(--ink); }
+.input-line .val.muted { color: var(--ink-3); }
+.input-line .tag { font-size: 11px; color: var(--ink-3); }
+
+/* ---------- 分段控件 ---------- */
+.segmented { display: flex; background: var(--fill); border-radius: 11px; padding: 3px; gap: 2px; }
+.segmented span {
+  flex: 1; text-align: center; font-size: 13px; font-weight: 500;
+  color: var(--ink-2); padding: 7px 0; border-radius: 8px;
+}
+.segmented .on { background: #fff; color: var(--blue); font-weight: 600; box-shadow: 0 1px 1px rgba(0,0,0,.06); }
+
+/* ---------- 列表行 ---------- */
+.row { display: flex; align-items: center; gap: 12px; padding: 13px 0; border-bottom: 1px solid var(--hairline-soft); }
+.row:last-child { border-bottom: 0; }
+.row-icon {
+  width: 38px; height: 38px; border-radius: 50%; border: 1px solid var(--hairline);
+  display: flex; align-items: center; justify-content: center; color: var(--ink); flex: none;
+}
+.row-icon .ic { width: 18px; height: 18px; }
+.row-main { flex: 1; min-width: 0; }
+.row-title { font-size: 15px; font-weight: 500; color: var(--ink); line-height: 1.3; }
+.row-meta { font-size: 12px; color: var(--ink-3); margin-top: 3px; line-height: 1.3; }
+.row-amt { font-size: 15px; font-weight: 600; font-variant-numeric: tabular-nums; letter-spacing: -0.01em; }
+.amt-in { color: var(--green); }
+.amt-out { color: var(--ink); }
+
+/* ---------- 导航栏 / 底部标签栏 ---------- */
+.navbar {
+  flex: none; height: 44px; padding: 0 14px;
+  display: flex; align-items: center; justify-content: space-between;
+}
+.nav-back { width: 36px; height: 36px; display: flex; align-items: center; justify-content: center; color: var(--ink); }
+.nav-title { font-size: 15px; font-weight: 600; letter-spacing: -0.01em; }
+.nav-right { width: 36px; text-align: right; font-size: 15px; color: var(--blue); font-weight: 500; }
+.tabbar {
+  flex: none; height: 78px; padding: 9px 12px 0; border-top: 1px solid var(--hairline);
+  background: rgba(255, 255, 255, 0.97);
+  display: flex; align-items: flex-start;
+}
+.tab {
+  flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px;
+  color: var(--ink-3); font-size: 10px; font-weight: 500; padding-top: 3px;
+}
+.tab .ic { width: 22px; height: 22px; }
+.tab.on { color: var(--blue); font-weight: 600; }
+
+/* ---------- 首页 ---------- */
+.page-head { padding-top: 10px; }
+.home-head { display: flex; align-items: flex-end; justify-content: space-between; padding-top: 10px; }
+.home-date { font-size: 12px; color: var(--ink-3); padding-bottom: 7px; font-variant-numeric: tabular-nums; }
+.overview {
+  margin-top: 22px; padding: 20px; background: var(--paper);
+  border: 1px solid var(--hairline); border-radius: 18px;
+}
+.overview .cap { font-size: 12px; color: var(--ink-2); }
+.overview .big {
+  margin-top: 6px; font-size: 40px; font-weight: 700;
+  letter-spacing: -0.03em; line-height: 1.1; font-variant-numeric: tabular-nums;
+}
+.overview .big .cur { font-size: 22px; font-weight: 600; margin-right: 3px; letter-spacing: 0; }
+.overview-split { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--hairline); display: flex; }
+.overview-split > div { flex: 1; }
+.overview-split > div + div { padding-left: 16px; border-left: 1px solid var(--hairline); }
+.overview-split .k { font-size: 11px; color: var(--ink-3); }
+.overview-split .v { margin-top: 4px; font-size: 17px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.entries { margin-top: 14px; display: flex; gap: 12px; }
+.entry {
+  flex: 1; height: 108px; border-radius: 18px; padding: 14px 16px;
+  display: flex; flex-direction: column; align-items: flex-start;
+}
+.entry .ic { width: 24px; height: 24px; margin-bottom: auto; }
+.entry-title { font-size: 16px; font-weight: 600; letter-spacing: -0.01em; }
+.entry-sub { font-size: 11px; margin-top: 3px; }
+.entry.blue { background: var(--blue); color: #fff; }
+.entry.blue .entry-sub { color: rgba(255, 255, 255, 0.78); }
+.entry.line { background: #fff; border: 1px solid var(--hairline); color: var(--ink); }
+.entry.line .entry-sub { color: var(--ink-3); }
+.sec-head { display: flex; align-items: baseline; justify-content: space-between; margin: 24px 0 4px; }
+.sec-head .t { font-size: 16px; font-weight: 600; letter-spacing: -0.01em; }
+.sec-head .more { font-size: 13px; color: var(--blue); }
+.bill-row { display: flex; align-items: center; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--hairline-soft); }
+.bill-row:last-child { border-bottom: 0; }
+.bill-row .row-icon { width: 36px; height: 36px; }
+.bill-row .row-icon .ic { width: 17px; height: 17px; }
+
+/* ---------- 账单页 ---------- */
+.seg-wrap { margin-top: 16px; }
+.group-label { font-size: 12px; color: var(--ink-3); margin: 18px 0 2px; font-variant-numeric: tabular-nums; }
+.summary-line { margin-top: 14px; font-size: 12px; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.empty-state { padding: 120px 12px 0; text-align: center; }
+.empty-icon {
+  width: 64px; height: 64px; margin: 0 auto 20px; border-radius: 50%;
+  border: 1px solid var(--hairline); display: flex; align-items: center; justify-content: center; color: var(--ink-3);
+}
+.empty-icon .ic { width: 26px; height: 26px; }
+.empty-title { font-size: 19px; font-weight: 600; letter-spacing: -0.01em; }
+.empty-sub { margin: 8px auto 22px; font-size: 13px; color: var(--ink-3); line-height: 1.6; max-width: 240px; }
+.empty-action { display: inline-block; font-size: 15px; font-weight: 600; color: var(--blue); }
+
+/* ---------- 账单编辑页 ---------- */
+.edit-amount { text-align: center; padding: 20px 0 18px; border-bottom: 1px solid var(--hairline-soft); }
+.edit-amount .k { font-size: 12px; color: var(--ink-3); }
+.edit-amount .v {
+  margin-top: 4px; font-size: 46px; font-weight: 700; letter-spacing: -0.03em;
+  line-height: 1.1; font-variant-numeric: tabular-nums;
+}
+.edit-amount .v .cur { font-size: 24px; font-weight: 600; margin-right: 3px; vertical-align: 6px; }
+.edit-sec { margin-top: 18px; }
+.edit-sec > .eyebrow { margin-bottom: 10px; }
+.cat-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 9px; }
+.cat {
+  display: flex; flex-direction: column; align-items: center; gap: 6px;
+  padding: 10px 0 9px; border: 1px solid var(--hairline); border-radius: 14px;
+  font-size: 12px; color: var(--ink-2);
+}
+.cat .ic { width: 20px; height: 20px; }
+.cat.on { border-color: var(--blue); color: var(--blue); background: var(--blue-soft); font-weight: 600; }
+.edit-actions { margin-top: 20px; }
+.delete-link { margin-top: 14px; text-align: center; font-size: 14px; color: var(--red); font-weight: 500; }
+
+/* ---------- 统计页 ---------- */
+.stats-card {
+  margin-top: 20px; background: var(--paper); border: 1px solid var(--hairline);
+  border-radius: 18px; padding: 18px; display: flex;
+}
+.stats-card .col { flex: 1; min-width: 0; }
+.stats-card .col + .col { border-left: 1px solid var(--hairline); padding-left: 14px; }
+.stats-card .k { font-size: 11px; color: var(--ink-3); }
+.stats-card .v { margin-top: 6px; font-size: 17px; font-weight: 700; font-variant-numeric: tabular-nums; letter-spacing: -0.01em; }
+.cat-stat { padding: 13px 0; border-bottom: 1px solid var(--hairline-soft); }
+.cat-stat-top { display: flex; align-items: center; gap: 10px; }
+.cat-stat-top .ic { width: 18px; height: 18px; }
+.cat-stat-name { font-size: 15px; font-weight: 500; flex: 1; }
+.cat-stat-amt { font-size: 15px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.cat-stat-pct { font-size: 12px; color: var(--ink-3); width: 34px; text-align: right; font-variant-numeric: tabular-nums; }
+.bar { height: 2px; background: var(--hairline-soft); margin: 9px 0 0 28px; border-radius: 2px; overflow: hidden; }
+.bar i { display: block; height: 100%; background: var(--ink); border-radius: 2px; }
+.bar i.blue { background: var(--blue); }
+
+/* ---------- 设置页 ---------- */
+.settings-sec { margin-top: 26px; }
+.settings-sec .eyebrow { margin-bottom: 6px; }
+.set-row { display: flex; align-items: center; gap: 12px; padding: 15px 0; border-bottom: 1px solid var(--hairline-soft); }
+.set-row:last-child { border-bottom: 0; }
+.set-row .label { flex: 1; font-size: 15px; }
+.set-row .value { font-size: 13px; color: var(--ink-3); }
+.set-row .value.blue { color: var(--blue); }
+
+/* ---------- 状态 / 提示 ---------- */
+.notice {
+  display: flex; gap: 10px; padding: 13px 14px; border-radius: 14px;
+  font-size: 13px; line-height: 1.55; margin-top: 16px;
+}
+.notice .ic { width: 18px; height: 18px; margin-top: 1px; }
+.notice.info { background: var(--paper); border: 1px solid var(--hairline); color: var(--ink-2); }
+.notice.warn { background: var(--blue-soft); border: 1px solid #CFE4FF; color: #1D3D66; }
+.notice.error { background: var(--red-soft); border: 1px solid #F1CFCB; color: #8A2A22; }
+.notice .link { color: var(--blue); font-weight: 600; display: inline-block; margin-top: 4px; }
+.loading { display: flex; align-items: center; gap: 10px; color: var(--ink-2); font-size: 14px; padding: 14px 0 0; }
+.spinner {
+  width: 16px; height: 16px; border-radius: 50%;
+  border: 2px solid var(--hairline); border-top-color: var(--blue); flex: none;
+}
+.result-card { margin-top: 16px; background: var(--paper); border: 1px solid var(--hairline); border-radius: 16px; padding: 16px; }
+.result-head { display: flex; align-items: center; gap: 7px; font-size: 13px; font-weight: 600; color: var(--green); }
+.result-head .ic { width: 16px; height: 16px; }
+.result-amt { margin-top: 10px; font-size: 30px; font-weight: 700; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+.result-meta { margin-top: 6px; font-size: 13px; color: var(--ink-2); line-height: 1.5; }
+.result-foot { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--hairline); font-size: 12px; color: var(--ink-3); }
+
+/* ---------- 图片记账 ---------- */
+.upload-zone {
+  margin-top: 20px; border: 1px dashed #D2D2CE; border-radius: 18px; height: 200px;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 10px; color: var(--ink-3); background: var(--paper); font-size: 13px;
+}
+.upload-zone .ic { width: 30px; height: 30px; }
+.receipt-thumb {
+  width: 156px; height: 186px; border-radius: 12px; border: 1px solid var(--hairline);
+  background: #fff; padding: 16px; margin: 4px auto 0; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.06);
+}
+.receipt-line { height: 6px; background: var(--fill); border-radius: 3px; margin-bottom: 9px; }
+.receipt-line.w60 { width: 60%; }
+.receipt-line.w80 { width: 80%; }
+.receipt-line.w40 { width: 40%; }
+.sheet-dim { position: absolute; inset: 0; background: rgba(17, 17, 17, 0.30); z-index: 20; }
+.sheet { position: absolute; left: 12px; right: 12px; bottom: 24px; z-index: 25; }
+.sheet-group { background: rgba(255, 255, 255, 0.97); border-radius: 16px; overflow: hidden; }
+.sheet-title { text-align: center; padding: 13px 16px 10px; font-size: 12px; color: var(--ink-3); border-bottom: 1px solid var(--hairline-soft); }
+.sheet-item {
+  height: 56px; display: flex; align-items: center; justify-content: center; gap: 8px;
+  font-size: 17px; color: var(--blue); border-bottom: 1px solid var(--hairline);
+}
+.sheet-item:last-child { border-bottom: 0; }
+.sheet-item .ic { width: 20px; height: 20px; }
+.sheet-cancel {
+  margin-top: 8px; background: #fff; border-radius: 16px; height: 56px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 17px; font-weight: 600; color: var(--blue);
+}
+
+/* ---------- 模型配置 ---------- */
+.provider { display: flex; align-items: center; gap: 12px; padding: 13px 0; border-bottom: 1px solid var(--hairline-soft); }
+.provider:last-child { border-bottom: 0; }
+.provider-main { flex: 1; min-width: 0; }
+.provider-name { font-size: 15px; font-weight: 500; }
+.provider-sub { font-size: 11px; color: var(--ink-3); margin-top: 3px; font-variant-numeric: tabular-nums; }
+.radio {
+  width: 20px; height: 20px; border-radius: 50%; border: 1.5px solid #C9C9C5;
+  flex: none; display: flex; align-items: center; justify-content: center;
+}
+.radio.on { border-color: var(--blue); }
+.radio.on::after { content: ""; width: 10px; height: 10px; border-radius: 50%; background: var(--blue); }
+.badge { font-size: 11px; padding: 3px 8px; border-radius: 999px; border: 1px solid var(--hairline); color: var(--ink-3); white-space: nowrap; }
+.badge.ok { color: var(--blue); border-color: #CFE4FF; background: var(--blue-soft); }
+.panel { margin-top: 16px; border: 1px solid var(--hairline); border-radius: 16px; padding: 14px 16px; background: var(--paper); }
+.panel-title { font-size: 15px; font-weight: 600; margin-bottom: 2px; }
+.panel .input-line { padding: 10px 0; }
+.panel .input-line .val { font-size: 14px; }
+.btn-row { display: flex; gap: 10px; margin-top: 14px; }
+.btn-row .btn { flex: 1; }
+.stats-card .v.in { color: var(--green); }
+.notice.ok { background: #F1F8F3; border: 1px solid #CFE6D7; color: #1F6B3D; }
+
+</style>
+</head>
+<body>
+
+<svg style="position:absolute;width:0;height:0;overflow:hidden" aria-hidden="true">
+  <symbol id="ic-status" viewBox="0 0 68 14">
+    <rect x="0" y="8.5" width="3" height="5" rx="1" fill="currentColor"/>
+    <rect x="4.6" y="6.5" width="3" height="7" rx="1" fill="currentColor"/>
+    <rect x="9.2" y="4" width="3" height="9.5" rx="1" fill="currentColor"/>
+    <rect x="13.8" y="1.5" width="3" height="12" rx="1" fill="currentColor"/>
+    <path d="M22.5 5.6c3.1-2.9 7.9-2.9 11 0" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+    <path d="M24.8 8.4c1.8-1.6 4.6-1.6 6.4 0" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+    <circle cx="28" cy="11.4" r="1.3" fill="currentColor"/>
+    <rect x="45" y="1.5" width="20" height="11" rx="3.2" fill="none" stroke="currentColor" stroke-width="1.2"/>
+    <rect x="47" y="3.5" width="14" height="7" rx="1.8" fill="currentColor"/>
+    <rect x="66.2" y="4.8" width="1.8" height="4.4" rx="0.9" fill="currentColor"/>
+  </symbol>
+  <symbol id="ic-home" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10.5L12 4l8 6.5V20a1 1 0 0 1-1 1h-4.5v-6h-5v6H5a1 1 0 0 1-1-1z"/></symbol>
+  <symbol id="ic-bill" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="3" width="14" height="18" rx="2.5"/><path d="M9 8h6M9 12h6M9 16h4"/></symbol>
+  <symbol id="ic-stats" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M5 20V10M12 20V4M19 20v-7"/></symbol>
+  <symbol id="ic-settings" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/><circle cx="9" cy="7" r="2" fill="#fff"/><circle cx="15" cy="12" r="2" fill="#fff"/><circle cx="11" cy="17" r="2" fill="#fff"/></symbol>
+  <symbol id="ic-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></symbol>
+  <symbol id="ic-back" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></symbol>
+  <symbol id="ic-pen" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20l4-1L19 8l-3-3L5 16l-1 4zM14 6l3 3"/></symbol>
+  <symbol id="ic-food" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3v6a2 2 0 0 0 4 0V3M9 3v18M16 21V3c2 2 3 5 3 8h-3"/></symbol>
+  <symbol id="ic-transport" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 16v-4l2.2-5h13.6L21 12v4h-2.5M5.5 16H3M3 12h18"/><circle cx="7.5" cy="16.5" r="1.8"/><circle cx="16.5" cy="16.5" r="1.8"/></symbol>
+  <symbol id="ic-shopping" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8h12l1 12H5L6 8zM9 8V6a3 3 0 0 1 6 0v2"/></symbol>
+  <symbol id="ic-fun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M10 8.5l6 3.5-6 3.5z"/></symbol>
+  <symbol id="ic-medical" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M12 8v8M8 12h8"/></symbol>
+  <symbol id="ic-edu" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5zM4 20.5A2.5 2.5 0 0 1 6.5 18H20"/></symbol>
+  <symbol id="ic-comm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="3" width="12" height="18" rx="2.5"/><path d="M11 18h2"/></symbol>
+  <symbol id="ic-salary" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="18" height="13" rx="3"/><path d="M3 10h18M16 14.5h2"/></symbol>
+  <symbol id="ic-invest" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 16l5-5 4 3 7-7M15 7h5v5"/></symbol>
+  <symbol id="ic-other" viewBox="0 0 24 24" fill="currentColor"><circle cx="6" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="18" cy="12" r="1.3"/></symbol>
+  <symbol id="ic-camera" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l1.5-2.5h7L17 8h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13" r="3.2"/></symbol>
+  <symbol id="ic-image" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="8.5" cy="9.5" r="1.5"/><path d="M4 17l5-4 4 3 3-2 4 3"/></symbol>
+  <symbol id="ic-trash" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 7h14M9 7V5h6v2M7 7l1 13h8l1-13M10 11v6M14 11v6"/></symbol>
+  <symbol id="ic-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7"/></symbol>
+  <symbol id="ic-alert" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7.5V13"/><circle cx="12" cy="16.4" r="0.9" fill="currentColor" stroke="none"/></symbol>
+</svg>
+
+<header class="gallery-head">
+  <h1>秒记 · 方案 D — 极简纸感</h1>
+  <p>白纸底色 · 细分割线 · 大留白 · 黑白排版为主，仅主按钮与选中态使用苹果蓝 #007AFF</p>
+</header>
+
+<main class="gallery">
+
+  <!-- 01 首页 -->
+  <div class="frame-wrap">
+    <div class="frame-label"><span class="num">01</span>首页</div>
+    <div class="phone">
+      <div class="statusbar"><span>9:41</span><span class="sb-icons"><svg><use href="#ic-status"/></svg></span></div>
+      <div class="screen">
+        <div class="content">
+          <div class="home-head">
+            <h2 class="large-title">秒记</h2>
+            <span class="home-date">12月19日 · 周六</span>
+          </div>
+          <div class="overview">
+            <div class="cap">本月支出</div>
+            <div class="big"><span class="cur">¥</span>1,286.50</div>
+            <div class="overview-split">
+              <div><div class="k">今日支出</div><div class="v">¥86.00</div></div>
+              <div><div class="k">本月结余</div><div class="v">¥4,213.50</div></div>
+            </div>
+          </div>
+          <div class="entries">
+            <div class="entry blue">
+              <svg class="ic"><use href="#ic-pen"/></svg>
+              <div><div class="entry-title">文字记账</div><div class="entry-sub">说一句话就行</div></div>
+            </div>
+            <div class="entry line">
+              <svg class="ic"><use href="#ic-camera"/></svg>
+              <div><div class="entry-title">图片记账</div><div class="entry-sub">拍小票或选图</div></div>
+            </div>
+          </div>
+          <div class="sec-head"><span class="t">最近账单</span><span class="more">全部 ›</span></div>
+          <div class="bill-row">
+            <div class="row-icon"><svg class="ic"><use href="#ic-food"/></svg></div>
+            <div class="row-main"><div class="row-title">餐饮</div><div class="row-meta">今天 12:35 · 午饭</div></div>
+            <div class="row-amt amt-out">-¥28.00</div>
+          </div>
+          <div class="bill-row">
+            <div class="row-icon"><svg class="ic"><use href="#ic-transport"/></svg></div>
+            <div class="row-main"><div class="row-title">交通</div><div class="row-meta">昨天 20:10 · 打车</div></div>
+            <div class="row-amt amt-out">-¥43.00</div>
+          </div>
+          <div class="bill-row">
+            <div class="row-icon"><svg class="ic"><use href="#ic-salary"/></svg></div>
+            <div class="row-main"><div class="row-title">工资</div><div class="row-meta">12-15 09:00 · 工资到账</div></div>
+            <div class="row-amt amt-in">+¥5,000.00</div>
+          </div>
+          <div class="bill-row">
+            <div class="row-icon"><svg class="ic"><use href="#ic-shopping"/></svg></div>
+            <div class="row-main"><div class="row-title">购物</div><div class="row-meta">12-14 19:22 · 超市</div></div>
+            <div class="row-amt amt-out">-¥126.50</div>
+          </div>
+        </div>
+        <div class="tabbar">
+          <div class="tab on"><svg class="ic"><use href="#ic-home"/></svg><span>首页</span></div>
+          <div class="tab"><svg class="ic"><use href="#ic-bill"/></svg><span>账单</span></div>
+          <div class="tab"><svg class="ic"><use href="#ic-stats"/></svg><span>统计</span></div>
+          <div class="tab"><svg class="ic"><use href="#ic-settings"/></svg><span>设置</span></div>
+        </div>
+      </div>
+      <div class="home-indicator"></div>
+    </div>
+  </div>
+
+  <!-- 02 账单列表 -->
+  <div class="frame-wrap">
+    <div class="frame-label"><span class="num">02</span>账单列表</div>
+    <div class="phone">
+      <div class="statusbar"><span>9:41</span><span class="sb-icons"><svg><use href="#ic-status"/></svg></span></div>
+      <div class="screen">
+        <div class="content">
+          <div class="page-head"><h2 class="large-title">账单</h2></div>
+          <div class="seg-wrap">
+            <div class="segmented"><span class="on">今日</span><span>本周</span><span>本月</span><span>本年</span></div>
+          </div>
+          <div class="summary-line">今日 3 笔 · 支出 ¥86.00</div>
+          <div class="group-label">12月19日 · 今天</div>
+          <div class="bill-row">
+            <div class="row-icon"><svg class="ic"><use href="#ic-food"/></svg></div>
+            <div class="row-main"><div class="row-title">餐饮</div><div class="row-meta">12:35 · 午饭</div></div>
+            <div class="row-amt amt-out">-¥28.00</div>
+          </div>
+          <div class="bill-row">
+            <div class="row-icon"><svg class="ic"><use href="#ic-transport"/></svg></div>
+            <div class="row-main"><div class="row-title">交通</div><div class="row-meta">08:40 · 打车</div></div>
+            <div class="row-amt amt-out">-¥43.00</div>
+          </div>
+          <div class="bill-row">
+            <div class="row-icon"><svg class="ic"><use href="#ic-food"/></svg></div>
+            <div class="row-main"><div class="row-title">餐饮</div><div class="row-meta">08:12 · 早餐</div></div>
+            <div class="row-amt amt-out">-¥15.00</div>
+          </div>
+          <div class="group-label">12月18日 · 昨天</div>
+          <div class="bill-row">
+            <div class="row-icon"><svg class="ic"><use href="#ic-shopping"/></svg></div>
+            <div class="row-main"><div class="row-title">购物</div><div class="row-meta">19:22 · 超市</div></div>
+            <div class="row-amt amt-out">-¥126.50</div>
+          </div>
+          <div class="bill-row">
+            <div class="row-icon"><svg class="ic"><use href="#ic-fun"/></svg></div>
+            <div class="row-main"><div class="row-title">娱乐</div><div class="row-meta">21:05 · 电影票</div></div>
+            <div class="row-amt amt-out">-¥68.00</div>
+          </div>
+        </div>
+        <div class="tabbar">
+          <div class="tab"><svg class="ic"><use href="#ic-home"/></svg><span>首页</span></div>
+          <div class="tab on"><svg class="ic"><use href="#ic-bill"/></svg><span>账单</span></div>
+          <div class="tab"><svg class="ic"><use href="#ic-stats"/></svg><span>统计</span></div>
+          <div class="tab"><svg class="ic"><use href="#ic-settings"/></svg><span>设置</span></div>
+        </div>
+      </div>
+      <div class="home-indicator"></div>
+    </div>
+  </div>
+
+  <!-- 03 账单空状态 -->
+  <div class="frame-wrap">
+    <div class="frame-label"><span class="num">03</span>账单 · 空状态</div>
+    <div class="phone">
+      <div class="statusbar"><span>9:41</span><span class="sb-icons"><svg><use href="#ic-status"/></svg></span></div>
+      <div class="screen">
+        <div class="content">
+          <div class="page-head"><h2 class="large-title">账单</h2></div>
+          <div class="seg-wrap">
+            <div class="segmented"><span class="on">今日</span><span>本周</span><span>本月</span><span>本年</span></div>
+          </div>
+          <div class="empty-state">
+            <div class="empty-icon"><svg class="ic"><use href="#ic-bill"/></svg></div>
+            <div class="empty-title">还没有账单</div>
+            <div class="empty-sub">记下第一笔，从一句话或一张小票照片开始。</div>
+            <span class="empty-action">＋ 去记一笔</span>
+          </div>
+        </div>
+        <div class="tabbar">
+          <div class="tab"><svg class="ic"><use href="#ic-home"/></svg><span>首页</span></div>
+          <div class="tab on"><svg class="ic"><use href="#ic-bill"/></svg><span>账单</span></div>
+          <div class="tab"><svg class="ic"><use href="#ic-stats"/></svg><span>统计</span></div>
+          <div class="tab"><svg class="ic"><use href="#ic-settings"/></svg><span>设置</span></div>
+        </div>
+      </div>
+      <div class="home-indicator"></div>
+    </div>
+  </div>
+
+  <!-- 04 账单编辑 -->
+  <div class="frame-wrap">
+    <div class="frame-label"><span class="num">04</span>账单编辑</div>
+    <div class="phone">
+      <div class="statusbar"><span>9:41</span><span class="sb-icons"><svg><use href="#ic-status"/></svg></span></div>
+      <div class="screen">
+        <div class="navbar">
+          <div class="nav-back"><svg class="ic"><use href="#ic-back"/></svg></div>
+          <div class="nav-title">编辑账单</div>
+          <div class="nav-right"></div>
+        </div>
+        <div class="content">
+          <div class="edit-amount">
+            <div class="k">金额</div>
+            <div class="v"><span class="cur">¥</span>28.00</div>
+          </div>
+          <div class="edit-sec">
+            <div class="eyebrow">类型</div>
+            <div class="segmented"><span class="on">支出</span><span>收入</span></div>
+          </div>
+          <div class="edit-sec">
+            <div class="eyebrow">分类</div>
+            <div class="cat-grid">
+              <div class="cat on"><svg class="ic"><use href="#ic-food"/></svg>餐饮</div>
+              <div class="cat"><svg class="ic"><use href="#ic-transport"/></svg>交通</div>
+              <div class="cat"><svg class="ic"><use href="#ic-shopping"/></svg>购物</div>
+              <div class="cat"><svg class="ic"><use href="#ic-fun"/></svg>娱乐</div>
+              <div class="cat"><svg class="ic"><use href="#ic-medical"/></svg>医疗</div>
+              <div class="cat"><svg class="ic"><use href="#ic-edu"/></svg>教育</div>
+              <div class="cat"><svg class="ic"><use href="#ic-home"/></svg>居住</div>
+              <div class="cat"><svg class="ic"><use href="#ic-comm"/></svg>通讯</div>
+              <div class="cat"><svg class="ic"><use href="#ic-salary"/></svg>工资</div>
+              <div class="cat"><svg class="ic"><use href="#ic-invest"/></svg>投资</div>
+              <div class="cat"><svg class="ic"><use href="#ic-other"/></svg>其他</div>
+            </div>
+          </div>
+          <div class="edit-sec">
+            <div class="eyebrow">时间与备注</div>
+            <div class="input-line"><span class="val">2026-12-19 12:35</span><span class="tag">修改 ›</span></div>
+            <div class="input-line"><span class="val">午饭</span><span class="tag">修改 ›</span></div>
+          </div>
+          <div class="edit-actions">
+            <div class="btn btn-primary">保存修改</div>
+            <div class="delete-link">删除这笔账单</div>
+          </div>
+        </div>
+      </div>
+      <div class="home-indicator"></div>
+    </div>
+  </div>
+
+  <!-- 05 统计 -->
+  <div class="frame-wrap">
+    <div class="frame-label"><span class="num">05</span>统计</div>
+    <div class="phone">
+      <div class="statusbar"><span>9:41</span><span class="sb-icons"><svg><use href="#ic-status"/></svg></span></div>
+      <div class="screen">
+        <div class="content">
+          <div class="page-head"><h2 class="large-title">统计</h2></div>
+          <div class="caption" style="margin-top:8px">2026年12月 · 本月</div>
+          <div class="stats-card">
+            <div class="col"><div class="k">收入总计</div><div class="v in">¥5,500.00</div></div>
+            <div class="col"><div class="k">支出总计</div><div class="v">¥1,286.50</div></div>
+            <div class="col"><div class="k">结余</div><div class="v">¥4,213.50</div></div>
+          </div>
+          <div class="sec-head"><span class="t">分类明细</span><span class="caption">共 5 类</span></div>
+          <div class="cat-stat">
+            <div class="cat-stat-top">
+              <svg class="ic"><use href="#ic-food"/></svg>
+              <span class="cat-stat-name">餐饮</span>
+              <span class="cat-stat-amt">¥486.50</span>
+              <span class="cat-stat-pct">38%</span>
+            </div>
+            <div class="bar"><i style="width:38%"></i></div>
+          </div>
+          <div class="cat-stat">
+            <div class="cat-stat-top">
+              <svg class="ic"><use href="#ic-shopping"/></svg>
+              <span class="cat-stat-name">购物</span>
+              <span class="cat-stat-amt">¥326.00</span>
+              <span class="cat-stat-pct">25%</span>
+            </div>
+            <div class="bar"><i style="width:25%"></i></div>
+          </div>
+          <div class="cat-stat">
+            <div class="cat-stat-top">
+              <svg class="ic"><use href="#ic-transport"/></svg>
+              <span class="cat-stat-name">交通</span>
+              <span class="cat-stat-amt">¥198.00</span>
+              <span class="cat-stat-pct">15%</span>
+            </div>
+            <div class="bar"><i style="width:15%"></i></div>
+          </div>
+          <div class="cat-stat">
+            <div class="cat-stat-top">
+              <svg class="ic"><use href="#ic-fun"/></svg>
+              <span class="cat-stat-name">娱乐</span>
+              <span class="cat-stat-amt">¥168.00</span>
+              <span class="cat-stat-pct">13%</span>
+            </div>
+            <div class="bar"><i style="width:13%"></i></div>
+          </div>
+          <div class="cat-stat">
+            <div class="cat-stat-top">
+              <svg class="ic"><use href="#ic-home"/></svg>
+              <span class="cat-stat-name">居住</span>
+              <span class="cat-stat-amt">¥108.00</span>
+              <span class="cat-stat-pct">8%</span>
+            </div>
+            <div class="bar"><i style="width:8%"></i></div>
+          </div>
+        </div>
+        <div class="tabbar">
+          <div class="tab"><svg class="ic"><use href="#ic-home"/></svg><span>首页</span></div>
+          <div class="tab"><svg class="ic"><use href="#ic-bill"/></svg><span>账单</span></div>
+          <div class="tab on"><svg class="ic"><use href="#ic-stats"/></svg><span>统计</span></div>
+          <div class="tab"><svg class="ic"><use href="#ic-settings"/></svg><span>设置</span></div>
+        </div>
+      </div>
+      <div class="home-indicator"></div>
+    </div>
+  </div>
+
+  <!-- 06 设置 -->
+  <div class="frame-wrap">
+    <div class="frame-label"><span class="num">06</span>设置</div>
+    <div class="phone">
+      <div class="statusbar"><span>9:41</span><span class="sb-icons"><svg><use href="#ic-status"/></svg></span></div>
+      <div class="screen">
+        <div class="content">
+          <div class="page-head"><h2 class="large-title">设置</h2></div>
+          <div class="settings-sec">
+            <div class="eyebrow">模型</div>
+            <div class="set-row">
+              <span class="label">模型配置</span>
+              <span class="value blue">Kimi · kimi-latest</span>
+              <svg class="chevron"><use href="#ic-chevron"/></svg>
+            </div>
+            <div class="set-row">
+              <span class="label">连接状态</span>
+              <span class="value">可用</span>
+              <svg class="chevron"><use href="#ic-chevron"/></svg>
+            </div>
+            <div class="caption" style="margin-top:10px">未配置模型时，文字记账和图片记账不可用。</div>
+          </div>
+          <div class="settings-sec">
+            <div class="eyebrow">关于</div>
+            <div class="set-row">
+              <span class="label">应用</span>
+              <span class="value">秒记</span>
+            </div>
+            <div class="set-row">
+              <span class="label">版本</span>
+              <span class="value">1.0.0</span>
+            </div>
+            <div class="set-row">
+              <span class="label">数据</span>
+              <span class="value">仅保存在本机</span>
+            </div>
+          </div>
+          <div class="caption" style="margin-top:36px;text-align:center">记一笔，只要一秒钟</div>
+        </div>
+        <div class="tabbar">
+          <div class="tab"><svg class="ic"><use href="#ic-home"/></svg><span>首页</span></div>
+          <div class="tab"><svg class="ic"><use href="#ic-bill"/></svg><span>账单</span></div>
+          <div class="tab"><svg class="ic"><use href="#ic-stats"/></svg><span>统计</span></div>
+          <div class="tab on"><svg class="ic"><use href="#ic-settings"/></svg><span>设置</span></div>
+        </div>
+      </div>
+      <div class="home-indicator"></div>
+    </div>
+  </div>
+
+  <!-- 07 文字记账 · 未配置模型 -->
+  <div class="frame-wrap">
+    <div class="frame-label"><span class="num">07</span>文字记账 · 未配置模型</div>
+    <div class="phone">
+      <div class="statusbar"><span>9:41</span><span class="sb-icons"><svg><use href="#ic-status"/></svg></span></div>
+      <div class="screen">
+        <div class="navbar">
+          <div class="nav-back"><svg class="ic"><use href="#ic-back"/></svg></div>
+          <div class="nav-title">文字记账</div>
+          <div class="nav-right"></div>
+        </div>
+        <div class="content">
+          <h2 class="title-28">记一笔</h2>
+          <div class="caption" style="margin-top:8px">用一句话描述这笔花销，剩下的交给模型。</div>
+          <div class="input-box" style="margin-top:20px;min-height:132px">
+            <span class="placeholder">例如：今天中午12点35分吃饭花了28元</span>
+          </div>
+          <div class="notice warn">
+            <svg class="ic"><use href="#ic-alert"/></svg>
+            <div>
+              还没有配置模型。<br>请先到设置里填写 API Key 并选择当前模型，才能自动识别。
+              <span class="link">去设置配置模型 ›</span>
+            </div>
+          </div>
+          <div class="btn is-disabled" style="margin-top:20px">解析并保存</div>
+        </div>
+      </div>
+      <div class="home-indicator"></div>
+    </div>
+  </div>
+
+  <!-- 08 文字记账 · 识别中 -->
+  <div class="frame-wrap">
+    <div class="frame-label"><span class="num">08</span>文字记账 · 识别中</div>
+    <div class="phone">
+      <div class="statusbar"><span>9:41</span><span class="sb-icons"><svg><use href="#ic-status"/></svg></span></div>
+      <div class="screen">
+        <div class="navbar">
+          <div class="nav-back"><svg class="ic"><use href="#ic-back"/></svg></div>
+          <div class="nav-title">文字记账</div>
+          <div class="nav-right"></div>
+        </div>
+        <div class="content">
+          <h2 class="title-28">记一笔</h2>
+          <div class="caption" style="margin-top:8px">用一句话描述这笔花销，剩下的交给模型。</div>
+          <div class="input-box" style="margin-top:20px;min-height:132px">
+            今天中午12点35分吃饭花了28元<span class="cursor"></span>
+          </div>
+          <div class="loading"><span class="spinner"></span>正在理解这句话… Kimi · kimi-latest</div>
+          <div class="btn is-disabled" style="margin-top:20px"><span class="spinner"></span>识别中…</div>
+        </div>
+      </div>
+      <div class="home-indicator"></div>
+    </div>
+  </div>
+
+  <!-- 09 文字记账 · 成功 -->
+  <div class="frame-wrap">
+    <div class="frame-label"><span class="num">09</span>文字记账 · 成功</div>
+    <div class="phone">
+      <div class="statusbar"><span>9:41</span><span class="sb-icons"><svg><use href="#ic-status"/></svg></span></div>
+      <div class="screen">
+        <div class="navbar">
+          <div class="nav-back"><svg class="ic"><use href="#ic-back"/></svg></div>
+          <div class="nav-title">文字记账</div>
+          <div class="nav-right"></div>
+        </div>
+        <div class="content">
+          <h2 class="title-28">记一笔</h2>
+          <div class="input-box" style="margin-top:20px;min-height:132px">
+            <span class="placeholder">再记一笔，例如：昨天打车花了43元</span>
+          </div>
+          <div class="result-card">
+            <div class="result-head"><svg class="ic"><use href="#ic-check"/></svg>已自动保存</div>
+            <div class="result-amt">餐饮 · 支出　-¥28.00</div>
+            <div class="result-meta">时间　2026-12-19 12:35<br>备注　午饭</div>
+            <div class="result-foot">已记入账单，停留在这里可以继续记下一笔。</div>
+          </div>
+          <div class="btn btn-primary" style="margin-top:20px">解析并保存</div>
+        </div>
+      </div>
+      <div class="home-indicator"></div>
+    </div>
+  </div>
+
+  <!-- 10 文字记账 · 失败 -->
+  <div class="frame-wrap">
+    <div class="frame-label"><span class="num">10</span>文字记账 · 失败</div>
+    <div class="phone">
+      <div class="statusbar"><span>9:41</span><span class="sb-icons"><svg><use href="#ic-status"/></svg></span></div>
+      <div class="screen">
+        <div class="navbar">
+          <div class="nav-back"><svg class="ic"><use href="#ic-back"/></svg></div>
+          <div class="nav-title">文字记账</div>
+          <div class="nav-right"></div>
+        </div>
+        <div class="content">
+          <h2 class="title-28">记一笔</h2>
+          <div class="input-box" style="margin-top:20px;min-height:132px">
+            今天中午12点35分吃饭花了28元
+          </div>
+          <div class="notice error">
+            <svg class="ic"><use href="#ic-alert"/></svg>
+            <div>
+              解析失败：API Key 无效或已过期。<br>请到设置里检查 Kimi 的密钥，或换一个当前模型。这条账单没有保存。
+              <span class="link">去设置检查 ›</span>
+            </div>
+          </div>
+          <div class="btn btn-primary" style="margin-top:20px">重试</div>
+        </div>
+      </div>
+      <div class="home-indicator"></div>
+    </div>
+  </div>
+
+  <!-- 11 图片记账 · 选图菜单 -->
+  <div class="frame-wrap">
+    <div class="frame-label"><span class="num">11</span>图片记账 · 选图菜单</div>
+    <div class="phone">
+      <div class="statusbar"><span>9:41</span><span class="sb-icons"><svg><use href="#ic-status"/></svg></span></div>
+      <div class="screen">
+        <div class="navbar">
+          <div class="nav-back"><svg class="ic"><use href="#ic-back"/></svg></div>
+          <div class="nav-title">图片记账</div>
+          <div class="nav-right"></div>
+        </div>
+        <div class="content">
+          <h2 class="title-28">图片记账</h2>
+          <div class="caption" style="margin-top:8px">小票、账单截图都可以，模型会自动识别成一条账单。</div>
+          <div class="upload-zone">
+            <svg class="ic"><use href="#ic-camera"/></svg>
+            <span>还没有选择图片</span>
+          </div>
+        </div>
+      </div>
+      <div class="sheet-dim"></div>
+      <div class="sheet">
+        <div class="sheet-group">
+          <div class="sheet-title">选择图片来源</div>
+          <div class="sheet-item"><svg class="ic"><use href="#ic-camera"/></svg>拍一张</div>
+          <div class="sheet-item"><svg class="ic"><use href="#ic-image"/></svg>从相册选</div>
+        </div>
+        <div class="sheet-cancel">取消</div>
+      </div>
+      <div class="home-indicator"></div>
+    </div>
+  </div>
+
+  <!-- 12 图片记账 · 识别中 -->
+  <div class="frame-wrap">
+    <div class="frame-label"><span class="num">12</span>图片记账 · 识别中</div>
+    <div class="phone">
+      <div class="statusbar"><span>9:41</span><span class="sb-icons"><svg><use href="#ic-status"/></svg></span></div>
+      <div class="screen">
+        <div class="navbar">
+          <div class="nav-back"><svg class="ic"><use href="#ic-back"/></svg></div>
+          <div class="nav-title">图片记账</div>
+          <div class="nav-right"></div>
+        </div>
+        <div class="content">
+          <h2 class="title-28">正在识别</h2>
+          <div class="caption" style="margin-top:8px">正在读取小票上的金额、分类和时间…</div>
+          <div class="receipt-thumb" style="margin-top:24px">
+            <div class="receipt-line w60"></div>
+            <div class="receipt-line"></div>
+            <div class="receipt-line w80"></div>
+            <div class="receipt-line"></div>
+            <div class="receipt-line w40"></div>
+            <div class="receipt-line w80"></div>
+            <div class="receipt-line w60" style="margin-top:18px"></div>
+          </div>
+          <div class="loading" style="justify-content:center;padding-top:28px">
+            <span class="spinner"></span>识别中… Kimi · kimi-latest
+          </div>
+        </div>
+      </div>
+      <div class="home-indicator"></div>
+    </div>
+  </div>
+
+  <!-- 13 图片记账 · 成功 -->
+  <div class="frame-wrap">
+    <div class="frame-label"><span class="num">13</span>图片记账 · 成功</div>
+    <div class="phone">
+      <div class="statusbar"><span>9:41</span><span class="sb-icons"><svg><use href="#ic-status"/></svg></span></div>
+      <div class="screen">
+        <div class="navbar">
+          <div class="nav-back"><svg class="ic"><use href="#ic-back"/></svg></div>
+          <div class="nav-title">图片记账</div>
+          <div class="nav-right"></div>
+        </div>
+        <div class="content">
+          <h2 class="title-28">图片记账</h2>
+          <div class="receipt-thumb" style="margin-top:16px">
+            <div class="receipt-line w60"></div>
+            <div class="receipt-line"></div>
+            <div class="receipt-line w80"></div>
+            <div class="receipt-line"></div>
+            <div class="receipt-line w40"></div>
+          </div>
+          <div class="result-card">
+            <div class="result-head"><svg class="ic"><use href="#ic-check"/></svg>已自动保存</div>
+            <div class="result-amt">购物 · 支出　-¥126.50</div>
+            <div class="result-meta">时间　2026-12-19 10:12<br>备注　超市购物</div>
+            <div class="result-foot">来自图片识别 · 已记入账单，可以继续拍下一张。</div>
+          </div>
+          <div class="btn btn-primary" style="margin-top:18px">再记一笔</div>
+        </div>
+      </div>
+      <div class="home-indicator"></div>
+    </div>
+  </div>
+
+  <!-- 14 图片记账 · 不支持图片 -->
+  <div class="frame-wrap">
+    <div class="frame-label"><span class="num">14</span>图片记账 · 模型不支持图片</div>
+    <div class="phone">
+      <div class="statusbar"><span>9:41</span><span class="sb-icons"><svg><use href="#ic-status"/></svg></span></div>
+      <div class="screen">
+        <div class="navbar">
+          <div class="nav-back"><svg class="ic"><use href="#ic-back"/></svg></div>
+          <div class="nav-title">图片记账</div>
+          <div class="nav-right"></div>
+        </div>
+        <div class="content">
+          <h2 class="title-28">图片记账</h2>
+          <div class="receipt-thumb" style="margin-top:20px">
+            <div class="receipt-line w60"></div>
+            <div class="receipt-line"></div>
+            <div class="receipt-line w80"></div>
+            <div class="receipt-line"></div>
+            <div class="receipt-line w40"></div>
+          </div>
+          <div class="notice error">
+            <svg class="ic"><use href="#ic-alert"/></svg>
+            <div>
+              当前模型不支持图片识别。<br>DeepSeek · deepseek-chat 只能处理文字，请到设置切换到支持视觉的模型（Kimi、腾讯元宝或自定义）。这张图片没有保存。
+              <span class="link">去设置更换模型 ›</span>
+            </div>
+          </div>
+          <div class="btn btn-primary" style="margin-top:18px">去设置</div>
+        </div>
+      </div>
+      <div class="home-indicator"></div>
+    </div>
+  </div>
+
+  <!-- 15 模型配置 -->
+  <div class="frame-wrap">
+    <div class="frame-label"><span class="num">15</span>模型配置</div>
+    <div class="phone">
+      <div class="statusbar"><span>9:41</span><span class="sb-icons"><svg><use href="#ic-status"/></svg></span></div>
+      <div class="screen">
+        <div class="navbar">
+          <div class="nav-back"><svg class="ic"><use href="#ic-back"/></svg></div>
+          <div class="nav-title">模型配置</div>
+          <div class="nav-right"></div>
+        </div>
+        <div class="content">
+          <div class="caption">填入 API Key 即可使用，密钥只保存在本机。全局只有一个“当前模型”，文字和图片共用。</div>
+          <div class="eyebrow" style="margin-top:16px">选择当前模型</div>
+          <div class="provider">
+            <span class="radio"></span>
+            <div class="provider-main"><div class="provider-name">DeepSeek</div><div class="provider-sub">deepseek-chat · 仅文字</div></div>
+            <span class="badge">未配置</span>
+          </div>
+          <div class="provider">
+            <span class="radio on"></span>
+            <div class="provider-main"><div class="provider-name">Kimi</div><div class="provider-sub">kimi-latest · 支持图片</div></div>
+            <span class="badge ok">已配置</span>
+          </div>
+          <div class="provider">
+            <span class="radio"></span>
+            <div class="provider-main"><div class="provider-name">腾讯元宝</div><div class="provider-sub">hunyuan-vision · 支持图片</div></div>
+            <span class="badge">未配置</span>
+          </div>
+          <div class="provider">
+            <span class="radio"></span>
+            <div class="provider-main"><div class="provider-name">自定义</div><div class="provider-sub">OpenAI 兼容 · 地址 / 模型名 / Key</div></div>
+            <svg class="chevron"><use href="#ic-chevron"/></svg>
+          </div>
+          <div class="panel">
+            <div class="panel-title">Kimi</div>
+            <div class="input-line"><span class="val">API Key　••••••••••••7f3a</span><span class="tag">显示</span></div>
+            <div class="input-line"><span class="val">kimi-latest</span><span class="tag">默认值，可修改</span></div>
+            <div class="btn-row">
+              <div class="btn btn-outline btn-sm">测试连接</div>
+              <div class="btn btn-primary btn-sm">保存</div>
+            </div>
+          </div>
+          <div class="caption" style="margin-top:10px">DeepSeek 仅支持文字；图片记账请选 Kimi、腾讯元宝或支持视觉的自定义模型。</div>
+        </div>
+      </div>
+      <div class="home-indicator"></div>
+    </div>
+  </div>
+
+  <!-- 16 模型配置 · 测试连接成功 -->
+  <div class="frame-wrap">
+    <div class="frame-label"><span class="num">16</span>模型配置 · 测试连接成功</div>
+    <div class="phone">
+      <div class="statusbar"><span>9:41</span><span class="sb-icons"><svg><use href="#ic-status"/></svg></span></div>
+      <div class="screen">
+        <div class="navbar">
+          <div class="nav-back"><svg class="ic"><use href="#ic-back"/></svg></div>
+          <div class="nav-title">模型配置</div>
+          <div class="nav-right"></div>
+        </div>
+        <div class="content">
+          <div class="caption">填入 API Key 即可使用，密钥只保存在本机。全局只有一个“当前模型”，文字和图片共用。</div>
+          <div class="eyebrow" style="margin-top:16px">选择当前模型</div>
+          <div class="provider">
+            <span class="radio on"></span>
+            <div class="provider-main"><div class="provider-name">Kimi</div><div class="provider-sub">kimi-latest · 支持图片</div></div>
+            <span class="badge ok">已配置</span>
+          </div>
+          <div class="provider">
+            <span class="radio"></span>
+            <div class="provider-main"><div class="provider-name">DeepSeek</div><div class="provider-sub">deepseek-chat · 仅文字</div></div>
+            <span class="badge">未配置</span>
+          </div>
+          <div class="provider">
+            <span class="radio"></span>
+            <div class="provider-main"><div class="provider-name">腾讯元宝</div><div class="provider-sub">hunyuan-vision · 支持图片</div></div>
+            <span class="badge">未配置</span>
+          </div>
+          <div class="provider">
+            <span class="radio"></span>
+            <div class="provider-main"><div class="provider-name">自定义</div><div class="provider-sub">OpenAI 兼容 · 地址 / 模型名 / Key</div></div>
+            <svg class="chevron"><use href="#ic-chevron"/></svg>
+          </div>
+          <div class="panel">
+            <div class="panel-title">Kimi</div>
+            <div class="input-line"><span class="val">API Key　••••••••••••7f3a</span><span class="tag">显示</span></div>
+            <div class="input-line"><span class="val">kimi-latest</span><span class="tag">默认值，可修改</span></div>
+            <div class="btn-row">
+              <div class="btn btn-outline btn-sm">测试连接</div>
+              <div class="btn btn-primary btn-sm">保存</div>
+            </div>
+          </div>
+          <div class="notice ok">
+            <svg class="ic"><use href="#ic-check"/></svg>
+            <div>连接成功 · kimi-latest 可用，延迟 620 ms。</div>
+          </div>
+        </div>
+      </div>
+      <div class="home-indicator"></div>
+    </div>
+  </div>
+
+  <!-- 17 模型配置 · 测试连接失败 -->
+  <div class="frame-wrap">
+    <div class="frame-label"><span class="num">17</span>模型配置 · 测试连接失败</div>
+    <div class="phone">
+      <div class="statusbar"><span>9:41</span><span class="sb-icons"><svg><use href="#ic-status"/></svg></span></div>
+      <div class="screen">
+        <div class="navbar">
+          <div class="nav-back"><svg class="ic"><use href="#ic-back"/></svg></div>
+          <div class="nav-title">模型配置</div>
+          <div class="nav-right"></div>
+        </div>
+        <div class="content">
+          <div class="caption">填入 API Key 即可使用，密钥只保存在本机。全局只有一个“当前模型”，文字和图片共用。</div>
+          <div class="eyebrow" style="margin-top:16px">选择当前模型</div>
+          <div class="provider">
+            <span class="radio on"></span>
+            <div class="provider-main"><div class="provider-name">Kimi</div><div class="provider-sub">kimi-latest · 支持图片</div></div>
+            <span class="badge ok">已配置</span>
+          </div>
+          <div class="provider">
+            <span class="radio"></span>
+            <div class="provider-main"><div class="provider-name">DeepSeek</div><div class="provider-sub">deepseek-chat · 仅文字</div></div>
+            <span class="badge">未配置</span>
+          </div>
+          <div class="provider">
+            <span class="radio"></span>
+            <div class="provider-main"><div class="provider-name">腾讯元宝</div><div class="provider-sub">hunyuan-vision · 支持图片</div></div>
+            <span class="badge">未配置</span>
+          </div>
+          <div class="provider">
+            <span class="radio"></span>
+            <div class="provider-main"><div class="provider-name">自定义</div><div class="provider-sub">OpenAI 兼容 · 地址 / 模型名 / Key</div></div>
+            <svg class="chevron"><use href="#ic-chevron"/></svg>
+          </div>
+          <div class="panel">
+            <div class="panel-title">Kimi</div>
+            <div class="input-line"><span class="val">API Key　••••••••••••7f3a</span><span class="tag">显示</span></div>
+            <div class="input-line"><span class="val">kimi-latest</span><span class="tag">默认值，可修改</span></div>
+            <div class="btn-row">
+              <div class="btn btn-outline btn-sm">测试连接</div>
+              <div class="btn btn-primary btn-sm">保存</div>
+            </div>
+          </div>
+          <div class="notice error">
+            <svg class="ic"><use href="#ic-alert"/></svg>
+            <div>连接失败：401 Unauthorized。请检查 API Key 是否正确，或模型名是否有权限使用。</div>
+          </div>
+        </div>
+      </div>
+      <div class="home-indicator"></div>
+    </div>
+  </div>
+
+</main>
+</body>
+</html>
