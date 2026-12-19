@@ -1,36 +1,194 @@
 package org.snapbill.app.ui.settings
 
+import android.content.Intent
+import android.net.Uri
+import android.os.Build
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
+import android.provider.Settings as AndroidSettings
 import android.view.View
+import androidx.core.content.FileProvider
 import androidx.fragment.app.Fragment
+import androidx.lifecycle.lifecycleScope
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import org.snapbill.app.BuildConfig
 import org.snapbill.app.MainActivity
 import org.snapbill.app.R
 import org.snapbill.app.data.ModelConfigStore
 import org.snapbill.app.databinding.FragmentSettingsBinding
+import org.snapbill.app.service.UpdateCheckResult
+import org.snapbill.app.service.UpdateInfo
+import org.snapbill.app.service.UpdateService
+import org.snapbill.app.util.showSnackbar
+import java.io.File
+import java.util.Locale
 
 class SettingsFragment : Fragment(R.layout.fragment_settings) {
 
     private var _binding: FragmentSettingsBinding? = null
     private val binding get() = _binding!!
 
+    private var isBusy = false
+    private var pendingInstallApk: String? = null
+
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
         _binding = FragmentSettingsBinding.bind(view)
+        isBusy = false
+
         binding.versionText.text = "版本 ${BuildConfig.VERSION_NAME}"
+        binding.updateSubtitle.text = "当前版本 ${BuildConfig.VERSION_NAME} · 点击检查更新"
         binding.rowModelConfig.setOnClickListener {
             (activity as? MainActivity)?.openDetail(ModelSettingsFragment())
         }
+        binding.rowCheckUpdate.setOnClickListener { checkForUpdates() }
     }
 
     override fun onResume() {
         super.onResume()
         binding.currentModelSummary.text =
             "当前模型：${ModelConfigStore.currentModelDisplayName()}"
+        resumePendingInstall()
+    }
+
+    private fun checkForUpdates() {
+        if (isBusy) {
+            showSnackbar(binding.root, "正在处理，请稍候")
+            return
+        }
+        isBusy = true
+        binding.updateSubtitle.text = "正在检查最新版本…"
+        viewLifecycleOwner.lifecycleScope.launch {
+            val result = withContext(Dispatchers.IO) {
+                runCatching { UpdateService.checkLatest(BuildConfig.VERSION_NAME) }
+            }
+            if (_binding == null) return@launch
+            isBusy = false
+            result.onSuccess { check ->
+                when (check) {
+                    is UpdateCheckResult.UpToDate -> {
+                        binding.updateSubtitle.text = "已是最新版本（v${check.latestVersion}）"
+                        showSnackbar(binding.root, "已是最新版本")
+                    }
+                    is UpdateCheckResult.Available -> {
+                        binding.updateSubtitle.text = "发现新版本 v${check.info.version}"
+                        showUpdateDialog(check.info)
+                    }
+                }
+            }.onFailure { e ->
+                binding.updateSubtitle.text = "检查更新失败，点击重试"
+                showSnackbar(binding.root, e.message ?: "检查更新失败")
+            }
+        }
+    }
+
+    private fun showUpdateDialog(info: UpdateInfo) {
+        val notes = info.releaseNotes.ifBlank { "修复问题并优化体验。" }.take(600)
+        val sizeLine = if (info.size > 0L) {
+            String.format(Locale.US, "\n\n安装包大小：%.1f MB", info.size / 1024.0 / 1024.0)
+        } else {
+            ""
+        }
+        MaterialAlertDialogBuilder(requireContext())
+            .setTitle("发现新版本 v${info.version}")
+            .setMessage(notes + sizeLine)
+            .setNegativeButton("稍后", null)
+            .setPositiveButton("立即更新") { _, _ -> downloadAndInstall(info) }
+            .show()
+    }
+
+    private fun downloadAndInstall(info: UpdateInfo) {
+        if (isBusy) return
+        isBusy = true
+        binding.updateSubtitle.text = "正在下载更新 v${info.version}…"
+        val appContext = requireContext().applicationContext
+        val mainHandler = Handler(Looper.getMainLooper())
+        viewLifecycleOwner.lifecycleScope.launch {
+            try {
+                val apk = withContext(Dispatchers.IO) {
+                    UpdateService.downloadApk(appContext, info) { percent ->
+                        mainHandler.post {
+                            if (_binding != null) {
+                                binding.updateSubtitle.text = "正在下载更新 $percent%"
+                            }
+                        }
+                    }
+                }
+                if (_binding == null) return@launch
+                isBusy = false
+                binding.updateSubtitle.text = "下载完成，准备安装…"
+                startInstall(apk.absolutePath)
+            } catch (e: Exception) {
+                if (_binding == null) return@launch
+                isBusy = false
+                binding.updateSubtitle.text = "下载失败，点击重试"
+                showSnackbar(binding.root, e.message ?: "下载失败")
+            }
+        }
+    }
+
+    private fun resumePendingInstall() {
+        val apkPath = pendingInstallApk ?: return
+        val canInstall = Build.VERSION.SDK_INT < Build.VERSION_CODES.O ||
+            requireContext().packageManager.canRequestPackageInstalls()
+        if (canInstall) {
+            startInstall(apkPath)
+        } else {
+            binding.updateSubtitle.text = "请在系统设置中允许安装未知应用后返回"
+        }
+    }
+
+    private fun startInstall(apkPath: String) {
+        val context = requireContext()
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O &&
+            !context.packageManager.canRequestPackageInstalls()
+        ) {
+            pendingInstallApk = apkPath
+            binding.updateSubtitle.text = "请先允许「秒记」安装未知应用"
+            try {
+                startActivity(
+                    Intent(
+                        AndroidSettings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                        Uri.parse("package:${context.packageName}")
+                    )
+                )
+            } catch (e: Exception) {
+                showSnackbar(binding.root, "无法打开系统设置，请手动允许安装未知应用")
+            }
+            return
+        }
+
+        pendingInstallApk = null
+        val apkFile = File(apkPath)
+        if (!apkFile.exists()) {
+            binding.updateSubtitle.text = "安装包不存在，请重新检查更新"
+            return
+        }
+        try {
+            val uri = FileProvider.getUriForFile(
+                context,
+                "${context.packageName}.fileprovider",
+                apkFile
+            )
+            val intent = Intent(Intent.ACTION_VIEW).apply {
+                setDataAndType(uri, "application/vnd.android.package-archive")
+                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
+            startActivity(intent)
+            binding.updateSubtitle.text = "已打开安装程序"
+        } catch (e: Exception) {
+            binding.updateSubtitle.text = "无法打开安装程序"
+            showSnackbar(binding.root, "无法打开安装程序：${e.message ?: "未知错误"}")
+        }
     }
 
     override fun onDestroyView() {
         super.onDestroyView()
+        isBusy = false
         _binding = null
     }
 }
