@@ -4,6 +4,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 import org.snapbill.app.data.ActiveModel
 import org.snapbill.app.data.Categories
+import org.snapbill.app.data.SubCategories
 import org.snapbill.app.util.TimeUtils
 import java.io.IOException
 import java.io.InputStream
@@ -16,6 +17,7 @@ data class ParsedBill(
     val amount: Double,
     val type: String,
     val category: String,
+    val subcategory: String,
     val merchant: String,
     val note: String,
     val billTime: String
@@ -34,9 +36,13 @@ object LlmService {
         return parseBillJson(content, sourceText = text)
     }
 
-    fun parseImage(active: ActiveModel, base64Jpeg: String): ParsedBill {
+    fun parseImage(active: ActiveModel, base64Jpeg: String, caption: String? = null): ParsedBill {
+        val instruction = buildString {
+            append("请识别这张账单图片中的消费或收入信息，并按规则解析。")
+            if (!caption.isNullOrBlank()) append("\n用户补充说明：${caption.trim()}")
+        }
         val content = JSONArray()
-            .put(JSONObject().put("type", "text").put("text", "请识别这张账单图片中的消费或收入信息，并按规则解析。"))
+            .put(JSONObject().put("type", "text").put("text", instruction))
             .put(
                 JSONObject().put("type", "image_url")
                     .put("image_url", JSONObject().put("url", "data:image/jpeg;base64,$base64Jpeg"))
@@ -60,17 +66,22 @@ object LlmService {
 
     private fun buildSystemPrompt(): String {
         val categories = Categories.ALL.joinToString("、")
+        val subcategoryLines = Categories.ALL.joinToString("\n") { category ->
+            "   - $category：${SubCategories.forCategory(category).joinToString("、")}"
+        }
         return """
             你是记账解析助手。请把用户的记账内容解析成严格 JSON，不要输出任何解释或 markdown。
             当前时间：${TimeUtils.nowBillTime()}
             只返回如下 JSON 对象：
-            {"amount": 数字, "type": "expense" 或 "income", "category": "分类", "merchant": "商家，可为空", "note": "简短备注，可为空", "bill_time": "YYYY-MM-DD HH:mm"}
+            {"amount": 数字, "type": "expense" 或 "income", "category": "一级分类", "subcategory": "子分类，可为空", "merchant": "商家，可为空", "note": "简短备注，可为空", "bill_time": "YYYY-MM-DD HH:mm"}
             规则：
             1. amount 是正数，单位元。
             2. type：花钱、消费、付款、支出为 "expense"；收入、工资、到账、退款为 "income"。
             3. category 必须且只能是以下之一：$categories。
-            4. bill_time 精确到分钟，格式 YYYY-MM-DD HH:mm；根据“今天/昨天/前天/上午/下午/晚上”等相对时间结合当前时间推算；未提到时间则使用当前时间。
-            5. merchant 是商家名称（如“星巴克”），note 是简短说明（如“午饭”）。
+            4. subcategory 必须与所选 category 对应，只能从下面每个分类的子分类里选一个；无法判断时填空字符串：
+$subcategoryLines
+            5. bill_time 精确到分钟，格式 YYYY-MM-DD HH:mm；根据“今天/昨天/前天/上午/下午/晚上”等相对时间结合当前时间推算；未提到时间则使用当前时间。
+            6. merchant 是商家名称（如“星巴克”），note 是简短说明（如“午饭”）。
         """.trimIndent()
     }
 
@@ -220,6 +231,7 @@ object LlmService {
         val rawType = obj.optString("type").trim().lowercase()
         val type = if (rawType.contains("income") || rawType.contains("收入")) "income" else "expense"
         val category = Categories.normalize(obj.optString("category"))
+        val subcategory = SubCategories.normalize(category, obj.optString("subcategory"))
         val merchant = obj.optString("merchant").trim()
         val note = obj.optString("note").trim()
         val billTime = sanitizeBillTime(
@@ -231,6 +243,7 @@ object LlmService {
             amount = amount,
             type = type,
             category = category,
+            subcategory = subcategory,
             merchant = merchant,
             note = note,
             billTime = billTime

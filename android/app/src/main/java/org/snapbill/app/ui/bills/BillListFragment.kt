@@ -10,11 +10,14 @@ import org.snapbill.app.data.Bill
 import org.snapbill.app.data.BillService
 import org.snapbill.app.data.Period
 import org.snapbill.app.data.PeriodMode
+import org.snapbill.app.data.SubCategories
 import org.snapbill.app.databinding.FragmentBillListBinding
-import org.snapbill.app.ui.add.AddTextFragment
+import org.snapbill.app.databinding.ItemCategoryGroupBinding
+import org.snapbill.app.databinding.ItemSubcategoryRowBinding
 import org.snapbill.app.ui.period.PeriodPickerSheet
-import org.snapbill.app.util.TimeUtils
+import org.snapbill.app.util.categoryIcon
 import org.snapbill.app.util.formatMoney
+import kotlin.math.roundToInt
 
 class BillListFragment : Fragment(R.layout.fragment_bill_list) {
 
@@ -22,6 +25,11 @@ class BillListFragment : Fragment(R.layout.fragment_bill_list) {
     private val binding get() = _binding!!
 
     private var period: Period = Period.current()
+    private var viewMode: String = "list"            // "list" or "category"
+    private var categoryType: String = "expense"     // "expense" or "income"
+    private val expandedCategories = LinkedHashSet<String>()
+    private var currentBills: List<Bill> = emptyList()
+
     private lateinit var adapter: BillAdapter
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
@@ -37,6 +45,8 @@ class BillListFragment : Fragment(R.layout.fragment_bill_list) {
                 year = it.getInt(STATE_YEAR, period.year),
                 month = it.getInt(STATE_MONTH, period.month)
             )
+            viewMode = if (it.getString(STATE_VIEW_MODE) == "category") "category" else "list"
+            categoryType = if (it.getString(STATE_CATEGORY_TYPE) == "income") "income" else "expense"
         }
 
         adapter = BillAdapter { bill ->
@@ -44,6 +54,7 @@ class BillListFragment : Fragment(R.layout.fragment_bill_list) {
         }
         binding.billRecycler.layoutManager = LinearLayoutManager(requireContext())
         binding.billRecycler.adapter = adapter
+        attachBillSwipeDelete(binding.billRecycler, adapter) { refresh() }
 
         binding.modeGroup.check(
             if (period.mode == PeriodMode.YEAR) R.id.btnModeYear else R.id.btnModeMonth
@@ -82,12 +93,37 @@ class BillListFragment : Fragment(R.layout.fragment_bill_list) {
             refresh()
         }
 
-        binding.btnAdd.setOnClickListener { openAdd() }
-        binding.btnGoAdd.setOnClickListener { openAdd() }
-    }
+        binding.viewGroup.check(
+            if (viewMode == "category") R.id.btnViewCategory else R.id.btnViewList
+        )
+        binding.viewGroup.addOnButtonCheckedListener { _, checkedId, isChecked ->
+            if (!isChecked) return@addOnButtonCheckedListener
+            val newMode = if (checkedId == R.id.btnViewCategory) "category" else "list"
+            if (viewMode != newMode) {
+                viewMode = newMode
+                refresh()
+            }
+        }
 
-    private fun openAdd() {
-        (activity as? MainActivity)?.openDetail(AddTextFragment())
+        binding.categoryTypeGroup.check(
+            if (categoryType == "income") R.id.btnCatIncome else R.id.btnCatExpense
+        )
+        binding.categoryTypeGroup.addOnButtonCheckedListener { _, checkedId, isChecked ->
+            if (!isChecked) return@addOnButtonCheckedListener
+            val newType = if (checkedId == R.id.btnCatIncome) "income" else "expense"
+            if (categoryType != newType) {
+                categoryType = newType
+                renderCategories(currentBills)
+            }
+        }
+
+        binding.btnGoAdd.setOnClickListener {
+            (activity as? MainActivity)?.openAddBillSheet()
+        }
+
+        parentFragmentManager.setFragmentResultListener(
+            MainActivity.KEY_BILLS_CHANGED, viewLifecycleOwner
+        ) { _, _ -> refresh() }
     }
 
     override fun onResume() {
@@ -100,11 +136,14 @@ class BillListFragment : Fragment(R.layout.fragment_bill_list) {
         outState.putString(STATE_MODE, period.mode.name)
         outState.putInt(STATE_YEAR, period.year)
         outState.putInt(STATE_MONTH, period.month)
+        outState.putString(STATE_VIEW_MODE, viewMode)
+        outState.putString(STATE_CATEGORY_TYPE, categoryType)
     }
 
     private fun refresh() {
         val bills = BillService.getBillsByPeriod(period)
-        adapter.submit(buildItems(bills))
+        currentBills = bills
+        adapter.submit(buildBillItems(bills, period))
 
         val expense = bills.filter { it.type == "expense" }.sumOf { it.amount }
         val income = bills.filter { it.type == "income" }.sumOf { it.amount }
@@ -114,57 +153,115 @@ class BillListFragment : Fragment(R.layout.fragment_bill_list) {
         binding.summarySubtitle.text =
             "收入 ${formatMoney(income)} · 结余 ${formatMoney(income - expense)} · 共 ${bills.size} 笔"
 
-        if (bills.isEmpty()) {
+        val empty = bills.isEmpty()
+        if (empty) {
             binding.emptyState.visibility = View.VISIBLE
             binding.emptySubtitle.text = "「${period.label()}」还没有账单记录"
-        } else {
-            binding.emptyState.visibility = View.GONE
+            binding.billRecycler.visibility = View.GONE
+            binding.categoryScroll.visibility = View.GONE
+            binding.categoryTypeGroup.visibility = View.GONE
+            return
+        }
+
+        binding.emptyState.visibility = View.GONE
+        val showCategory = viewMode == "category"
+        binding.categoryTypeGroup.visibility = if (showCategory) View.VISIBLE else View.GONE
+        binding.billRecycler.visibility = if (showCategory) View.GONE else View.VISIBLE
+        binding.categoryScroll.visibility = if (showCategory) View.VISIBLE else View.GONE
+        if (showCategory) {
+            renderCategories(bills)
         }
     }
 
-    private fun buildItems(bills: List<Bill>): List<BillListItem> {
-        if (bills.isEmpty()) return emptyList()
+    private fun renderCategories(bills: List<Bill>) {
+        if (_binding == null || viewMode != "category") return
+        binding.categoryContainer.removeAllViews()
+        val typeBills = bills.filter { it.type == categoryType }
+        val total = typeBills.sumOf { it.amount }
 
-        val grouped = LinkedHashMap<String, MutableList<Bill>>()
-        for (bill in bills) {
-            val key =
-                if (period.mode == PeriodMode.MONTH) bill.billTime.take(10)
-                else bill.billTime.take(7)
-            grouped.getOrPut(key) { mutableListOf() }.add(bill)
+        if (typeBills.isEmpty()) {
+            binding.categoryCard.visibility = View.GONE
+            binding.categoryEmptyText.visibility = View.VISIBLE
+            binding.categoryEmptyText.text =
+                if (categoryType == "expense") "该时间段暂无支出记录" else "该时间段暂无收入记录"
+            return
         }
+        binding.categoryCard.visibility = View.VISIBLE
+        binding.categoryEmptyText.visibility = View.GONE
 
-        val items = ArrayList<BillListItem>()
-        for ((key, group) in grouped) {
-            val title = if (period.mode == PeriodMode.MONTH) {
-                TimeUtils.daySectionLabel(group.first().billTime)
-            } else {
-                val month = key.substring(5, 7).toIntOrNull() ?: 0
-                "${month}月"
+        val groups = typeBills.groupBy { it.category }
+            .map { (category, list) -> category to list }
+            .sortedByDescending { it.second.sumOf { b -> b.amount } }
+
+        for ((category, categoryBills) in groups) {
+            val item = ItemCategoryGroupBinding.inflate(
+                layoutInflater, binding.categoryContainer, false
+            )
+            val amount = categoryBills.sumOf { it.amount }
+            val percent = if (total > 0.0) {
+                (amount / total * 100).roundToInt().coerceIn(1, 100)
+            } else 0
+            item.categoryIcon.setImageResource(categoryIcon(category))
+            item.categoryName.text = category
+            item.categorySubInfo.text = "${categoryBills.size} 笔 · $percent%"
+            item.categoryAmount.text = formatMoney(amount)
+            item.categoryProgress.setProgressCompat(percent, false)
+
+            val expanded = category in expandedCategories
+            item.categoryArrow.rotation = if (expanded) 180f else 0f
+            item.subcategoryContainer.visibility = if (expanded) View.VISIBLE else View.GONE
+
+            val subGroups = categoryBills
+                .groupBy { SubCategories.displayName(it.subcategory) }
+                .entries
+                .sortedByDescending { entry -> entry.value.sumOf { it.amount } }
+
+            for ((subName, subBills) in subGroups) {
+                val subItem = ItemSubcategoryRowBinding.inflate(
+                    layoutInflater, item.subcategoryContainer, false
+                )
+                val subAmount = subBills.sumOf { it.amount }
+                val subPercent = if (total > 0.0) {
+                    (subAmount / total * 100).roundToInt().coerceIn(1, 100)
+                } else 0
+                subItem.subName.text = subName
+                subItem.subInfo.text = "${subBills.size} 笔 · $subPercent%"
+                subItem.subAmount.text = formatMoney(subAmount)
+                subItem.root.setOnClickListener {
+                    (activity as? MainActivity)?.openDetail(
+                        SubcategoryBillsFragment.newInstance(
+                            period, categoryType, category, subName
+                        )
+                    )
+                }
+                item.subcategoryContainer.addView(subItem.root)
             }
 
-            val expense = group.filter { it.type == "expense" }.sumOf { it.amount }
-            val income = group.filter { it.type == "income" }.sumOf { it.amount }
-            val summaryParts = ArrayList<String>(2)
-            if (expense > 0) summaryParts.add("支出 ${formatMoney(expense)}")
-            if (income > 0) summaryParts.add("收入 ${formatMoney(income)}")
-            items.add(BillListItem.Header(title, summaryParts.joinToString(" · ")))
-
-            group.forEachIndexed { index, bill ->
-                val position = when {
-                    group.size == 1 -> BillListItem.Row.SINGLE
-                    index == 0 -> BillListItem.Row.TOP
-                    index == group.lastIndex -> BillListItem.Row.BOTTOM
-                    else -> BillListItem.Row.MIDDLE
-                }
-                val timeText = if (period.mode == PeriodMode.MONTH) {
-                    TimeUtils.formatHm(bill.billTime)
+            item.categoryHeader.setOnClickListener {
+                val nowExpanded = category !in expandedCategories
+                if (nowExpanded) expandedCategories.add(category)
+                else expandedCategories.remove(category)
+                item.categoryArrow.animate()
+                    .rotation(if (nowExpanded) 180f else 0f)
+                    .setDuration(180)
+                    .start()
+                if (nowExpanded) {
+                    item.subcategoryContainer.alpha = 0f
+                    item.subcategoryContainer.visibility = View.VISIBLE
+                    item.subcategoryContainer.animate().alpha(1f).setDuration(180).start()
                 } else {
-                    TimeUtils.formatMonthDayHm(bill.billTime)
+                    item.subcategoryContainer.animate()
+                        .alpha(0f)
+                        .setDuration(140)
+                        .withEndAction {
+                            item.subcategoryContainer.visibility = View.GONE
+                            item.subcategoryContainer.alpha = 1f
+                        }
+                        .start()
                 }
-                items.add(BillListItem.Row(bill, timeText, position))
             }
+            binding.categoryContainer.addView(item.root)
         }
-        return items
     }
 
     override fun onDestroyView() {
@@ -177,5 +274,7 @@ class BillListFragment : Fragment(R.layout.fragment_bill_list) {
         private const val STATE_MODE = "period_mode"
         private const val STATE_YEAR = "period_year"
         private const val STATE_MONTH = "period_month"
+        private const val STATE_VIEW_MODE = "view_mode"
+        private const val STATE_CATEGORY_TYPE = "category_type"
     }
 }

@@ -9,7 +9,9 @@ import org.snapbill.app.util.formatSignedMoney
 
 fun bindBillItem(item: ItemBillBinding, bill: Bill, timeText: String? = null) {
     item.billIcon.setImageResource(categoryIcon(bill.category))
-    item.billTitle.text = bill.category
+    item.billTitle.text =
+        if (bill.subcategory.isBlank()) bill.category
+        else "${bill.category} · ${bill.subcategory}"
 
     val detail = bill.note.ifBlank { bill.merchant }
     val time = timeText ?: TimeUtils.formatForDisplay(bill.billTime)

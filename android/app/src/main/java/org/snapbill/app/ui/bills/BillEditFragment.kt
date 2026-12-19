@@ -13,6 +13,7 @@ import com.google.android.material.timepicker.TimeFormat
 import org.snapbill.app.R
 import org.snapbill.app.data.Bill
 import org.snapbill.app.data.BillService
+import org.snapbill.app.data.SubCategories
 import org.snapbill.app.databinding.FragmentBillEditBinding
 import org.snapbill.app.util.TimeUtils
 import org.snapbill.app.util.categoryIcon
@@ -31,6 +32,7 @@ class BillEditFragment : Fragment(R.layout.fragment_bill_edit) {
     private var billId: Long = 0L
     private var bill: Bill? = null
     private var selectedCategory: String = "其他"
+    private var selectedSubcategory: String = ""
     private var selectedTime: String = TimeUtils.nowBillTime()
     private var pendingDate: Triple<Int, Int, Int>? = null
 
@@ -47,6 +49,7 @@ class BillEditFragment : Fragment(R.layout.fragment_bill_edit) {
         }
         bill = loaded
         selectedCategory = loaded.category
+        selectedSubcategory = SubCategories.normalize(loaded.category, loaded.subcategory)
         selectedTime = loaded.billTime
 
         binding.btnBack.setOnClickListener { parentFragmentManager.popBackStack() }
@@ -59,6 +62,7 @@ class BillEditFragment : Fragment(R.layout.fragment_bill_edit) {
         binding.noteInput.setText(loaded.note)
         binding.categoryValue.text = selectedCategory
         binding.categoryRowIcon.setImageResource(categoryIcon(selectedCategory))
+        binding.subcategoryValue.text = SubCategories.displayName(selectedSubcategory)
         binding.timeValue.text = selectedTime
 
         binding.rowCategory.setOnClickListener {
@@ -70,8 +74,20 @@ class BillEditFragment : Fragment(R.layout.fragment_bill_edit) {
         ) { _, bundle ->
             val category = bundle.getString(CategorySheet.RESULT_KEY) ?: return@setFragmentResultListener
             selectedCategory = category
+            selectedSubcategory = SubCategories.normalize(category, selectedSubcategory)
             binding.categoryValue.text = category
             binding.categoryRowIcon.setImageResource(categoryIcon(category))
+            binding.subcategoryValue.text = SubCategories.displayName(selectedSubcategory)
+        }
+        binding.rowSubcategory.setOnClickListener {
+            SubcategorySheet.newInstance(selectedCategory, selectedSubcategory)
+                .show(parentFragmentManager, "subcategorySheet")
+        }
+        parentFragmentManager.setFragmentResultListener(
+            SubcategorySheet.REQUEST_KEY, viewLifecycleOwner
+        ) { _, bundle ->
+            selectedSubcategory = bundle.getString(SubcategorySheet.RESULT_KEY).orEmpty()
+            binding.subcategoryValue.text = SubCategories.displayName(selectedSubcategory)
         }
 
         binding.rowTime.setOnClickListener { pickDate() }
@@ -153,6 +169,7 @@ class BillEditFragment : Fragment(R.layout.fragment_bill_edit) {
             amount = amount,
             type = type,
             category = selectedCategory,
+            subcategory = selectedSubcategory,
             note = binding.noteInput.text?.toString()?.trim().orEmpty(),
             billTime = selectedTime
         )

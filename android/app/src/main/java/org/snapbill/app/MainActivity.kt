@@ -3,19 +3,26 @@ package org.snapbill.app
 import android.os.Bundle
 import android.view.View
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.os.bundleOf
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.fragment.app.Fragment
+import com.google.android.material.snackbar.Snackbar
+import org.snapbill.app.data.Bill
 import org.snapbill.app.databinding.ActivityMainBinding
+import org.snapbill.app.ui.add.AddBillSheet
+import org.snapbill.app.ui.bills.BillEditFragment
 import org.snapbill.app.ui.bills.BillListFragment
-import org.snapbill.app.ui.home.HomeFragment
 import org.snapbill.app.ui.settings.SettingsFragment
+import org.snapbill.app.util.formatMoney
 
 class MainActivity : AppCompatActivity() {
 
     private lateinit var binding: ActivityMainBinding
-    private var currentTabId: Int = R.id.nav_home
+    private var currentTabId: Int = R.id.nav_bills
+    private var addSheetOpen = false
+    private var imeVisible = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -24,28 +31,28 @@ class MainActivity : AppCompatActivity() {
         setContentView(binding.root)
         applyInsets()
 
-        binding.bottomNav.setOnItemSelectedListener { item ->
-            if (item.itemId != currentTabId) {
-                currentTabId = item.itemId
-                supportFragmentManager.popBackStack(null, androidx.fragment.app.FragmentManager.POP_BACK_STACK_INCLUSIVE)
-                replaceTab(item.itemId)
-            }
-            true
+        binding.liquidNav.bindBackdropSource(binding.fragmentContainer)
+        binding.liquidNav.onSelectTab = { slot ->
+            selectTab(if (slot == 0) R.id.nav_bills else R.id.nav_settings)
         }
+        binding.liquidNav.onAddClick = { openAddBillSheet() }
 
         supportFragmentManager.addOnBackStackChangedListener {
-            val showNav = supportFragmentManager.backStackEntryCount == 0
-            binding.bottomNavContainer.visibility = if (showNav) View.VISIBLE else View.GONE
+            updateNavVisibility()
         }
 
         if (savedInstanceState == null) {
-            replaceTab(R.id.nav_home)
+            currentTabId = R.id.nav_bills
+            replaceTab(currentTabId)
         } else {
-            currentTabId = savedInstanceState.getInt(KEY_CURRENT_TAB, R.id.nav_home)
-            binding.bottomNav.selectedItemId = currentTabId
-            binding.bottomNavContainer.visibility =
-                if (supportFragmentManager.backStackEntryCount == 0) View.VISIBLE else View.GONE
+            val savedTab = savedInstanceState.getInt(KEY_CURRENT_TAB, R.id.nav_bills)
+            currentTabId = when (savedTab) {
+                R.id.nav_settings, R.id.nav_bills -> savedTab
+                else -> R.id.nav_bills
+            }
         }
+        binding.liquidNav.setSelectedTab(if (currentTabId == R.id.nav_settings) 2 else 0)
+        updateNavVisibility()
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
@@ -65,6 +72,11 @@ class MainActivity : AppCompatActivity() {
                 bars.right,
                 maxOf(bars.bottom, ime.bottom)
             )
+            val newImeVisible = ime.bottom > 0
+            if (newImeVisible != imeVisible) {
+                imeVisible = newImeVisible
+                updateNavVisibility()
+            }
             insets
         }
         WindowCompat.getInsetsController(window, window.decorView).apply {
@@ -75,33 +87,65 @@ class MainActivity : AppCompatActivity() {
 
     /** Switch to a bottom tab (also closes any opened detail pages). */
     fun selectTab(tabId: Int) {
+        val target = when (tabId) {
+            R.id.nav_settings -> R.id.nav_settings
+            else -> R.id.nav_bills
+        }
         supportFragmentManager.popBackStack(
             null,
             androidx.fragment.app.FragmentManager.POP_BACK_STACK_INCLUSIVE
         )
-        binding.bottomNavContainer.visibility = View.VISIBLE
-        if (binding.bottomNav.selectedItemId == tabId) {
-            currentTabId = tabId
-            replaceTab(tabId)
-        } else {
-            binding.bottomNav.selectedItemId = tabId
-        }
+        currentTabId = target
+        replaceTab(target)
+        binding.liquidNav.setSelectedTab(if (target == R.id.nav_settings) 2 else 0)
+        updateNavVisibility()
     }
 
     /** Open a full-screen detail page; bottom navigation is hidden and back returns. */
     fun openDetail(fragment: Fragment) {
-        binding.bottomNavContainer.visibility = View.GONE
         supportFragmentManager.beginTransaction()
             .replace(R.id.fragmentContainer, fragment)
             .addToBackStack(null)
             .commit()
+        updateNavVisibility()
+    }
+
+    fun openAddBillSheet() {
+        if (supportFragmentManager.findFragmentByTag(AddBillSheet.TAG) != null) return
+        AddBillSheet.newInstance().show(supportFragmentManager, AddBillSheet.TAG)
+    }
+
+    fun setAddSheetOpen(open: Boolean) {
+        if (addSheetOpen == open) return
+        addSheetOpen = open
+        updateNavVisibility()
+    }
+
+    fun onBillSaved(bill: Bill) {
+        supportFragmentManager.setFragmentResult(KEY_BILLS_CHANGED, bundleOf())
+        val categoryText = if (bill.subcategory.isBlank()) bill.category
+        else "${bill.category} · ${bill.subcategory}"
+        Snackbar.make(
+            binding.root,
+            "已保存：$categoryText ${formatMoney(bill.amount)}",
+            Snackbar.LENGTH_LONG
+        )
+            .setAnchorView(binding.liquidNav)
+            .setAction("查看") {
+                openDetail(BillEditFragment.newInstance(bill.id))
+            }
+            .show()
+    }
+
+    private fun updateNavVisibility() {
+        val show = supportFragmentManager.backStackEntryCount == 0 && !addSheetOpen && !imeVisible
+        binding.liquidNav.setNavVisible(show)
     }
 
     private fun replaceTab(tabId: Int) {
         val fragment: Fragment = when (tabId) {
-            R.id.nav_bills -> BillListFragment()
             R.id.nav_settings -> SettingsFragment()
-            else -> HomeFragment()
+            else -> BillListFragment()
         }
         supportFragmentManager.beginTransaction()
             .replace(R.id.fragmentContainer, fragment)
@@ -110,5 +154,6 @@ class MainActivity : AppCompatActivity() {
 
     companion object {
         private const val KEY_CURRENT_TAB = "current_tab"
+        const val KEY_BILLS_CHANGED = "bills_changed"
     }
 }

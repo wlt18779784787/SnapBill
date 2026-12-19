@@ -20,12 +20,16 @@ object BillService {
     fun addBill(bill: Bill): Long {
         require(bill.amount.isFinite() && bill.amount > 0.0) { "金额必须大于 0" }
         require(bill.type == "income" || bill.type == "expense") { "账单类型无效" }
-        require(bill.source == "text" || bill.source == "image") { "账单来源无效" }
+        require(bill.source == "text" || bill.source == "image" || bill.source == "manual") {
+            "账单来源无效"
+        }
 
+        val category = Categories.normalize(bill.category)
         val values = ContentValues().apply {
             put("amount", bill.amount)
             put("type", bill.type)
-            put("category", Categories.normalize(bill.category))
+            put("category", category)
+            put("subcategory", SubCategories.normalize(category, bill.subcategory))
             put("merchant", bill.merchant)
             put("note", bill.note)
             put("source", bill.source)
@@ -40,10 +44,12 @@ object BillService {
         require(bill.amount.isFinite() && bill.amount > 0.0) { "金额必须大于 0" }
         require(bill.type == "income" || bill.type == "expense") { "账单类型无效" }
 
+        val category = Categories.normalize(bill.category)
         val values = ContentValues().apply {
             put("amount", bill.amount)
             put("type", bill.type)
-            put("category", Categories.normalize(bill.category))
+            put("category", category)
+            put("subcategory", SubCategories.normalize(category, bill.subcategory))
             put("merchant", bill.merchant)
             put("note", bill.note)
             put("bill_time", TimeUtils.normalizeBillTime(bill.billTime))
@@ -158,17 +164,21 @@ object BillService {
         }.sortedByDescending { it.total }
     }
 
-    private fun Cursor.toBill(): Bill = Bill(
-        id = getLong(getColumnIndexOrThrow("id")),
-        amount = getDouble(getColumnIndexOrThrow("amount")),
-        type = getString(getColumnIndexOrThrow("type")),
-        category = getString(getColumnIndexOrThrow("category")) ?: "其他",
-        merchant = getString(getColumnIndexOrThrow("merchant")) ?: "",
-        note = getString(getColumnIndexOrThrow("note")) ?: "",
-        source = getString(getColumnIndexOrThrow("source")),
-        rawText = getString(getColumnIndexOrThrow("raw_text")) ?: "",
-        billTime = getString(getColumnIndexOrThrow("bill_time")),
-        createdAt = getString(getColumnIndexOrThrow("created_at")) ?: "",
-        updatedAt = getString(getColumnIndexOrThrow("updated_at")) ?: ""
-    )
+    private fun Cursor.toBill(): Bill {
+        val subIndex = getColumnIndex("subcategory")
+        return Bill(
+            id = getLong(getColumnIndexOrThrow("id")),
+            amount = getDouble(getColumnIndexOrThrow("amount")),
+            type = getString(getColumnIndexOrThrow("type")),
+            category = getString(getColumnIndexOrThrow("category")) ?: "其他",
+            subcategory = if (subIndex >= 0) getString(subIndex) ?: "" else "",
+            merchant = getString(getColumnIndexOrThrow("merchant")) ?: "",
+            note = getString(getColumnIndexOrThrow("note")) ?: "",
+            source = getString(getColumnIndexOrThrow("source")),
+            rawText = getString(getColumnIndexOrThrow("raw_text")) ?: "",
+            billTime = getString(getColumnIndexOrThrow("bill_time")),
+            createdAt = getString(getColumnIndexOrThrow("created_at")) ?: "",
+            updatedAt = getString(getColumnIndexOrThrow("updated_at")) ?: ""
+        )
+    }
 }

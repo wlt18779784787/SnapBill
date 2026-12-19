@@ -13,7 +13,7 @@ class ExcelExporterTest {
         val bills = listOf(
             Bill(
                 id = 1, amount = 25.5, type = "expense", category = "餐饮",
-                merchant = "星巴克", note = "午饭", source = "text",
+                subcategory = "午餐", merchant = "星巴克", note = "午饭", source = "text",
                 rawText = "午饭 25.5", billTime = "2026-12-19 12:30"
             ),
             Bill(
