@@ -1,0 +1,904 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>秒记 · 最终版原型（极简苹果风 · 单主题色 · Android 原生可实现）</title>
+<style>
+/* ===== 设计令牌：唯一主题色 #007AFF，其余全为中性色 ===== */
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,"SF Pro Text","PingFang SC","Noto Sans SC","Microsoft YaHei",sans-serif;background:#E6E6EB;color:#1C1C1E;padding:36px 24px 64px;-webkit-font-smoothing:antialiased}
+.gallery-head{max-width:1800px;margin:0 auto 28px}
+.gallery-head h1{font-size:22px;font-weight:700;letter-spacing:-.2px}
+.gallery-head p{font-size:13px;color:#6B6B70;margin-top:6px;line-height:1.5}
+.grid{display:flex;flex-wrap:wrap;gap:38px 28px;justify-content:center;max-width:1800px;margin:0 auto}
+.shot{width:390px}
+.shot-head{display:flex;align-items:baseline;gap:8px}
+.shot-num{font-size:12px;font-weight:700;color:#007AFF;letter-spacing:.4px}
+.shot-name{font-size:15px;font-weight:600}
+.shot-tech{font-size:11px;color:#7A7A80;line-height:1.5;min-height:33px;margin:3px 0 10px}
+.phone{position:relative;width:390px;height:844px;background:#F2F2F7;border-radius:36px;overflow:hidden;border:1px solid #D1D1D6;color:#1C1C1E}
+.statusbar{position:relative;z-index:45;height:44px;display:flex;align-items:center;justify-content:space-between;padding:0 26px 0 30px;font-size:15px;font-weight:600}
+.st-ic{height:12px;width:67px;color:#1C1C1E;display:block;flex:none}
+.scroll{position:absolute;left:0;right:0;top:44px;bottom:0;overflow:hidden;padding:0 20px 28px}
+.has-tab .scroll{bottom:84px}
+.tabbar{position:absolute;left:0;right:0;bottom:0;height:84px;background:#FFFFFF;border-top:1px solid #E5E5EA;display:flex;padding:8px 8px 0;z-index:25}
+.tab{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:11px;line-height:13px;color:#8E8E93;padding-top:4px}
+.tab .icon{width:24px;height:24px}
+.tab.on{color:#007AFF}
+.home-indicator{position:absolute;bottom:7px;left:50%;transform:translateX(-50%);width:134px;height:5px;border-radius:3px;background:#1C1C1E;z-index:60}
+/* ===== 基础排版 ===== */
+.large-title{font-size:34px;font-weight:700;letter-spacing:-.5px;line-height:41px;padding:8px 0 14px}
+.nav{display:flex;align-items:center;height:44px;margin:0 -10px 8px}
+.nav-back{display:flex;align-items:center;gap:1px;color:#007AFF;font-size:16px;padding:6px 10px;white-space:nowrap}
+.nav-back .icon{width:22px;height:22px}
+.nav-title{flex:1;text-align:center;font-size:17px;font-weight:600;margin:0 -60px 0 -20px;white-space:nowrap}
+.sub{font-size:13px;color:#8E8E93;line-height:1.5}
+.small{font-size:11px;color:#8E8E93;line-height:1.45}
+.sec-title{font-size:13px;font-weight:600;color:#8E8E93;padding:18px 4px 8px}
+.icon{width:22px;height:22px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.link{color:#007AFF;font-weight:600;font-size:13px;white-space:nowrap}
+/* ===== 卡片 / 分组列表（MaterialCardView / RecyclerView） ===== */
+.card{background:#FFFFFF;border-radius:16px;border:1px solid #E5E5EA;padding:16px}
+.card+.card{margin-top:12px}
+.group{background:#FFFFFF;border-radius:16px;border:1px solid #E5E5EA;overflow:hidden}
+.group+.group{margin-top:12px}
+.row{display:flex;align-items:center;gap:12px;padding:11px 16px;min-height:54px}
+.row+.row{border-top:1px solid #E5E5EA}
+.row-ic{width:34px;height:34px;border-radius:10px;background:#F2F2F7;display:flex;align-items:center;justify-content:center;color:#8E8E93;flex:none}
+.row-ic .icon{width:19px;height:19px}
+.row-main{flex:1;min-width:0}
+.row-title{font-size:16px;font-weight:500;line-height:21px}
+.row-desc{font-size:12px;color:#8E8E93;line-height:17px;margin-top:1px}
+.row-side{font-size:16px;font-weight:600;white-space:nowrap;letter-spacing:-.2px}
+.row-side.muted{font-size:14px;font-weight:400;color:#8E8E93}
+.chev{width:18px;height:18px;color:#C7C7CC}
+.overview{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.ov-card{background:#FFFFFF;border-radius:16px;border:1px solid #E5E5EA;padding:14px 16px}
+.ov-label{font-size:13px;color:#8E8E93;line-height:18px}
+.ov-value{font-size:24px;font-weight:700;letter-spacing:-.5px;line-height:30px;margin-top:6px}
+.quick{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px}
+/* ===== 按钮（MaterialButton） ===== */
+.btn{display:flex;align-items:center;justify-content:center;gap:8px;height:50px;border-radius:12px;font-size:16px;font-weight:600;background:#007AFF;color:#FFFFFF;width:100%;white-space:nowrap}
+.btn .icon{width:20px;height:20px}
+.btn.sec{background:#FFFFFF;color:#007AFF;border:1px solid #E5E5EA}
+.btn.ghost{background:#E9E9EE;color:#1C1C1E}
+.btn.disabled{background:#E9E9EE;color:#C7C7CC}
+.btn.danger{background:#FFFFFF;color:#FF3B30;border:1px solid #E5E5EA}
+.btn.danger-solid{background:#FF3B30;color:#FFFFFF}
+.btn.small{height:40px;font-size:14px;border-radius:10px;padding:0 16px;width:auto}
+.btn.tiny{height:34px;font-size:13px;border-radius:9px;padding:0 12px;width:auto}
+/* ===== 分段控件（MaterialButtonToggleGroup） ===== */
+.seg{display:flex;background:#E9E9EE;border-radius:10px;padding:2px;gap:2px}
+.seg span{flex:1;text-align:center;font-size:13px;line-height:18px;padding:7px 0;border-radius:8px;color:#1C1C1E;white-space:nowrap}
+.seg .on{background:#FFFFFF;color:#007AFF;font-weight:600}
+/* ===== 输入框（TextInputLayout + TextInputEditText） ===== */
+.field{margin-top:14px}
+.field-label{font-size:13px;color:#8E8E93;padding:0 2px 6px}
+.input{display:flex;align-items:center;gap:8px;background:#FFFFFF;border:1.5px solid #D1D1D6;border-radius:12px;padding:12px 14px;font-size:16px;line-height:22px;color:#1C1C1E}
+.input.focus{border-color:#007AFF}
+.input .ph{color:#C7C7CC}
+.input .icon{width:20px;height:20px;color:#8E8E93}
+.input.multiline{min-height:108px;align-items:flex-start}
+.input .dots{letter-spacing:2px;color:#8E8E93}
+.helper{font-size:12px;color:#8E8E93;line-height:17px;padding:6px 2px 0}
+.helper.err{color:#FF3B30}
+/* ===== 提示 / Snackbar / 进度 ===== */
+.notice{display:flex;gap:10px;align-items:flex-start;background:#E9E9EE;border-radius:12px;padding:12px;margin-top:12px}
+.notice .icon{width:20px;height:20px;color:#8E8E93;margin-top:1px}
+.notice.err .icon{color:#FF3B30}
+.notice-in{flex:1;font-size:13px;line-height:19px;color:#1C1C1E}
+.notice-in .link{display:inline-block;margin-top:6px}
+.snackbar{position:absolute;left:16px;right:16px;bottom:28px;background:#1C1C1E;color:#FFFFFF;border-radius:12px;padding:12px 14px;display:flex;align-items:center;gap:10px;font-size:14px;line-height:19px;z-index:30}
+.snackbar .icon{width:18px;height:18px;color:#FFFFFF}
+.snackbar.err .icon{color:#FF3B30}
+.prog{height:4px;background:#E9E9EE;border-radius:2px;overflow:hidden;margin-top:7px}
+.prog i{display:block;height:100%;background:#007AFF;border-radius:2px}
+.spin{width:18px;height:18px;border:2px solid rgba(255,255,255,.45);border-top-color:#FFFFFF;border-radius:50%;animation:sp .8s linear infinite;flex:none}
+@keyframes sp{to{transform:rotate(360deg)}}
+/* ===== 遮罩 / BottomSheet / Dialog（BottomSheetDialog / MaterialAlertDialog） ===== */
+.mask{position:absolute;inset:0;background:rgba(0,0,0,.35);z-index:40}
+.sheet{position:absolute;left:0;right:0;bottom:0;background:#F2F2F7;border-radius:20px 20px 0 0;padding:8px 16px 34px;z-index:50}
+.sheet-grip{width:36px;height:5px;border-radius:3px;background:#C7C7CC;margin:0 auto 10px}
+.sheet-title{font-size:17px;font-weight:600;text-align:center;padding:2px 0 12px}
+.sheet-group{background:#FFFFFF;border-radius:16px;border:1px solid #E5E5EA;overflow:hidden}
+.sheet-row{display:flex;align-items:center;gap:12px;padding:14px 16px;font-size:16px;min-height:50px}
+.sheet-row+.sheet-row{border-top:1px solid #E5E5EA}
+.sheet-row .icon{width:20px;height:20px;color:#8E8E93}
+.sheet-row.action{color:#007AFF}
+.sheet-row.action .icon{color:#007AFF}
+.sheet-row .check{margin-left:auto;color:#007AFF;width:20px;height:20px}
+.sheet-row .s-side{margin-left:auto;font-size:13px;color:#8E8E93}
+.sheet-cancel{height:50px;border-radius:12px;background:#FFFFFF;display:flex;align-items:center;justify-content:center;font-size:16px;font-weight:600;color:#007AFF;margin-top:10px;border:1px solid #E5E5EA}
+.dialog{position:absolute;left:40px;right:40px;top:292px;background:#FFFFFF;border-radius:18px;padding:20px 18px 14px;z-index:50;border:1px solid #E5E5EA}
+.dialog-title{font-size:17px;font-weight:600;text-align:center;line-height:23px}
+.dialog-text{font-size:13px;color:#8E8E93;text-align:center;line-height:19px;padding:8px 4px 18px}
+.dialog-actions{display:flex;gap:10px}
+.dialog-actions .btn{height:44px;font-size:15px;border-radius:11px}
+/* ===== 系统日期选择器（MaterialDatePicker） ===== */
+.cal-dialog{position:absolute;left:24px;right:24px;top:252px;background:#FFFFFF;border-radius:18px;overflow:hidden;z-index:50;border:1px solid #E5E5EA}
+.cal-top{background:#007AFF;color:#FFFFFF;padding:16px 20px 14px}
+.cal-mon{font-size:13px;opacity:.88;line-height:18px}
+.cal-day{font-size:28px;font-weight:600;line-height:36px;margin-top:2px}
+.cal-body{padding:12px 14px 6px}
+.cal-grid{display:grid;grid-template-columns:repeat(7,1fr);text-align:center;font-size:13px}
+.cal-grid .wd{font-size:11px;color:#8E8E93;padding:6px 0 8px}
+.cal-grid .d{padding:7px 0;color:#1C1C1E}
+.cal-grid .d.mute{color:#C7C7CC}
+.cal-grid .d.on{color:#FFFFFF}
+.cal-grid .d.on span{display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;border-radius:50%;background:#007AFF;color:#FFFFFF;font-weight:600}
+.cal-foot{display:flex;justify-content:flex-end;gap:8px;padding:4px 12px 12px}
+.cal-foot span{font-size:14px;font-weight:600;padding:8px 12px;color:#007AFF}
+.cal-foot .muted{color:#8E8E93}
+/* ===== 分类网格 / 结果卡 / 图片占位 ===== */
+.cat-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;background:#FFFFFF;border-radius:16px;border:1px solid #E5E5EA;padding:10px}
+.cat{display:flex;flex-direction:column;align-items:center;gap:6px;padding:11px 2px 10px;border-radius:12px;font-size:12px;line-height:16px;color:#1C1C1E;border:1.5px solid transparent}
+.cat .icon{width:24px;height:24px;color:#8E8E93}
+.cat.on{color:#007AFF;font-weight:600;border-color:#007AFF}
+.cat.on .icon{color:#007AFF}
+.kv{display:flex;justify-content:space-between;align-items:center;font-size:15px;padding:9px 0;border-top:1px solid #E5E5EA}
+.kv:first-of-type{border-top:0;padding-top:10px}
+.kv b{font-weight:500;color:#1C1C1E}
+.kv span{color:#8E8E93}
+.cat-row{padding:12px 16px}
+.cat-row+.cat-row{border-top:1px solid #E5E5EA}
+.cat-row-top{display:flex;align-items:center;gap:10px}
+.cat-row-top .row-ic{width:30px;height:30px;border-radius:9px}
+.cat-row-top .row-ic .icon{width:17px;height:17px}
+.cat-row-name{font-size:15px;font-weight:500;flex:1}
+.cat-row-amt{font-size:15px;font-weight:600}
+.thumb{height:190px;background:#E9E9EE;border-radius:16px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;color:#8E8E93;font-size:13px}
+.thumb .icon{width:34px;height:34px;color:#8E8E93}
+.cat-row-wrap{display:flex;align-items:center;gap:10px;background:#FFFFFF;border-radius:16px;border:1px solid #E5E5EA;padding:10px 14px}
+.cat-row-wrap .icon{width:20px;height:20px;color:#8E8E93}
+.center{display:flex;flex-direction:column;align-items:center;text-align:center}
+</style>
+</head>
+<body>
+<div class="gallery-head">
+  <h1>秒记 · 最终版原型（极简苹果风 · 单一主题色 #007AFF · Android 原生可实现）</h1>
+  <p>仅浅色；唯一强调色为苹果蓝，其余全为黑/白/灰；无渐变、无毛玻璃、无彩色分类图标。每帧下方标注对应的 Android 原生 / Material Components 实现组件。</p>
+</div>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<symbol id="i-status" viewBox="0 0 68 14">
+  <rect x="0" y="8" width="3" height="5" rx="1" fill="currentColor"/>
+  <rect x="4.6" y="6" width="3" height="7" rx="1" fill="currentColor"/>
+  <rect x="9.2" y="3.8" width="3" height="9.2" rx="1" fill="currentColor"/>
+  <rect x="13.8" y="1.2" width="3" height="11.8" rx="1" fill="currentColor"/>
+  <path d="M22.5 5.4c3.2-2.9 8-2.9 11.2 0" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+  <path d="M25 8.2c1.8-1.6 4.6-1.6 6.4 0" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+  <circle cx="28.2" cy="11.2" r="1.3" fill="currentColor"/>
+  <rect x="45" y="1.4" width="20" height="11.2" rx="3.2" fill="none" stroke="currentColor" stroke-width="1.1"/>
+  <rect x="47" y="3.4" width="14" height="7.2" rx="1.8" fill="currentColor"/>
+  <rect x="66.2" y="4.8" width="1.6" height="4.4" rx=".8" fill="currentColor"/>
+</symbol>
+<symbol id="i-home" viewBox="0 0 24 24"><path d="M3.5 10.8 12 4l8.5 6.8"/><path d="M5.5 9.8V20h13V9.8"/><path d="M10 20v-5h4v5"/></symbol>
+<symbol id="i-bill" viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="2.5"/><path d="M8.5 8h7M8.5 12h7M8.5 16h4"/></symbol>
+<symbol id="i-stats" viewBox="0 0 24 24"><path d="M5 20v-7M12 20V5M19 20v-9M3 20h18"/></symbol>
+<symbol id="i-settings" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/><circle cx="9" cy="7" r="2.2" fill="#FFFFFF"/><circle cx="15" cy="12" r="2.2" fill="#FFFFFF"/><circle cx="10" cy="17" r="2.2" fill="#FFFFFF"/></symbol>
+<symbol id="i-food" viewBox="0 0 24 24"><path d="M5 11h14a7 7 0 0 1-14 0Z"/><path d="M9 7c0-1 .8-1.4.8-2.4M13 7c0-1 .8-1.4.8-2.4M17 7c0-1 .8-1.4.8-2.4"/></symbol>
+<symbol id="i-transport" viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="12" rx="2.5"/><path d="M4 12h16M7 17v2M17 17v2M8 14.6h.01M16 14.6h.01"/></symbol>
+<symbol id="i-shopping" viewBox="0 0 24 24"><path d="M5 8h14l1 12H4Z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/></symbol>
+<symbol id="i-entertainment" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="m10 9 5 3-5 3Z"/></symbol>
+<symbol id="i-medical" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M12 8v8M8 12h8"/></symbol>
+<symbol id="i-education" viewBox="0 0 24 24"><path d="M5 4h10a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3Z"/><path d="M5 17a3 3 0 0 1 3-3h10"/></symbol>
+<symbol id="i-housing" viewBox="0 0 24 24"><path d="m3.5 11 8.5-6.5L20.5 11"/><path d="M5.5 10v10h13V10"/><path d="M10 20v-5h4v5"/></symbol>
+<symbol id="i-comm" viewBox="0 0 24 24"><rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/></symbol>
+<symbol id="i-salary" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M9 8l3 4 3-4M12 12v5M9 13h6M9 15.5h6"/></symbol>
+<symbol id="i-invest" viewBox="0 0 24 24"><path d="M4 18 10 12l3 3 7-8"/><path d="M14 7h6v6"/></symbol>
+<symbol id="i-other" viewBox="0 0 24 24"><circle cx="6" cy="12" r="1.4" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.4" fill="currentColor" stroke="none"/><circle cx="18" cy="12" r="1.4" fill="currentColor" stroke="none"/></symbol>
+<symbol id="i-chev" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
+<symbol id="i-back" viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></symbol>
+<symbol id="i-camera" viewBox="0 0 24 24"><path d="M4 8h3l1.5-2h7L17 8h3v11H4Z"/><circle cx="12" cy="13" r="3.4"/></symbol>
+<symbol id="i-photo" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="8.5" cy="9.5" r="1.5"/><path d="m4 17 5-5 4 4 3-3 4 4"/></symbol>
+<symbol id="i-text" viewBox="0 0 24 24"><path d="M5 7h14M5 12h14M5 17h8"/></symbol>
+<symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></symbol>
+<symbol id="i-eye" viewBox="0 0 24 24"><path d="M2.5 12S6 5.8 12 5.8 21.5 12 21.5 12 18 18.2 12 18.2 2.5 12 2.5 12Z"/><circle cx="12" cy="12" r="2.8"/></symbol>
+<symbol id="i-eye-off" viewBox="0 0 24 24"><path d="M3 3l18 18M10.6 5.9A9.8 9.8 0 0 1 12 5.8c6 0 9.5 6.2 9.5 6.2a16.4 16.4 0 0 1-3 3.7M6.2 7.4A16 16 0 0 0 2.5 12S6 18.2 12 18.2c1.5 0 2.9-.4 4.1-1"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></symbol>
+<symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M9 7V5h6v2M6.5 7l1 13h9l1-13M10 11v5M14 11v5"/></symbol>
+<symbol id="i-alert" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7.5v5.5M12 16.2v.2"/></symbol>
+<symbol id="i-key" viewBox="0 0 24 24"><circle cx="8" cy="15" r="4"/><path d="m11 12 9-9M16 7l2.5 2.5M13.5 9.5 16 12"/></symbol>
+<symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+<symbol id="i-link" viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1.2 1.2"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1.2-1.2"/></symbol>
+</defs></svg>
+<main class="grid">
+<!-- 01 首页 -->
+<div class="shot">
+  <div class="shot-head"><span class="shot-num">01</span><span class="shot-name">首页</span></div>
+  <div class="shot-tech">Android 组件：BottomNavigationView · MaterialCardView · RecyclerView（最近账单）</div>
+  <div class="phone has-tab">
+    <div class="statusbar">9:41<svg class="st-ic"><use href="#i-status"/></svg></div>
+    <div class="scroll">
+      <div class="large-title">秒记</div>
+      <div class="overview">
+        <div class="ov-card"><div class="ov-label">今日支出</div><div class="ov-value">¥86.00</div></div>
+        <div class="ov-card"><div class="ov-label">本月支出</div><div class="ov-value">¥1,238.50</div></div>
+      </div>
+      <div class="quick">
+        <div class="btn"><svg class="icon"><use href="#i-text"/></svg>文字记账</div>
+        <div class="btn sec"><svg class="icon"><use href="#i-photo"/></svg>图片记账</div>
+      </div>
+      <div class="sec-title">最近账单</div>
+      <div class="group">
+        <div class="row">
+          <div class="row-ic"><svg class="icon"><use href="#i-food"/></svg></div>
+          <div class="row-main"><div class="row-title">餐饮 · 午饭</div><div class="row-desc">今天 12:35</div></div>
+          <div class="row-side">−¥28.00</div>
+        </div>
+        <div class="row">
+          <div class="row-ic"><svg class="icon"><use href="#i-transport"/></svg></div>
+          <div class="row-main"><div class="row-title">交通 · 打车</div><div class="row-desc">今天 09:12</div></div>
+          <div class="row-side">−¥43.00</div>
+        </div>
+        <div class="row">
+          <div class="row-ic"><svg class="icon"><use href="#i-salary"/></svg></div>
+          <div class="row-main"><div class="row-title">工资 · 工资到账</div><div class="row-desc">昨天 09:00</div></div>
+          <div class="row-side">+¥5,000.00</div>
+        </div>
+        <div class="row">
+          <div class="row-ic"><svg class="icon"><use href="#i-shopping"/></svg></div>
+          <div class="row-main"><div class="row-title">购物 · 日用品</div><div class="row-desc">12-18 18:20</div></div>
+          <div class="row-side">−¥62.50</div>
+        </div>
+      </div>
+    </div>
+    <div class="tabbar">
+      <div class="tab on"><svg class="icon"><use href="#i-home"/></svg>首页</div>
+      <div class="tab"><svg class="icon"><use href="#i-bill"/></svg>账单</div>
+      <div class="tab"><svg class="icon"><use href="#i-stats"/></svg>统计</div>
+      <div class="tab"><svg class="icon"><use href="#i-settings"/></svg>设置</div>
+    </div>
+    <div class="home-indicator"></div>
+  </div>
+</div>
+<!-- 02 账单列表 -->
+<div class="shot">
+  <div class="shot-head"><span class="shot-num">02</span><span class="shot-name">账单列表（本月）</span></div>
+  <div class="shot-tech">Android 组件：MaterialButtonToggleGroup（分段）· RecyclerView · BottomNavigationView</div>
+  <div class="phone has-tab">
+    <div class="statusbar">9:41<svg class="st-ic"><use href="#i-status"/></svg></div>
+    <div class="scroll">
+      <div class="large-title">账单</div>
+      <div class="seg"><span>今日</span><span>本周</span><span class="on">本月</span><span>本年</span></div>
+      <div class="small" style="padding:10px 4px 8px">本月共 6 笔 · 支出 ¥1,238.50 · 收入 ¥5,000.00</div>
+      <div class="group">
+        <div class="row">
+          <div class="row-ic"><svg class="icon"><use href="#i-food"/></svg></div>
+          <div class="row-main"><div class="row-title">餐饮 · 午饭</div><div class="row-desc">12-19 12:35</div></div>
+          <div class="row-side">−¥28.00</div>
+        </div>
+        <div class="row">
+          <div class="row-ic"><svg class="icon"><use href="#i-transport"/></svg></div>
+          <div class="row-main"><div class="row-title">交通 · 打车</div><div class="row-desc">12-19 09:12</div></div>
+          <div class="row-side">−¥43.00</div>
+        </div>
+        <div class="row">
+          <div class="row-ic"><svg class="icon"><use href="#i-shopping"/></svg></div>
+          <div class="row-main"><div class="row-title">购物 · 日用品</div><div class="row-desc">12-18 18:20</div></div>
+          <div class="row-side">−¥62.50</div>
+        </div>
+        <div class="row">
+          <div class="row-ic"><svg class="icon"><use href="#i-other"/></svg></div>
+          <div class="row-main"><div class="row-title">其他 · 快递</div><div class="row-desc">12-15 16:05</div></div>
+          <div class="row-side">−¥125.00</div>
+        </div>
+        <div class="row">
+          <div class="row-ic"><svg class="icon"><use href="#i-salary"/></svg></div>
+          <div class="row-main"><div class="row-title">工资 · 工资到账</div><div class="row-desc">12-10 09:00</div></div>
+          <div class="row-side">+¥5,000.00</div>
+        </div>
+        <div class="row">
+          <div class="row-ic"><svg class="icon"><use href="#i-housing"/></svg></div>
+          <div class="row-main"><div class="row-title">居住 · 房租</div><div class="row-desc">12-01 10:00</div></div>
+          <div class="row-side">−¥980.00</div>
+        </div>
+      </div>
+    </div>
+    <div class="tabbar">
+      <div class="tab"><svg class="icon"><use href="#i-home"/></svg>首页</div>
+      <div class="tab on"><svg class="icon"><use href="#i-bill"/></svg>账单</div>
+      <div class="tab"><svg class="icon"><use href="#i-stats"/></svg>统计</div>
+      <div class="tab"><svg class="icon"><use href="#i-settings"/></svg>设置</div>
+    </div>
+    <div class="home-indicator"></div>
+  </div>
+</div>
+<!-- 03 账单空态 -->
+<div class="shot">
+  <div class="shot-head"><span class="shot-num">03</span><span class="shot-name">账单 · 空态</span></div>
+  <div class="shot-tech">Android 组件：RecyclerView 空数据视图（可见性切换）· MaterialButton · BottomNavigationView</div>
+  <div class="phone has-tab">
+    <div class="statusbar">9:41<svg class="st-ic"><use href="#i-status"/></svg></div>
+    <div class="scroll">
+      <div class="large-title">账单</div>
+      <div class="seg"><span>今日</span><span>本周</span><span class="on">本月</span><span>本年</span></div>
+      <div class="center" style="padding-top:120px">
+        <svg class="icon" style="width:44px;height:44px;color:#C7C7CC"><use href="#i-bill"/></svg>
+        <div style="font-size:17px;font-weight:600;margin-top:16px">还没有账单</div>
+        <div class="sub" style="margin-top:6px">记下第一笔，开始了解你的花销。</div>
+        <div class="btn" style="width:148px;height:44px;font-size:15px;margin-top:22px"><svg class="icon"><use href="#i-plus"/></svg>去记一笔</div>
+      </div>
+    </div>
+    <div class="tabbar">
+      <div class="tab"><svg class="icon"><use href="#i-home"/></svg>首页</div>
+      <div class="tab on"><svg class="icon"><use href="#i-bill"/></svg>账单</div>
+      <div class="tab"><svg class="icon"><use href="#i-stats"/></svg>统计</div>
+      <div class="tab"><svg class="icon"><use href="#i-settings"/></svg>设置</div>
+    </div>
+    <div class="home-indicator"></div>
+  </div>
+</div>
+<!-- 04 账单编辑 -->
+<div class="shot">
+  <div class="shot-head"><span class="shot-num">04</span><span class="shot-name">账单编辑</span></div>
+  <div class="shot-tech">Android 组件：TextInputLayout + TextInputEditText · MaterialButtonToggleGroup · RecyclerView · MaterialButton</div>
+  <div class="phone">
+    <div class="statusbar">9:41<svg class="st-ic"><use href="#i-status"/></svg></div>
+    <div class="scroll">
+      <div class="nav">
+        <span class="nav-back"><svg class="icon"><use href="#i-back"/></svg>账单</span>
+        <span class="nav-title">编辑账单</span>
+      </div>
+      <div class="field" style="margin-top:4px">
+        <div class="field-label">金额</div>
+        <div class="input focus"><span style="color:#8E8E93">¥</span><span style="font-weight:600">28.00</span></div>
+      </div>
+      <div class="field">
+        <div class="field-label">类型</div>
+        <div class="seg"><span class="on">支出</span><span>收入</span></div>
+      </div>
+      <div class="group" style="margin-top:14px">
+        <div class="row">
+          <div class="row-ic"><svg class="icon"><use href="#i-food"/></svg></div>
+          <div class="row-main"><div class="row-title">分类</div></div>
+          <div class="row-side muted">餐饮</div>
+          <svg class="icon chev"><use href="#i-chev"/></svg>
+        </div>
+        <div class="row">
+          <div class="row-ic"><svg class="icon"><use href="#i-bill"/></svg></div>
+          <div class="row-main"><div class="row-title">时间</div></div>
+          <div class="row-side muted">2026-12-19 12:35</div>
+          <svg class="icon chev"><use href="#i-chev"/></svg>
+        </div>
+      </div>
+      <div class="field">
+        <div class="field-label">备注</div>
+        <div class="input">午饭</div>
+      </div>
+      <div class="btn" style="margin-top:24px">保存</div>
+      <div class="btn danger" style="margin-top:10px"><svg class="icon"><use href="#i-trash"/></svg>删除这条账单</div>
+    </div>
+    <div class="home-indicator"></div>
+  </div>
+</div>
+<!-- 05 分类选择 BottomSheet -->
+<div class="shot">
+  <div class="shot-head"><span class="shot-num">05</span><span class="shot-name">分类选择（BottomSheet）</span></div>
+  <div class="shot-tech">Android 组件：BottomSheetDialogFragment · RecyclerView（GridLayoutManager，4 列）· 单选高亮</div>
+  <div class="phone">
+    <div class="statusbar">9:41<svg class="st-ic"><use href="#i-status"/></svg></div>
+    <div class="mask"></div>
+    <div class="sheet">
+      <div class="sheet-grip"></div>
+      <div class="sheet-title">选择分类</div>
+      <div class="cat-grid">
+        <div class="cat on"><svg class="icon"><use href="#i-food"/></svg>餐饮</div>
+        <div class="cat"><svg class="icon"><use href="#i-transport"/></svg>交通</div>
+        <div class="cat"><svg class="icon"><use href="#i-shopping"/></svg>购物</div>
+        <div class="cat"><svg class="icon"><use href="#i-entertainment"/></svg>娱乐</div>
+        <div class="cat"><svg class="icon"><use href="#i-medical"/></svg>医疗</div>
+        <div class="cat"><svg class="icon"><use href="#i-education"/></svg>教育</div>
+        <div class="cat"><svg class="icon"><use href="#i-housing"/></svg>居住</div>
+        <div class="cat"><svg class="icon"><use href="#i-comm"/></svg>通讯</div>
+        <div class="cat"><svg class="icon"><use href="#i-salary"/></svg>工资</div>
+        <div class="cat"><svg class="icon"><use href="#i-invest"/></svg>投资</div>
+        <div class="cat"><svg class="icon"><use href="#i-other"/></svg>其他</div>
+      </div>
+      <div class="sheet-cancel">取消</div>
+    </div>
+    <div class="home-indicator"></div>
+  </div>
+</div>
+<!-- 06 日期选择弹窗 -->
+<div class="shot">
+  <div class="shot-head"><span class="shot-num">06</span><span class="shot-name">日期选择弹窗</span></div>
+  <div class="shot-tech">Android 组件：MaterialDatePicker（日期）+ MaterialTimePicker（时间），系统弹窗样式，无需自绘</div>
+  <div class="phone">
+    <div class="statusbar">9:41<svg class="st-ic"><use href="#i-status"/></svg></div>
+    <div class="mask"></div>
+    <div class="cal-dialog">
+      <div class="cal-top"><div class="cal-mon">2026年12月</div><div class="cal-day">19日 周六</div></div>
+      <div class="cal-body">
+        <div class="cal-grid">
+          <span class="wd">日</span><span class="wd">一</span><span class="wd">二</span><span class="wd">三</span><span class="wd">四</span><span class="wd">五</span><span class="wd">六</span>
+          <span class="d mute">29</span><span class="d mute">30</span><span class="d">1</span><span class="d">2</span><span class="d">3</span><span class="d">4</span><span class="d">5</span>
+          <span class="d">6</span><span class="d">7</span><span class="d">8</span><span class="d">9</span><span class="d">10</span><span class="d">11</span><span class="d">12</span>
+          <span class="d">13</span><span class="d">14</span><span class="d">15</span><span class="d">16</span><span class="d">17</span><span class="d">18</span><span class="d on"><span>19</span></span>
+          <span class="d">20</span><span class="d">21</span><span class="d">22</span><span class="d">23</span><span class="d">24</span><span class="d">25</span><span class="d">26</span>
+          <span class="d">27</span><span class="d">28</span><span class="d">29</span><span class="d">30</span><span class="d">31</span><span class="d"></span><span class="d"></span>
+        </div>
+      </div>
+      <div class="cal-foot"><span class="muted">取消</span><span>确定</span></div>
+    </div>
+    <div class="home-indicator"></div>
+  </div>
+</div>
+<!-- 07 删除确认弹窗 -->
+<div class="shot">
+  <div class="shot-head"><span class="shot-num">07</span><span class="shot-name">删除确认弹窗</span></div>
+  <div class="shot-tech">Android 组件：MaterialAlertDialogBuilder（标题 + 正文 + 取消 / 危险操作）</div>
+  <div class="phone">
+    <div class="statusbar">9:41<svg class="st-ic"><use href="#i-status"/></svg></div>
+    <div class="mask"></div>
+    <div class="dialog">
+      <div class="dialog-title">删除这条账单？</div>
+      <div class="dialog-text">删除后无法恢复，这条账单将从列表和统计中移除。</div>
+      <div class="dialog-actions">
+        <div class="btn ghost">取消</div>
+        <div class="btn danger-solid">删除</div>
+      </div>
+    </div>
+    <div class="home-indicator"></div>
+  </div>
+</div>
+<!-- 08 统计 -->
+<div class="shot">
+  <div class="shot-head"><span class="shot-num">08</span><span class="shot-name">统计（本月）</span></div>
+  <div class="shot-tech">Android 组件：MaterialCardView · LinearProgressIndicator（占比条）· RecyclerView · BottomNavigationView</div>
+  <div class="phone has-tab">
+    <div class="statusbar">9:41<svg class="st-ic"><use href="#i-status"/></svg></div>
+    <div class="scroll">
+      <div class="large-title">统计</div>
+      <div class="overview">
+        <div class="ov-card"><div class="ov-label">收入总计</div><div class="ov-value" style="font-size:21px">¥5,000.00</div></div>
+        <div class="ov-card"><div class="ov-label">支出总计</div><div class="ov-value" style="font-size:21px">¥1,238.50</div></div>
+      </div>
+      <div class="card" style="margin-top:12px;display:flex;align-items:center;justify-content:space-between">
+        <div><div class="ov-label">结余</div><div class="ov-value" style="font-size:26px">¥3,761.50</div></div>
+        <div class="small" style="text-align:right">本月<br>2026年12月</div>
+      </div>
+      <div class="sec-title">分类明细</div>
+      <div class="group">
+        <div class="cat-row">
+          <div class="cat-row-top">
+            <div class="row-ic"><svg class="icon"><use href="#i-housing"/></svg></div>
+            <div class="cat-row-name">居住</div>
+            <div class="cat-row-amt">¥980.00</div>
+          </div>
+          <div class="prog"><i style="width:79%"></i></div>
+        </div>
+        <div class="cat-row">
+          <div class="cat-row-top">
+            <div class="row-ic"><svg class="icon"><use href="#i-other"/></svg></div>
+            <div class="cat-row-name">其他</div>
+            <div class="cat-row-amt">¥125.00</div>
+          </div>
+          <div class="prog"><i style="width:10%"></i></div>
+        </div>
+        <div class="cat-row">
+          <div class="cat-row-top">
+            <div class="row-ic"><svg class="icon"><use href="#i-food"/></svg></div>
+            <div class="cat-row-name">餐饮</div>
+            <div class="cat-row-amt">¥86.00</div>
+          </div>
+          <div class="prog"><i style="width:7%"></i></div>
+        </div>
+        <div class="cat-row">
+          <div class="cat-row-top">
+            <div class="row-ic"><svg class="icon"><use href="#i-shopping"/></svg></div>
+            <div class="cat-row-name">购物</div>
+            <div class="cat-row-amt">¥62.50</div>
+          </div>
+          <div class="prog"><i style="width:5%"></i></div>
+        </div>
+        <div class="cat-row">
+          <div class="cat-row-top">
+            <div class="row-ic"><svg class="icon"><use href="#i-transport"/></svg></div>
+            <div class="cat-row-name">交通</div>
+            <div class="cat-row-amt">¥43.00</div>
+          </div>
+          <div class="prog"><i style="width:3%"></i></div>
+        </div>
+      </div>
+    </div>
+    <div class="tabbar">
+      <div class="tab"><svg class="icon"><use href="#i-home"/></svg>首页</div>
+      <div class="tab"><svg class="icon"><use href="#i-bill"/></svg>账单</div>
+      <div class="tab on"><svg class="icon"><use href="#i-stats"/></svg>统计</div>
+      <div class="tab"><svg class="icon"><use href="#i-settings"/></svg>设置</div>
+    </div>
+    <div class="home-indicator"></div>
+  </div>
+</div>
+<!-- 09 设置 -->
+<div class="shot">
+  <div class="shot-head"><span class="shot-num">09</span><span class="shot-name">设置</span></div>
+  <div class="shot-tech">Android 组件：MaterialCardView / 分组列表 · RecyclerView · BottomNavigationView</div>
+  <div class="phone has-tab">
+    <div class="statusbar">9:41<svg class="st-ic"><use href="#i-status"/></svg></div>
+    <div class="scroll">
+      <div class="large-title">设置</div>
+      <div class="group">
+        <div class="row">
+          <div class="row-ic"><svg class="icon"><use href="#i-key"/></svg></div>
+          <div class="row-main"><div class="row-title">模型配置</div><div class="row-desc">当前模型：Kimi · kimi-latest</div></div>
+          <svg class="icon chev"><use href="#i-chev"/></svg>
+        </div>
+      </div>
+      <div class="sec-title">关于</div>
+      <div class="group">
+        <div class="row">
+          <div class="row-ic"><svg class="icon"><use href="#i-bill"/></svg></div>
+          <div class="row-main"><div class="row-title">关于秒记</div><div class="row-desc">个人记账本</div></div>
+          <div class="row-side muted">版本 1.0.0</div>
+        </div>
+      </div>
+      <div class="sub" style="padding:14px 4px 0">API Key 只保存在本机，不会上传到任何其它地方。</div>
+    </div>
+    <div class="tabbar">
+      <div class="tab"><svg class="icon"><use href="#i-home"/></svg>首页</div>
+      <div class="tab"><svg class="icon"><use href="#i-bill"/></svg>账单</div>
+      <div class="tab"><svg class="icon"><use href="#i-stats"/></svg>统计</div>
+      <div class="tab on"><svg class="icon"><use href="#i-settings"/></svg>设置</div>
+    </div>
+    <div class="home-indicator"></div>
+  </div>
+</div>
+<!-- 10 模型配置页 -->
+<div class="shot">
+  <div class="shot-head"><span class="shot-num">10</span><span class="shot-name">模型配置页</span></div>
+  <div class="shot-tech">Android 组件：RecyclerView（服务商列表）· MaterialButton（测试连接）· 内联提示 / Snackbar</div>
+  <div class="phone">
+    <div class="statusbar">9:41<svg class="st-ic"><use href="#i-status"/></svg></div>
+    <div class="scroll">
+      <div class="nav">
+        <span class="nav-back"><svg class="icon"><use href="#i-back"/></svg>设置</span>
+        <span class="nav-title">模型配置</span>
+      </div>
+      <div class="card">
+        <div class="ov-label">当前模型</div>
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-top:4px">
+          <div style="font-size:22px;font-weight:700;letter-spacing:-.3px">Kimi · kimi-latest</div>
+          <svg class="icon chev"><use href="#i-chev"/></svg>
+        </div>
+        <div class="sub" style="margin-top:4px">文字记账和图片记账都用这一个模型</div>
+      </div>
+      <div class="sec-title">服务商</div>
+      <div class="group">
+        <div class="row">
+          <div class="row-ic"><svg class="icon"><use href="#i-key"/></svg></div>
+          <div class="row-main"><div class="row-title">DeepSeek</div><div class="row-desc">deepseek-chat · 不支持图片</div></div>
+          <span style="font-size:13px;color:#007AFF">已配置</span>
+          <svg class="icon chev"><use href="#i-chev"/></svg>
+        </div>
+        <div class="row">
+          <div class="row-ic"><svg class="icon"><use href="#i-key"/></svg></div>
+          <div class="row-main"><div class="row-title">Kimi</div><div class="row-desc">kimi-latest · 支持图片</div></div>
+          <span style="font-size:13px;color:#007AFF">已配置</span>
+          <svg class="icon chev"><use href="#i-chev"/></svg>
+        </div>
+        <div class="row">
+          <div class="row-ic"><svg class="icon"><use href="#i-key"/></svg></div>
+          <div class="row-main"><div class="row-title">腾讯元宝</div><div class="row-desc">hunyuan-vision · 支持图片</div></div>
+          <span style="font-size:13px;color:#8E8E93">未配置</span>
+          <svg class="icon chev"><use href="#i-chev"/></svg>
+        </div>
+        <div class="row">
+          <div class="row-ic"><svg class="icon"><use href="#i-link"/></svg></div>
+          <div class="row-main"><div class="row-title">自定义（OpenAI 兼容）</div><div class="row-desc">接口地址 + 模型名 + API Key</div></div>
+          <span style="font-size:13px;color:#8E8E93">未配置</span>
+          <svg class="icon chev"><use href="#i-chev"/></svg>
+        </div>
+      </div>
+      <div class="btn sec" style="margin-top:16px">测试连接</div>
+      <div class="small" style="padding:14px 4px 0">测试连接结果（两种状态示意）：</div>
+      <div class="notice"><svg class="icon" style="color:#007AFF"><use href="#i-check"/></svg><div class="notice-in">连接成功：Kimi · kimi-latest 可用，支持图片识别。</div></div>
+      <div class="notice err"><svg class="icon"><use href="#i-alert"/></svg><div class="notice-in">连接失败：API Key 无效，请检查后重试。</div></div>
+    </div>
+    <div class="home-indicator"></div>
+  </div>
+</div>
+<!-- 11 服务商配置页 -->
+<div class="shot">
+  <div class="shot-head"><span class="shot-num">11</span><span class="shot-name">服务商配置页（DeepSeek）</span></div>
+  <div class="shot-tech">Android 组件：TextInputLayout + TextInputEditText（password_toggle 眼睛图标）· MaterialButton · 内联提示</div>
+  <div class="phone">
+    <div class="statusbar">9:41<svg class="st-ic"><use href="#i-status"/></svg></div>
+    <div class="scroll">
+      <div class="nav">
+        <span class="nav-back"><svg class="icon"><use href="#i-back"/></svg>模型配置</span>
+        <span class="nav-title">DeepSeek</span>
+      </div>
+      <div class="field" style="margin-top:4px">
+        <div class="field-label">API Key</div>
+        <div class="input focus">
+          <span class="dots">sk-••••••••••••••••••••</span>
+          <span style="flex:1"></span>
+          <svg class="icon"><use href="#i-eye-off"/></svg>
+        </div>
+        <div class="helper">仅保存在本机，不会上传到其它地方</div>
+      </div>
+      <div class="field">
+        <div class="field-label">模型名</div>
+        <div class="input">deepseek-chat</div>
+        <div class="helper">已填默认值，可按需修改</div>
+      </div>
+      <div class="field">
+        <div class="field-label">接口地址</div>
+        <div class="input" style="font-size:14px;color:#8E8E93">https://api.deepseek.com/v1</div>
+        <div class="helper">自定义服务商可改成自己的 OpenAI 兼容地址</div>
+      </div>
+      <div class="notice">
+        <svg class="icon"><use href="#i-alert"/></svg>
+        <div class="notice-in">DeepSeek 当前模型不支持图片，图片记账请换用支持看图的模型。</div>
+      </div>
+      <div class="btn" style="margin-top:16px">测试连接</div>
+      <div class="small" style="padding:14px 4px 0">测试连接结果（两种状态示意）：</div>
+      <div class="notice"><svg class="icon" style="color:#007AFF"><use href="#i-check"/></svg><div class="notice-in">连接成功：DeepSeek · deepseek-chat 可用（仅文字记账）。</div></div>
+      <div class="notice err"><svg class="icon"><use href="#i-alert"/></svg><div class="notice-in">连接失败：API Key 无效，请检查后重试。</div></div>
+    </div>
+    <div class="home-indicator"></div>
+  </div>
+</div>
+<!-- 12 当前模型选择 BottomSheet -->
+<div class="shot">
+  <div class="shot-head"><span class="shot-num">12</span><span class="shot-name">当前模型选择（BottomSheet）</span></div>
+  <div class="shot-tech">Android 组件：BottomSheetDialogFragment · 单选列表（RadioButton / 对勾）· RecyclerView</div>
+  <div class="phone">
+    <div class="statusbar">9:41<svg class="st-ic"><use href="#i-status"/></svg></div>
+    <div class="mask"></div>
+    <div class="sheet">
+      <div class="sheet-grip"></div>
+      <div class="sheet-title">选择当前模型</div>
+      <div class="sheet-group">
+        <div class="sheet-row"><span>DeepSeek</span><span class="s-side">deepseek-chat</span></div>
+        <div class="sheet-row"><span>Kimi</span><span class="s-side">kimi-latest</span><svg class="icon check"><use href="#i-check"/></svg></div>
+        <div class="sheet-row"><span>腾讯元宝</span><span class="s-side">hunyuan-vision</span></div>
+        <div class="sheet-row"><span>自定义</span><span class="s-side">我的模型</span></div>
+        <div class="sheet-row"><span>不使用模型（未配置）</span></div>
+      </div>
+      <div class="sheet-cancel">取消</div>
+    </div>
+    <div class="home-indicator"></div>
+  </div>
+</div>
+<!-- 13 文字记账-默认 -->
+<div class="shot">
+  <div class="shot-head"><span class="shot-num">13</span><span class="shot-name">文字记账 · 默认</span></div>
+  <div class="shot-tech">Android 组件：TextInputLayout（多行 TextInputEditText）· MaterialButton</div>
+  <div class="phone">
+    <div class="statusbar">9:41<svg class="st-ic"><use href="#i-status"/></svg></div>
+    <div class="scroll">
+      <div class="nav">
+        <span class="nav-back"><svg class="icon"><use href="#i-back"/></svg>首页</span>
+        <span class="nav-title">文字记账</span>
+      </div>
+      <div class="sub" style="padding:0 2px 2px">用一句话描述这笔收支，模型会自动识别金额、类型、分类和时间。</div>
+      <div class="field">
+        <div class="field-label">账单描述</div>
+        <div class="input multiline"><span class="ph">例如：今天中午12点35分吃饭花了28元</span></div>
+      </div>
+      <div class="btn" style="margin-top:20px"><svg class="icon"><use href="#i-text"/></svg>解析并保存</div>
+      <div class="helper" style="padding-top:10px">识别成功后直接保存，不用二次确认；想改可以去账单列表里点开修改。</div>
+    </div>
+    <div class="home-indicator"></div>
+  </div>
+</div>
+<!-- 14 文字记账-未配置模型 -->
+<div class="shot">
+  <div class="shot-head"><span class="shot-num">14</span><span class="shot-name">文字记账 · 未配置模型</span></div>
+  <div class="shot-tech">Android 组件：TextInputLayout（禁用）· MaterialButton（禁用态）· 提示条</div>
+  <div class="phone">
+    <div class="statusbar">9:41<svg class="st-ic"><use href="#i-status"/></svg></div>
+    <div class="scroll">
+      <div class="nav">
+        <span class="nav-back"><svg class="icon"><use href="#i-back"/></svg>首页</span>
+        <span class="nav-title">文字记账</span>
+      </div>
+      <div class="notice" style="margin-top:2px">
+        <svg class="icon"><use href="#i-alert"/></svg>
+        <div class="notice-in">还没有配置模型，去设置里填一个 API Key 即可使用。</div>
+      </div>
+      <div class="btn sec small" style="margin-top:10px">去设置</div>
+      <div class="field">
+        <div class="field-label" style="color:#C7C7CC">账单描述</div>
+        <div class="input"><span class="ph">例如：今天中午12点35分吃饭花了28元</span></div>
+      </div>
+      <div class="btn disabled" style="margin-top:20px"><svg class="icon"><use href="#i-text"/></svg>解析并保存</div>
+      <div class="helper" style="padding-top:10px">配置模型后才能使用文字记账和图片记账。</div>
+    </div>
+    <div class="home-indicator"></div>
+  </div>
+</div>
+<!-- 15 文字记账-识别中 -->
+<div class="shot">
+  <div class="shot-head"><span class="shot-num">15</span><span class="shot-name">文字记账 · 识别中</span></div>
+  <div class="shot-tech">Android 组件：MaterialButton + CircularProgressIndicator（按钮内 loading）· 协程后台请求</div>
+  <div class="phone">
+    <div class="statusbar">9:41<svg class="st-ic"><use href="#i-status"/></svg></div>
+    <div class="scroll">
+      <div class="nav">
+        <span class="nav-back"><svg class="icon"><use href="#i-back"/></svg>首页</span>
+        <span class="nav-title">文字记账</span>
+      </div>
+      <div class="sub" style="padding:0 2px 2px">用一句话描述这笔收支，模型会自动识别金额、类型、分类和时间。</div>
+      <div class="field">
+        <div class="field-label">账单描述</div>
+        <div class="input multiline" style="border-color:#007AFF"><span>今天中午12点35分吃饭花了28元</span></div>
+      </div>
+      <div class="btn disabled" style="margin-top:20px;background:#007AFF;color:#FFFFFF"><span class="spin"></span>正在识别…</div>
+      <div class="helper" style="padding-top:10px">正在请求模型，请稍候…</div>
+    </div>
+    <div class="home-indicator"></div>
+  </div>
+</div>
+<!-- 16 文字记账-成功 -->
+<div class="shot">
+  <div class="shot-head"><span class="shot-num">16</span><span class="shot-name">文字记账 · 成功</span></div>
+  <div class="shot-tech">Android 组件：MaterialCardView（结果卡）· Snackbar「已保存」· 输入框清空</div>
+  <div class="phone">
+    <div class="statusbar">9:41<svg class="st-ic"><use href="#i-status"/></svg></div>
+    <div class="scroll">
+      <div class="nav">
+        <span class="nav-back"><svg class="icon"><use href="#i-back"/></svg>首页</span>
+        <span class="nav-title">文字记账</span>
+      </div>
+      <div class="field" style="margin-top:2px">
+        <div class="field-label">账单描述</div>
+        <div class="input multiline"><span class="ph">再记一笔，例如：昨天打车花了43元</span></div>
+      </div>
+      <div class="btn" style="margin-top:16px"><svg class="icon"><use href="#i-text"/></svg>解析并保存</div>
+      <div class="sec-title">本次记账</div>
+      <div class="card">
+        <div class="ov-label">已保存 · 支出</div>
+        <div class="ov-value" style="margin-top:4px">−¥28.00</div>
+        <div style="margin-top:8px">
+          <div class="kv"><span>分类</span><b>餐饮</b></div>
+          <div class="kv"><span>时间</span><b>2026-12-19 12:35</b></div>
+        </div>
+      </div>
+      <div class="helper" style="padding-top:10px">可以直接输入下一条继续记账。</div>
+    </div>
+    <div class="snackbar"><svg class="icon"><use href="#i-check"/></svg>已保存</div>
+    <div class="home-indicator"></div>
+  </div>
+</div>
+<!-- 17 文字记账-失败 -->
+<div class="shot">
+  <div class="shot-head"><span class="shot-num">17</span><span class="shot-name">文字记账 · 失败</span></div>
+  <div class="shot-tech">Android 组件：内联错误提示（/ Snackbar）· 失败不保存 · MaterialButton</div>
+  <div class="phone">
+    <div class="statusbar">9:41<svg class="st-ic"><use href="#i-status"/></svg></div>
+    <div class="scroll">
+      <div class="nav">
+        <span class="nav-back"><svg class="icon"><use href="#i-back"/></svg>首页</span>
+        <span class="nav-title">文字记账</span>
+      </div>
+      <div class="sub" style="padding:0 2px 2px">用一句话描述这笔收支，模型会自动识别金额、类型、分类和时间。</div>
+      <div class="field">
+        <div class="field-label">账单描述</div>
+        <div class="input multiline"><span>今天中午12点35分吃饭花了28元</span></div>
+      </div>
+      <div class="btn" style="margin-top:20px"><svg class="icon"><use href="#i-text"/></svg>解析并保存</div>
+      <div class="notice err" style="margin-top:14px">
+        <svg class="icon"><use href="#i-alert"/></svg>
+        <div class="notice-in">API Key 无效，请检查设置。这条账单没有保存。<br><span class="link">去设置</span></div>
+      </div>
+    </div>
+    <div class="home-indicator"></div>
+  </div>
+</div>
+<!-- 18 图片记账-选择来源 ActionSheet -->
+<div class="shot">
+  <div class="shot-head"><span class="shot-num">18</span><span class="shot-name">图片记账 · 选择来源 ActionSheet</span></div>
+  <div class="shot-tech">Android 组件：BottomSheetDialogFragment · 相册用系统 Photo Picker（PickVisualMedia）· 相机用系统相机（TakePicture + FileProvider），均不申请存储权限</div>
+  <div class="phone">
+    <div class="statusbar">9:41<svg class="st-ic"><use href="#i-status"/></svg></div>
+    <div class="scroll">
+      <div class="nav">
+        <span class="nav-back"><svg class="icon"><use href="#i-back"/></svg>首页</span>
+        <span class="nav-title">图片记账</span>
+      </div>
+      <div class="sub" style="padding:0 2px 12px">拍一张账单照片或小票，模型会自动识别金额、分类和时间。</div>
+      <div class="thumb">
+        <svg class="icon"><use href="#i-camera"/></svg>
+        <span>还没有选择图片</span>
+      </div>
+      <div class="btn" style="margin-top:16px"><svg class="icon"><use href="#i-photo"/></svg>选择图片</div>
+    </div>
+    <div class="mask"></div>
+    <div class="sheet">
+      <div class="sheet-grip"></div>
+      <div class="sheet-title">添加账单图片</div>
+      <div class="sheet-group">
+        <div class="sheet-row action"><svg class="icon"><use href="#i-camera"/></svg>拍一张</div>
+        <div class="sheet-row action"><svg class="icon"><use href="#i-photo"/></svg>从相册选</div>
+      </div>
+      <div class="sheet-cancel">取消</div>
+    </div>
+    <div class="home-indicator"></div>
+  </div>
+</div>
+<!-- 19 图片记账-识别中 -->
+<div class="shot">
+  <div class="shot-head"><span class="shot-num">19</span><span class="shot-name">图片记账 · 识别中</span></div>
+  <div class="shot-tech">Android 组件：系统 Photo Picker / 系统相机返回图片 Uri · MaterialButton + CircularProgressIndicator</div>
+  <div class="phone">
+    <div class="statusbar">9:41<svg class="st-ic"><use href="#i-status"/></svg></div>
+    <div class="scroll">
+      <div class="nav">
+        <span class="nav-back"><svg class="icon"><use href="#i-back"/></svg>首页</span>
+        <span class="nav-title">图片记账</span>
+      </div>
+      <div class="cat-row-wrap">
+        <svg class="icon"><use href="#i-photo"/></svg>
+        <div class="row-main"><div class="row-title" style="font-size:15px">IMG_2031.jpg</div><div class="row-desc">已选择图片</div></div>
+      </div>
+      <div class="thumb" style="margin-top:12px;height:200px">
+        <svg class="icon"><use href="#i-photo"/></svg>
+        <span>图片预览（系统选择结果）</span>
+      </div>
+      <div class="btn disabled" style="margin-top:16px;background:#007AFF;color:#FFFFFF"><span class="spin"></span>正在识别…</div>
+      <div class="helper" style="padding-top:10px">模型正在读取图片内容，请稍候…</div>
+    </div>
+    <div class="home-indicator"></div>
+  </div>
+</div>
+<!-- 20 图片记账-成功 -->
+<div class="shot">
+  <div class="shot-head"><span class="shot-num">20</span><span class="shot-name">图片记账 · 成功</span></div>
+  <div class="shot-tech">Android 组件：MaterialCardView（结果卡）· Snackbar「已保存」· 识别结果直接入库</div>
+  <div class="phone">
+    <div class="statusbar">9:41<svg class="st-ic"><use href="#i-status"/></svg></div>
+    <div class="scroll">
+      <div class="nav">
+        <span class="nav-back"><svg class="icon"><use href="#i-back"/></svg>首页</span>
+        <span class="nav-title">图片记账</span>
+      </div>
+      <div class="cat-row-wrap">
+        <svg class="icon"><use href="#i-photo"/></svg>
+        <div class="row-main"><div class="row-title" style="font-size:15px">IMG_2031.jpg</div><div class="row-desc">已识别并保存</div></div>
+      </div>
+      <div class="sec-title">本次记账</div>
+      <div class="card">
+        <div class="ov-label">已保存 · 支出</div>
+        <div class="ov-value" style="margin-top:4px">−¥62.50</div>
+        <div style="margin-top:8px">
+          <div class="kv"><span>分类</span><b>购物</b></div>
+          <div class="kv"><span>时间</span><b>2026-12-19 09:12</b></div>
+        </div>
+      </div>
+      <div class="helper" style="padding-top:10px">可以继续选择下一张图片。</div>
+    </div>
+    <div class="snackbar"><svg class="icon"><use href="#i-check"/></svg>已保存</div>
+    <div class="home-indicator"></div>
+  </div>
+</div>
+<!-- 21 图片记账-错误 -->
+<div class="shot">
+  <div class="shot-head"><span class="shot-num">21</span><span class="shot-name">图片记账 · 错误（模型不支持图片）</span></div>
+  <div class="shot-tech">Android 组件：内联错误提示 · MaterialButton「去设置」· 失败不保存</div>
+  <div class="phone">
+    <div class="statusbar">9:41<svg class="st-ic"><use href="#i-status"/></svg></div>
+    <div class="scroll">
+      <div class="nav">
+        <span class="nav-back"><svg class="icon"><use href="#i-back"/></svg>首页</span>
+        <span class="nav-title">图片记账</span>
+      </div>
+      <div class="cat-row-wrap">
+        <svg class="icon"><use href="#i-photo"/></svg>
+        <div class="row-main"><div class="row-title" style="font-size:15px">IMG_2031.jpg</div><div class="row-desc">已选择图片</div></div>
+      </div>
+      <div class="notice err" style="margin-top:16px">
+        <svg class="icon"><use href="#i-alert"/></svg>
+        <div class="notice-in">当前模型 DeepSeek 不支持图片识别，请到设置换一个支持看图的模型。这条账单没有保存。</div>
+      </div>
+      <div class="btn small" style="margin-top:12px">去设置</div>
+      <div class="helper" style="padding-top:10px">可换用 Kimi、腾讯元宝，或自定义支持看图的模型。</div>
+    </div>
+    <div class="home-indicator"></div>
+  </div>
+</div>
+</main>
+</body>
+</html>
