@@ -1,17 +1,22 @@
 package org.snapbill.app.ui.bills
 
+import android.content.DialogInterface
 import android.os.Bundle
 import android.view.View
 import androidx.fragment.app.Fragment
 import androidx.recyclerview.widget.LinearLayoutManager
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import org.snapbill.app.MainActivity
 import org.snapbill.app.R
 import org.snapbill.app.data.Bill
 import org.snapbill.app.data.BillService
+import org.snapbill.app.data.BudgetMath
+import org.snapbill.app.data.BudgetStore
 import org.snapbill.app.data.PendingBillService
 import org.snapbill.app.data.Period
 import org.snapbill.app.data.PeriodMode
 import org.snapbill.app.data.SubCategories
+import org.snapbill.app.databinding.DialogSetBudgetBinding
 import org.snapbill.app.databinding.FragmentBillListBinding
 import org.snapbill.app.databinding.ItemCategoryGroupBinding
 import org.snapbill.app.databinding.ItemSubcategoryRowBinding
@@ -19,6 +24,7 @@ import org.snapbill.app.ui.period.PeriodPickerSheet
 import org.snapbill.app.util.categoryIcon
 import org.snapbill.app.util.formatMoney
 import kotlin.math.roundToInt
+import kotlin.math.roundToLong
 
 class BillListFragment : Fragment(R.layout.fragment_bill_list) {
 
@@ -121,6 +127,7 @@ class BillListFragment : Fragment(R.layout.fragment_bill_list) {
         binding.pendingBillsCard.setOnClickListener {
             (activity as? MainActivity)?.openDetail(PendingBillsFragment())
         }
+        binding.summaryBudgetBox.setOnClickListener { showBudgetDialog() }
 
         parentFragmentManager.setFragmentResultListener(
             MainActivity.KEY_BILLS_CHANGED, viewLifecycleOwner
@@ -142,18 +149,45 @@ class BillListFragment : Fragment(R.layout.fragment_bill_list) {
     }
 
     private fun refresh() {
-        binding.pendingBillsCount.text = PendingBillService.count().toString()
+        val pendingCount = PendingBillService.count()
+        binding.pendingBillsCount.text = pendingCount.toString()
+        binding.pendingBillsCard.visibility =
+            if (pendingCount > 0) View.VISIBLE else View.GONE
         val bills = BillService.getBillsByPeriod(period)
         currentBills = bills
         adapter.submit(buildBillItems(bills, period))
 
         val expense = bills.filter { it.type == "expense" }.sumOf { it.amount }
         val income = bills.filter { it.type == "income" }.sumOf { it.amount }
+        val totalBudget = BudgetStore.getPeriodTotal(requireContext(), period)
 
         binding.periodLabel.text = period.label()
         binding.summaryExpense.text = formatMoney(expense)
         binding.summarySubtitle.text =
             "收入 ${formatMoney(income)} · 结余 ${formatMoney(income - expense)} · 共 ${bills.size} 笔"
+        if (totalBudget > 0.0) {
+            val remaining = BudgetMath.remaining(totalBudget, expense)
+            binding.summaryBudget.text = formatMoney(totalBudget)
+            binding.summaryBudget.setTextColor(requireContext().getColor(R.color.text_primary))
+            if (remaining >= 0.0) {
+                binding.summaryBudgetRemaining.text = "剩余 ${formatMoney(remaining)}"
+                binding.summaryBudgetRemaining.setTextColor(
+                    requireContext().getColor(R.color.theme_blue)
+                )
+            } else {
+                binding.summaryBudgetRemaining.text = "超支 ${formatMoney(-remaining)}"
+                binding.summaryBudgetRemaining.setTextColor(
+                    requireContext().getColor(R.color.danger)
+                )
+            }
+        } else {
+            binding.summaryBudget.text = "未设置"
+            binding.summaryBudget.setTextColor(requireContext().getColor(R.color.theme_blue))
+            binding.summaryBudgetRemaining.text = "点击设置"
+            binding.summaryBudgetRemaining.setTextColor(
+                requireContext().getColor(R.color.text_secondary)
+            )
+        }
 
         val empty = bills.isEmpty()
         if (empty) {
@@ -173,6 +207,60 @@ class BillListFragment : Fragment(R.layout.fragment_bill_list) {
         if (showCategory) {
             renderCategories(bills)
         }
+    }
+
+    private fun showBudgetDialog() {
+        val current = BudgetStore.getMonthlyTotal(requireContext())
+        val dialogBinding = DialogSetBudgetBinding.inflate(layoutInflater)
+        if (current > 0.0) {
+            dialogBinding.budgetAmountInput.setText(
+                if (current % 1.0 == 0.0) current.toLong().toString() else current.toString()
+            )
+            dialogBinding.budgetAmountInput.setSelection(
+                dialogBinding.budgetAmountInput.text?.length ?: 0
+            )
+        }
+
+        val builder = MaterialAlertDialogBuilder(requireContext())
+            .setTitle("设置总预算")
+            .setView(dialogBinding.root)
+            .setNegativeButton("取消", null)
+            .setPositiveButton("保存", null)
+        if (current > 0.0) {
+            builder.setNeutralButton("清除预算") { _, _ ->
+                BudgetStore.clear(requireContext())
+                refresh()
+            }
+        }
+        val dialog = builder.create()
+        dialog.setOnShowListener {
+            dialog.getButton(DialogInterface.BUTTON_POSITIVE)?.setOnClickListener {
+                val raw = dialogBinding.budgetAmountInput.text?.toString()?.trim().orEmpty()
+                val amount = raw.toDoubleOrNull()
+                if (amount == null || !amount.isFinite() || amount < 0.01) {
+                    dialogBinding.budgetAmountLayout.error = "预算金额至少为 0.01 元"
+                    return@setOnClickListener
+                }
+                if (amount > 99_999_999.99) {
+                    dialogBinding.budgetAmountLayout.error = "预算金额过大"
+                    return@setOnClickListener
+                }
+                dialogBinding.budgetAmountLayout.error = null
+                val normalized = (amount * 100.0).roundToLong() / 100.0
+                if (normalized < 0.01) {
+                    dialogBinding.budgetAmountLayout.error = "预算金额至少为 0.01 元"
+                    return@setOnClickListener
+                }
+                BudgetStore.setMonthlyTotal(requireContext(), normalized)
+                dialog.dismiss()
+                refresh()
+            }
+            if (current > 0.0) {
+                dialog.getButton(DialogInterface.BUTTON_NEUTRAL)
+                    ?.setTextColor(requireContext().getColor(R.color.danger))
+            }
+        }
+        dialog.show()
     }
 
     private fun renderCategories(bills: List<Bill>) {

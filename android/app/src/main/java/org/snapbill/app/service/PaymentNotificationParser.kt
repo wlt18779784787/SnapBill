@@ -27,7 +27,34 @@ data class PaymentNotificationDraft(
 object PaymentNotificationParser {
     private val amountWithCurrency = Regex("[¥￥]\\s*([0-9][0-9,]*(?:\\.[0-9]{1,2})?)")
     private val amountAfterKeyword = Regex(
-        "(?:金额|支付|付款|收款|到账|扣款)[^0-9]{0,16}([0-9][0-9,]*(?:\\.[0-9]{1,2})?)"
+        "(?:金额|支付|付款|收款|到账|扣款|支出|入账|一笔)[^0-9]{0,24}([0-9][0-9,]*(?:\\.[0-9]{1,2})?)"
+    )
+    private val amountWithYuan = Regex(
+        "([0-9][0-9,]*(?:\\.[0-9]{1,2})?)\\s*元"
+    )
+    private val exclusionWords = Regex("退款|退回|撤销|转账|红包|充值|提现")
+    private val transactionOutcomeWords = Regex(
+        "成功|支出|收入|收款|付款|支付|扣款|消费|到账|入账|一笔"
+    )
+    private val marketingStripper = Regex(
+        "(?:>>|点击|点此|领取|发起|立即前往|参与).*"
+    )
+    private val triggerPattern = Regex(
+        "支付成功|成功支付|付款成功|成功付款|已成功付款|已成功支付|已支付|已付款|消费成功|扣款成功|" +
+            "付款完成|支付完成|收款到账|收款成功|成功收款|已收款|到账|一笔[^\\n。，,]{0,24}元的支出"
+    )
+    private val incomePattern = Regex(
+        "收款到账|收款成功|成功收款|已收款|收到一笔|收款金额|收钱码|向你付款|向你支付|入账"
+    )
+    private val expensePattern = Regex(
+        "付款成功|成功付款|已成功付款|已成功支付|支付成功|成功支付|已支付|已付款|消费成功|扣款成功|" +
+            "付款完成|支付完成|一笔[^\\n。，,]{0,24}元的支出|支出"
+    )
+    private val genericMerchantText = Regex(
+        "微信|支付宝|支付成功|付款成功|成功支付|成功付款|已成功|成功收款|收款到账|收款成功|" +
+            "已支付|已付款|金额|¥|￥|" +
+            "交易提醒|支付助手|服务提醒|付款通知|收款通知|交易通知|你有一笔|元的支出|" +
+            "来自.*的收款|已转入余额|点击|点此|领取|发起|充值|红包|余额|积分|优惠券|详情|>>"
     )
     private val merchantPatterns = listOf(
         Regex("(?:向|付款给|支付给|收款方[：: ]?)([^¥￥0-9\\n,，]{2,40})"),
@@ -54,9 +81,10 @@ object PaymentNotificationParser {
         text: String?,
         bigText: String?,
         subText: String?,
-        postTime: Long
+        postTime: Long,
+        extraText: String? = null
     ): PaymentNotificationDraft? {
-        val raw = rawText(title, text, bigText, subText)
+        val raw = rawText(title, text, bigText, subText, extraText)
         if (!isCandidate(raw)) return null
 
         val amount = extractAmount(raw) ?: return null
@@ -65,12 +93,13 @@ object PaymentNotificationParser {
         val baseType = if (income) "income" else "expense"
         val merchant = extractMerchant(raw, title).ifBlank { "其他" }
         val remembered = context?.let { MerchantRuleStore.find(it, merchant) }
+        val summary = stripMarketing(raw)
         val classification = if (remembered != null) {
             BillClassification(baseType, remembered.category, remembered.subcategory)
         } else {
-            BillClassifier.classify(raw, baseType, "其他", "")
+            BillClassifier.classify(summary, baseType, "其他", "")
         }
-        val billTime = extractBillTime(raw, postTime)
+        val billTime = extractBillTime(summary, postTime)
         return PaymentNotificationDraft(
             amount = amount,
             type = classification.type,
@@ -86,8 +115,14 @@ object PaymentNotificationParser {
         )
     }
 
-    fun rawText(title: String?, text: String?, bigText: String?, subText: String?): String =
-        listOf(title, text, bigText, subText)
+    fun rawText(
+        title: String?,
+        text: String?,
+        bigText: String?,
+        subText: String?,
+        extraText: String? = null
+    ): String =
+        listOf(title, text, bigText, subText, extraText)
             .mapNotNull { it?.trim()?.takeIf(String::isNotBlank) }
             .distinct()
             .joinToString("\n")
@@ -111,7 +146,12 @@ object PaymentNotificationParser {
         val classification = if (remembered != null) {
             BillClassification(baseType, remembered.category, remembered.subcategory)
         } else {
-            BillClassifier.classify(raw, baseType, parsed.category, parsed.subcategory)
+            BillClassifier.classify(
+                stripMarketing(raw),
+                baseType,
+                parsed.category,
+                parsed.subcategory
+            )
         }
         val billTime = TimeUtils.parseBillTime(parsed.billTime)
             ?.let { TimeUtils.normalizeBillTime(parsed.billTime) }
@@ -132,30 +172,49 @@ object PaymentNotificationParser {
     }
 
     private fun isSupportedTrigger(raw: String): Boolean {
-        if (Regex("退款|退回|撤销|转账|红包|充值|提现").containsMatchIn(raw)) return false
-        return Regex("支付成功|付款成功|已支付|消费成功|扣款成功|收款到账|收款成功|已收款|到账")
-            .containsMatchIn(raw)
+        if (raw.isBlank() || isExcluded(raw)) return false
+        return triggerPattern.containsMatchIn(stripMarketing(raw))
     }
 
-    private fun isIncome(raw: String): Boolean =
-        Regex("收款|入账|收到一笔|收款金额").containsMatchIn(raw) &&
-            !Regex("支付|付款|扣款|消费").containsMatchIn(raw)
+    private fun isExcluded(raw: String): Boolean =
+        stripMarketing(raw).lines().any { line ->
+            line.isNotBlank() &&
+                transactionOutcomeWords.containsMatchIn(line) &&
+                exclusionWords.containsMatchIn(line)
+        }
+
+    private fun stripMarketing(raw: String): String =
+        raw.lines().joinToString("\n") { line ->
+            line.replace(marketingStripper, "").trim()
+        }
+
+    private fun isIncome(raw: String): Boolean {
+        val summary = stripMarketing(raw)
+        if (incomePattern.containsMatchIn(summary)) return true
+        if (expensePattern.containsMatchIn(summary)) return false
+        return Regex("入账|到账").containsMatchIn(summary)
+    }
 
     private fun extractAmount(raw: String): Double? {
-        val match = amountWithCurrency.find(raw) ?: amountAfterKeyword.find(raw) ?: return null
+        val match = amountWithCurrency.find(raw)
+            ?: amountAfterKeyword.find(raw)
+            ?: amountWithYuan.find(raw)
+            ?: return null
         val value = match.groupValues[1].replace(",", "")
         return value.toDoubleOrNull()
     }
 
     private fun extractMerchant(raw: String, title: String?): String {
-        merchantPatterns.firstNotNullOfOrNull { pattern ->
-            pattern.find(raw)?.groupValues?.getOrNull(1)?.let(::cleanMerchant)
-        }?.takeIf { it.isNotBlank() }?.let { return it }
+        for (pattern in merchantPatterns) {
+            val merchant = pattern.find(raw)?.groupValues?.getOrNull(1)?.let(::cleanMerchant)
+            if (!merchant.isNullOrBlank() && !genericMerchantText.containsMatchIn(merchant)) {
+                return merchant
+            }
+        }
         val candidates = listOfNotNull(title) + raw.split('\n')
         return candidates.map(::cleanMerchant).firstOrNull { candidate ->
             candidate.length >= 2 &&
-                !Regex("微信|支付宝|支付成功|付款成功|收款到账|收款成功|已支付|金额|¥|￥")
-                    .containsMatchIn(candidate)
+                !genericMerchantText.containsMatchIn(candidate)
         }.orEmpty()
     }
 

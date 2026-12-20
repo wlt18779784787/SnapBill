@@ -44,11 +44,14 @@ class SettingsFragment : Fragment(R.layout.fragment_settings) {
     private var pendingInstallApk: String? = null
     private var syncingSmartSwitches = false
     private var notificationPermissionPrompted = false
+    private var smartExpanded = false
+    private var lastNotificationListenerAccess: Boolean? = null
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
         _binding = FragmentSettingsBinding.bind(view)
         isBusy = false
+        smartExpanded = savedInstanceState?.getBoolean(STATE_SMART_EXPANDED, false) ?: false
 
         binding.versionText.text = "版本 ${BuildConfig.VERSION_NAME}"
         binding.updateSubtitle.text = "当前版本 ${BuildConfig.VERSION_NAME} · 点击检查更新"
@@ -59,6 +62,11 @@ class SettingsFragment : Fragment(R.layout.fragment_settings) {
             (activity as? MainActivity)?.openDetail(ExportFragment())
         }
         binding.rowCheckUpdate.setOnClickListener { checkForUpdates() }
+
+        binding.rowSmartEnabled.setOnClickListener {
+            setSmartExpanded(!smartExpanded)
+        }
+        setSmartExpanded(smartExpanded, animate = false)
 
         binding.switchSmartEnabled.setOnCheckedChangeListener { _, checked ->
             if (syncingSmartSwitches) return@setOnCheckedChangeListener
@@ -108,20 +116,33 @@ class SettingsFragment : Fragment(R.layout.fragment_settings) {
         super.onResume()
         binding.currentModelSummary.text =
             "当前模型：${ModelConfigStore.currentModelDisplayName()}"
+        val listenerAccess =
+            SmartBookkeepingSettings.hasNotificationListenerAccess(requireContext())
+        if (listenerAccess && lastNotificationListenerAccess != true) {
+            SmartBookkeepingSettings.requestNotificationListenerRebind(requireContext())
+        }
+        lastNotificationListenerAccess = listenerAccess
         refreshSmartBookkeepingState()
         if (SmartBookkeepingSettings.hasPostNotificationsPermission(requireContext())) {
             PaymentNotificationNotifier.updateSummary(requireContext())
         }
         if (
+            Build.VERSION.SDK_INT >= 33 &&
+            requireContext().checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) !=
+            PackageManager.PERMISSION_GRANTED &&
             SmartBookkeepingSettings.isEnabled() &&
             SmartBookkeepingSettings.hasNotificationListenerAccess(requireContext()) &&
-            !SmartBookkeepingSettings.hasPostNotificationsPermission(requireContext()) &&
-            !notificationPermissionPrompted && Build.VERSION.SDK_INT >= 33
+            !notificationPermissionPrompted
         ) {
             notificationPermissionPrompted = true
             requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), REQUEST_NOTIFICATIONS)
         }
         resumePendingInstall()
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putBoolean(STATE_SMART_EXPANDED, smartExpanded)
     }
 
     private fun refreshSmartBookkeepingState() {
@@ -142,9 +163,28 @@ class SettingsFragment : Fragment(R.layout.fragment_settings) {
         binding.appNotificationStatus.text = if (
             SmartBookkeepingSettings.hasPostNotificationsPermission(requireContext())
         ) "已授权" else "未授权，点击设置"
-        binding.pendingBillsCount.text = PendingBillService.count().toString()
+        val pendingCount = PendingBillService.count()
+        binding.pendingBillsCount.text = pendingCount.toString()
+        binding.rowPendingBills.visibility = if (pendingCount > 0) View.VISIBLE else View.GONE
         binding.merchantRulesCount.text =
             MerchantRuleStore.all(requireContext()).size.toString()
+    }
+
+    private fun setSmartExpanded(expanded: Boolean, animate: Boolean = true) {
+        if (_binding == null) return
+        smartExpanded = expanded
+        binding.smartDetailsContainer.visibility = if (expanded) View.VISIBLE else View.GONE
+        binding.smartExpandChevron.contentDescription =
+            if (expanded) "收起智能记账设置" else "展开智能记账设置"
+        binding.smartExpandChevron.animate().cancel()
+        if (animate) {
+            binding.smartExpandChevron.animate()
+                .rotation(if (expanded) 180f else 0f)
+                .setDuration(180)
+                .start()
+        } else {
+            binding.smartExpandChevron.rotation = if (expanded) 180f else 0f
+        }
     }
 
     private fun ensureSmartBookkeepingPermissions() {
@@ -154,6 +194,7 @@ class SettingsFragment : Fragment(R.layout.fragment_settings) {
             }
             return
         }
+        SmartBookkeepingSettings.requestNotificationListenerRebind(requireContext())
         if (Build.VERSION.SDK_INT >= 33 &&
             requireContext().checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) !=
             PackageManager.PERMISSION_GRANTED
@@ -337,5 +378,6 @@ class SettingsFragment : Fragment(R.layout.fragment_settings) {
 
     companion object {
         private const val REQUEST_NOTIFICATIONS = 4001
+        private const val STATE_SMART_EXPANDED = "smart_expanded"
     }
 }

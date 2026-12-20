@@ -8,6 +8,7 @@ import android.content.SharedPreferences
 import android.content.pm.PackageManager
 import android.os.Build
 import android.provider.Settings
+import android.service.notification.NotificationListenerService
 import androidx.core.app.NotificationManagerCompat
 
 object SmartBookkeepingSettings {
@@ -71,9 +72,10 @@ object SmartBookkeepingSettings {
             .contains(context.packageName)
 
     fun hasPostNotificationsPermission(context: Context): Boolean =
-        Build.VERSION.SDK_INT < 33 || context.checkSelfPermission(
+        (Build.VERSION.SDK_INT < 33 || context.checkSelfPermission(
             Manifest.permission.POST_NOTIFICATIONS
-        ) == PackageManager.PERMISSION_GRANTED
+        ) == PackageManager.PERMISSION_GRANTED) &&
+            NotificationManagerCompat.from(context).areNotificationsEnabled()
 
     fun notificationListenerSettingsIntent(): Intent =
         Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)
@@ -85,4 +87,11 @@ object SmartBookkeepingSettings {
 
     fun listenerComponent(context: Context): ComponentName =
         ComponentName(context, "org.snapbill.app.service.PaymentNotificationListenerService")
+
+    fun requestNotificationListenerRebind(context: Context) {
+        if (!hasNotificationListenerAccess(context)) return
+        runCatching {
+            NotificationListenerService.requestRebind(listenerComponent(context))
+        }
+    }
 }

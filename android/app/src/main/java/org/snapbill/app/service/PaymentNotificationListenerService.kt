@@ -26,7 +26,8 @@ class PaymentNotificationListenerService : NotificationListenerService() {
         val text = extras.getCharSequence(Notification.EXTRA_TEXT)?.toString()
         val bigText = extras.getCharSequence(Notification.EXTRA_BIG_TEXT)?.toString()
         val subText = extras.getCharSequence(Notification.EXTRA_SUB_TEXT)?.toString()
-        val raw = PaymentNotificationParser.rawText(title, text, bigText, subText)
+        val extraText = collectExtraText(sbn, extras)
+        val raw = PaymentNotificationParser.rawText(title, text, bigText, subText, extraText)
         if (!PaymentNotificationParser.isCandidate(raw)) return
         if (!PaymentNotificationParser.hasAmount(raw)) return
 
@@ -38,11 +39,30 @@ class PaymentNotificationListenerService : NotificationListenerService() {
                 text = text,
                 bigText = bigText,
                 subText = subText,
-                postTime = sbn.postTime
+                postTime = sbn.postTime,
+                extraText = extraText
             )
             val draft = local ?: parseWithConfiguredModel(packageName, raw, sbn.postTime)
             if (draft != null) savePending(draft, sbn.key)
         }
+    }
+
+    private fun collectExtraText(
+        sbn: StatusBarNotification,
+        extras: android.os.Bundle
+    ): String {
+        val summaryText = extras.getCharSequence(Notification.EXTRA_SUMMARY_TEXT)?.toString()
+        val bigTitle = extras.getCharSequence(Notification.EXTRA_TITLE_BIG)?.toString()
+        val textLines = runCatching {
+            extras.getCharSequenceArray(Notification.EXTRA_TEXT_LINES)
+                ?.mapNotNull { item -> item?.toString()?.trim()?.takeIf(String::isNotBlank) }
+                ?.joinToString("\n")
+                .orEmpty()
+        }.getOrDefault("")
+        val ticker = sbn.notification.tickerText?.toString()
+        return listOfNotNull(summaryText, bigTitle, textLines, ticker)
+            .mapNotNull { it.trim().takeIf(String::isNotBlank) }
+            .joinToString("\n")
     }
 
     private fun parseWithConfiguredModel(

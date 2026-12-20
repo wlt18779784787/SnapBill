@@ -61,9 +61,12 @@ object PaymentNotificationNotifier {
     fun show(context: Context, pending: PendingBill) {
         ensureChannel(context)
         val manager = NotificationManagerCompat.from(context)
-        if (!NotificationPermission.canPost(context)) return
+        if (!NotificationPermission.canPost(context, CHANNEL_ID)) return
 
         val contentIntent = actionIntent(context, ACTION_OPEN_PENDING, pending.id)
+        // Do not call setSilent(true) here. Android suppresses the heads-up banner when a
+        // notification is marked silent, regardless of channel importance. The HIGH channel
+        // with no sound and vibration disabled is what keeps this banner quiet.
         val notification = NotificationCompat.Builder(context, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_bill)
             .setColor(ContextCompat.getColor(context, R.color.theme_blue))
@@ -84,7 +87,6 @@ object PaymentNotificationNotifier {
                 )
             )
             .setPriority(NotificationCompat.PRIORITY_HIGH)
-            .setSilent(true)
             .setAutoCancel(true)
             .setOnlyAlertOnce(true)
             .setTimeoutAfter(PENDING_RETENTION_MS)
@@ -98,7 +100,6 @@ object PaymentNotificationNotifier {
                     .setContentTitle("秒记")
                     .setContentText("有一笔待确认账单")
                     .setContentIntent(contentIntent)
-                    .setSilent(true)
                     .setAutoCancel(true)
                     .build()
             )
@@ -116,7 +117,7 @@ object PaymentNotificationNotifier {
         ensureChannel(context)
         val count = PendingBillService.count()
         val manager = NotificationManagerCompat.from(context)
-        if (!NotificationPermission.canPost(context)) return
+        if (!NotificationPermission.canPost(context, SUMMARY_CHANNEL_ID)) return
         if (count <= 0) {
             manager.cancel(TAG, SUMMARY_ID)
             return
@@ -200,8 +201,22 @@ object PaymentNotificationNotifier {
 }
 
 private object NotificationPermission {
-    fun canPost(context: Context): Boolean =
-        android.os.Build.VERSION.SDK_INT < 33 ||
-            context.checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) ==
+    fun canPost(context: Context, channelId: String): Boolean {
+        if (
+            android.os.Build.VERSION.SDK_INT >= 33 &&
+            context.checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) !=
             android.content.pm.PackageManager.PERMISSION_GRANTED
+        ) {
+            return false
+        }
+        if (!NotificationManagerCompat.from(context).areNotificationsEnabled()) return false
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
+            val channel = context.getSystemService(NotificationManager::class.java)
+                .getNotificationChannel(channelId)
+            if (channel != null && channel.importance == NotificationManager.IMPORTANCE_NONE) {
+                return false
+            }
+        }
+        return true
+    }
 }

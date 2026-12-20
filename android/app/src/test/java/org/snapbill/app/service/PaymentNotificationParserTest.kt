@@ -49,6 +49,94 @@ class PaymentNotificationParserTest {
     }
 
     @Test
+    fun parsesRealAlipayExpenseNotification() {
+        val result = PaymentNotificationParser.parse(
+            context = null,
+            packageName = "com.eg.android.AlipayGphone",
+            title = "交易提醒",
+            text = "你有一笔0.01元的支出，点此查看详情。",
+            bigText = null,
+            subText = null,
+            postTime = 1_798_000_000_000L
+        )
+        requireNotNull(result)
+        assertEquals(0.01, result.amount, 0.0001)
+        assertEquals("expense", result.type)
+        assertEquals("其他", result.merchant)
+        assertEquals("其他", result.category)
+        assertEquals("支付宝支付", result.paymentMethod)
+    }
+
+    @Test
+    fun ignoresMarketingWordsWhenClassifyingAlipayExpense() {
+        val result = PaymentNotificationParser.parse(
+            context = null,
+            packageName = "com.eg.android.AlipayGphone",
+            title = "交易提醒",
+            text = "你有一笔0.20元的支出，点击领3元顺风车券。",
+            bigText = null,
+            subText = null,
+            postTime = 1_798_000_000_000L
+        )
+        requireNotNull(result)
+        assertEquals(0.20, result.amount, 0.0001)
+        assertEquals("其他", result.category)
+        assertEquals("", result.subcategory)
+    }
+
+    @Test
+    fun parsesRealAlipayIncomeAndIgnoresMarketingCopy() {
+        val result = PaymentNotificationParser.parse(
+            context = null,
+            packageName = "com.eg.android.AlipayGphone",
+            title = "你已成功收款0.30元（新顾客消费）",
+            text = "已转入余额 发起店铺充值活动>>",
+            bigText = null,
+            subText = null,
+            postTime = 1_798_000_000_000L
+        )
+        requireNotNull(result)
+        assertEquals(0.30, result.amount, 0.0001)
+        assertEquals("income", result.type)
+        assertEquals("其他", result.merchant)
+        assertEquals("支付宝支付", result.paymentMethod)
+    }
+
+    @Test
+    fun readsAmountFromAdditionalNotificationText() {
+        val result = PaymentNotificationParser.parse(
+            context = null,
+            packageName = "com.eg.android.AlipayGphone",
+            title = "支付宝",
+            text = null,
+            bigText = null,
+            subText = null,
+            postTime = 1_798_000_000_000L,
+            extraText = "你有一笔5.30元的支出，点击领取10个支付宝积分。"
+        )
+        requireNotNull(result)
+        assertEquals(5.30, result.amount, 0.0001)
+        assertEquals("expense", result.type)
+    }
+
+    @Test
+    fun parsesSuccessfulPaymentWordOrderVariants() {
+        val result = PaymentNotificationParser.parse(
+            context = null,
+            packageName = "com.eg.android.AlipayGphone",
+            title = "支付助手",
+            text = "你已成功付款12.50元",
+            bigText = null,
+            subText = null,
+            postTime = 1_798_000_000_000L
+        )
+        requireNotNull(result)
+        assertEquals(12.50, result.amount, 0.001)
+        assertEquals("expense", result.type)
+        assertEquals("其他", result.merchant)
+    }
+
+    @Test
     fun ignoresRefundAndTransferNotifications() {
         assertNull(
             PaymentNotificationParser.parse(
