@@ -1,10 +1,13 @@
 package org.snapbill.app.service
 
+import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
+import android.media.AudioAttributes
+import android.net.Uri
 import android.os.Build
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
@@ -16,7 +19,8 @@ import org.snapbill.app.data.PendingBillService
 import org.snapbill.app.util.formatMoney
 
 object PaymentNotificationNotifier {
-    const val CHANNEL_ID = "payment_confirmations"
+    const val CHANNEL_ID = "payment_confirmations_v2"
+    private const val LEGACY_CHANNEL_ID = "payment_confirmations"
     const val SUMMARY_CHANNEL_ID = "payment_pending_summary"
     const val SUMMARY_ID = 90_001
     const val EXTRA_PENDING_ID = "pending_bill_id"
@@ -28,6 +32,13 @@ object PaymentNotificationNotifier {
     fun ensureChannel(context: Context) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
         val manager = context.getSystemService(NotificationManager::class.java)
+        val silentSoundUri = Uri.parse(
+            "android.resource://${context.packageName}/raw/notification_silent"
+        )
+        val notificationAudioAttributes = AudioAttributes.Builder()
+            .setUsage(AudioAttributes.USAGE_NOTIFICATION)
+            .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+            .build()
         if (manager.getNotificationChannel(CHANNEL_ID) == null) {
             manager.createNotificationChannel(
                 NotificationChannel(
@@ -36,11 +47,15 @@ object PaymentNotificationNotifier {
                     NotificationManager.IMPORTANCE_HIGH
                 ).apply {
                     description = "支付完成后确认是否记入秒记"
-                    setSound(null, null)
+                    setSound(silentSoundUri, notificationAudioAttributes)
                     enableVibration(false)
                     enableLights(false)
+                    lockscreenVisibility = Notification.VISIBILITY_PRIVATE
                 }
             )
+        }
+        if (manager.getNotificationChannel(LEGACY_CHANNEL_ID) != null) {
+            manager.deleteNotificationChannel(LEGACY_CHANNEL_ID)
         }
         if (manager.getNotificationChannel(SUMMARY_CHANNEL_ID) == null) {
             manager.createNotificationChannel(
@@ -66,7 +81,7 @@ object PaymentNotificationNotifier {
         val contentIntent = actionIntent(context, ACTION_OPEN_PENDING, pending.id)
         // Do not call setSilent(true) here. Android suppresses the heads-up banner when a
         // notification is marked silent, regardless of channel importance. The HIGH channel
-        // with no sound and vibration disabled is what keeps this banner quiet.
+        // uses a silent WAV resource and disabled vibration to keep the banner quiet.
         val notification = NotificationCompat.Builder(context, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_bill)
             .setColor(ContextCompat.getColor(context, R.color.theme_blue))
@@ -87,11 +102,10 @@ object PaymentNotificationNotifier {
                 )
             )
             .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .setDefaults(0)
             .setAutoCancel(true)
             .setOnlyAlertOnce(true)
             .setTimeoutAfter(PENDING_RETENTION_MS)
-            .setGroup(GROUP)
-            .setGroupAlertBehavior(NotificationCompat.GROUP_ALERT_CHILDREN)
             .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
             .setPublicVersion(
                 NotificationCompat.Builder(context, CHANNEL_ID)
@@ -143,9 +157,6 @@ object PaymentNotificationNotifier {
             .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
             .setNumber(count)
             .setTimeoutAfter(PENDING_RETENTION_MS)
-            .setGroup(GROUP)
-            .setGroupSummary(true)
-            .setGroupAlertBehavior(NotificationCompat.GROUP_ALERT_CHILDREN)
             .build()
         manager.notify(TAG, SUMMARY_ID, notification)
     }
@@ -196,7 +207,6 @@ object PaymentNotificationNotifier {
     }
 
     const val TAG = "payment_confirmation"
-    private const val GROUP = "pending_bills"
     private const val PENDING_RETENTION_MS = 30L * 24 * 60 * 60 * 1000
 }
 

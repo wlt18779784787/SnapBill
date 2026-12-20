@@ -1,7 +1,8 @@
 package org.snapbill.app.ui.settings
 
-import android.content.Intent
 import android.Manifest
+import android.app.NotificationManager
+import android.content.Intent
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
@@ -100,9 +101,31 @@ class SettingsFragment : Fragment(R.layout.fragment_settings) {
                 .onFailure { showSnackbar(binding.root, "无法打开通知使用权设置") }
         }
         binding.rowAppNotification.setOnClickListener {
+            PaymentNotificationNotifier.ensureChannel(requireContext())
+            val hasNotificationAccess =
+                SmartBookkeepingSettings.hasPostNotificationsPermission(requireContext())
+            val settingsIntent = if (
+                hasNotificationAccess && Build.VERSION.SDK_INT >= Build.VERSION_CODES.O
+            ) {
+                Intent(AndroidSettings.ACTION_CHANNEL_NOTIFICATION_SETTINGS).apply {
+                    putExtra(AndroidSettings.EXTRA_APP_PACKAGE, requireContext().packageName)
+                    putExtra(
+                        AndroidSettings.EXTRA_CHANNEL_ID,
+                        PaymentNotificationNotifier.CHANNEL_ID
+                    )
+                }
+            } else {
+                SmartBookkeepingSettings.appNotificationSettingsIntent(requireContext())
+            }
             runCatching {
-                startActivity(SmartBookkeepingSettings.appNotificationSettingsIntent(requireContext()))
-            }.onFailure { showSnackbar(binding.root, "无法打开通知权限设置") }
+                startActivity(settingsIntent)
+            }.onFailure {
+                runCatching {
+                    startActivity(
+                        SmartBookkeepingSettings.appNotificationSettingsIntent(requireContext())
+                    )
+                }.onFailure { showSnackbar(binding.root, "无法打开通知权限设置") }
+            }
         }
         binding.rowPendingBills.setOnClickListener {
             (activity as? MainActivity)?.openDetail(PendingBillsFragment())
@@ -160,14 +183,30 @@ class SettingsFragment : Fragment(R.layout.fragment_settings) {
         binding.notificationAccessStatus.text = if (
             SmartBookkeepingSettings.hasNotificationListenerAccess(requireContext())
         ) "已授权" else "未授权，点击设置"
-        binding.appNotificationStatus.text = if (
-            SmartBookkeepingSettings.hasPostNotificationsPermission(requireContext())
-        ) "已授权" else "未授权，点击设置"
+        binding.appNotificationStatus.text = paymentNotificationStatus()
         val pendingCount = PendingBillService.count()
         binding.pendingBillsCount.text = pendingCount.toString()
         binding.rowPendingBills.visibility = if (pendingCount > 0) View.VISIBLE else View.GONE
         binding.merchantRulesCount.text =
             MerchantRuleStore.all(requireContext()).size.toString()
+    }
+
+    private fun paymentNotificationStatus(): String {
+        val context = requireContext()
+        if (!SmartBookkeepingSettings.hasPostNotificationsPermission(context)) {
+            return "未授权，点击设置"
+        }
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return "已授权"
+        val manager = context.getSystemService(NotificationManager::class.java)
+        val channel = manager.getNotificationChannel(PaymentNotificationNotifier.CHANNEL_ID)
+            ?: return "未开启，点击设置"
+        return when {
+            channel.importance == NotificationManager.IMPORTANCE_NONE ->
+                "支付通知已关闭，点击设置"
+            channel.importance < NotificationManager.IMPORTANCE_HIGH ->
+                "横幅未开启，点击设置"
+            else -> "已开启，可点击调整横幅"
+        }
     }
 
     private fun setSmartExpanded(expanded: Boolean, animate: Boolean = true) {

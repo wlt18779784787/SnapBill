@@ -308,7 +308,7 @@
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="秒记通知权限"
+                            android:text="秒记通知与横幅"
                             android:textColor="@color/text_primary"
                             android:textSize="15sp" />
 
