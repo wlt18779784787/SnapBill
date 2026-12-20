@@ -8,7 +8,8 @@ data class Bill(
     val subcategory: String = "",
     val merchant: String = "",
     val note: String = "",
-    val source: String,        // "text", "image" or "manual"
+    val paymentMethod: String = "",
+    val source: String,        // "text", "image", "manual" or "notification"
     val rawText: String = "",
     val billTime: String,      // YYYY-MM-DD HH:mm
     val createdAt: String = "",

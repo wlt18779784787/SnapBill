@@ -8,6 +8,7 @@ import org.snapbill.app.MainActivity
 import org.snapbill.app.R
 import org.snapbill.app.data.Bill
 import org.snapbill.app.data.BillService
+import org.snapbill.app.data.PendingBillService
 import org.snapbill.app.data.Period
 import org.snapbill.app.data.PeriodMode
 import org.snapbill.app.data.SubCategories
@@ -117,6 +118,9 @@ class BillListFragment : Fragment(R.layout.fragment_bill_list) {
         binding.btnGoAdd.setOnClickListener {
             (activity as? MainActivity)?.openAddBill()
         }
+        binding.pendingBillsCard.setOnClickListener {
+            (activity as? MainActivity)?.openDetail(PendingBillsFragment())
+        }
 
         parentFragmentManager.setFragmentResultListener(
             MainActivity.KEY_BILLS_CHANGED, viewLifecycleOwner
@@ -138,6 +142,7 @@ class BillListFragment : Fragment(R.layout.fragment_bill_list) {
     }
 
     private fun refresh() {
+        binding.pendingBillsCount.text = PendingBillService.count().toString()
         val bills = BillService.getBillsByPeriod(period)
         currentBills = bills
         adapter.submit(buildBillItems(bills, period))

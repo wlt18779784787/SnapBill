@@ -51,6 +51,7 @@ object ExcelExporter {
             header("子分类"),
             header("金额(元)"),
             header("商家"),
+            header("支付方式"),
             header("备注"),
             header("来源"),
             header("原始描述")
@@ -66,11 +67,13 @@ object ExcelExporter {
                 XlsxCell.Text(bill.subcategory.ifBlank { "未分类" }),
                 XlsxCell.Number(bill.amount),
                 XlsxCell.Text(bill.merchant),
+                XlsxCell.Text(bill.paymentMethod),
                 XlsxCell.Text(bill.note),
                 XlsxCell.Text(
                     when (bill.source) {
                         "image" -> "图片"
                         "manual" -> "手动"
+                        "notification" -> "支付通知"
                         else -> "文字"
                     }
                 ),
@@ -133,7 +136,7 @@ object ExcelExporter {
         val sheets = listOf(
             XlsxSheet(
                 name = "账单明细",
-                widths = listOf(12, 8, 8, 10, 12, 12, 16, 24, 8, 30),
+                widths = listOf(12, 8, 8, 10, 12, 12, 16, 18, 24, 8, 30),
                 rows = detailRows
             ),
             XlsxSheet(

@@ -1,6 +1,7 @@
 package org.snapbill.app.ui.settings
 
 import android.content.Intent
+import android.Manifest
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
@@ -8,6 +9,7 @@ import android.os.Handler
 import android.os.Looper
 import android.provider.Settings as AndroidSettings
 import android.view.View
+import android.content.pm.PackageManager
 import androidx.core.content.FileProvider
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.lifecycleScope
@@ -19,11 +21,15 @@ import org.snapbill.app.BuildConfig
 import org.snapbill.app.MainActivity
 import org.snapbill.app.R
 import org.snapbill.app.data.ModelConfigStore
+import org.snapbill.app.data.PendingBillService
+import org.snapbill.app.data.SmartBookkeepingSettings
 import org.snapbill.app.databinding.FragmentSettingsBinding
 import org.snapbill.app.service.UpdateCheckResult
 import org.snapbill.app.service.UpdateInfo
 import org.snapbill.app.service.UpdateService
+import org.snapbill.app.service.PaymentNotificationNotifier
 import org.snapbill.app.ui.export.ExportFragment
+import org.snapbill.app.ui.bills.PendingBillsFragment
 import org.snapbill.app.util.showSnackbar
 import java.io.File
 import java.util.Locale
@@ -35,6 +41,8 @@ class SettingsFragment : Fragment(R.layout.fragment_settings) {
 
     private var isBusy = false
     private var pendingInstallApk: String? = null
+    private var syncingSmartSwitches = false
+    private var notificationPermissionPrompted = false
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
@@ -50,13 +58,96 @@ class SettingsFragment : Fragment(R.layout.fragment_settings) {
             (activity as? MainActivity)?.openDetail(ExportFragment())
         }
         binding.rowCheckUpdate.setOnClickListener { checkForUpdates() }
+
+        binding.switchSmartEnabled.setOnCheckedChangeListener { _, checked ->
+            if (syncingSmartSwitches) return@setOnCheckedChangeListener
+            SmartBookkeepingSettings.setEnabled(checked)
+            if (checked) ensureSmartBookkeepingPermissions()
+            refreshSmartBookkeepingState()
+        }
+        binding.switchWechat.setOnCheckedChangeListener { _, checked ->
+            if (!syncingSmartSwitches) {
+                SmartBookkeepingSettings.setAppEnabled(
+                    SmartBookkeepingSettings.WECHAT_PACKAGE, checked
+                )
+            }
+        }
+        binding.switchAlipay.setOnCheckedChangeListener { _, checked ->
+            if (!syncingSmartSwitches) {
+                SmartBookkeepingSettings.setAppEnabled(
+                    SmartBookkeepingSettings.ALIPAY_PACKAGE, checked
+                )
+            }
+        }
+        binding.rowNotificationAccess.setOnClickListener {
+            runCatching { startActivity(SmartBookkeepingSettings.notificationListenerSettingsIntent()) }
+                .onFailure { showSnackbar(binding.root, "无法打开通知使用权设置") }
+        }
+        binding.rowAppNotification.setOnClickListener {
+            runCatching {
+                startActivity(SmartBookkeepingSettings.appNotificationSettingsIntent(requireContext()))
+            }.onFailure { showSnackbar(binding.root, "无法打开通知权限设置") }
+        }
+        binding.rowPendingBills.setOnClickListener {
+            (activity as? MainActivity)?.openDetail(PendingBillsFragment())
+        }
     }
 
     override fun onResume() {
         super.onResume()
         binding.currentModelSummary.text =
             "当前模型：${ModelConfigStore.currentModelDisplayName()}"
+        refreshSmartBookkeepingState()
+        if (SmartBookkeepingSettings.hasPostNotificationsPermission(requireContext())) {
+            PaymentNotificationNotifier.updateSummary(requireContext())
+        }
+        if (
+            SmartBookkeepingSettings.isEnabled() &&
+            SmartBookkeepingSettings.hasNotificationListenerAccess(requireContext()) &&
+            !SmartBookkeepingSettings.hasPostNotificationsPermission(requireContext()) &&
+            !notificationPermissionPrompted && Build.VERSION.SDK_INT >= 33
+        ) {
+            notificationPermissionPrompted = true
+            requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), REQUEST_NOTIFICATIONS)
+        }
         resumePendingInstall()
+    }
+
+    private fun refreshSmartBookkeepingState() {
+        if (_binding == null) return
+        syncingSmartSwitches = true
+        binding.switchSmartEnabled.isChecked = SmartBookkeepingSettings.isEnabled()
+        binding.switchWechat.isChecked = SmartBookkeepingSettings.isAppEnabled(
+            SmartBookkeepingSettings.WECHAT_PACKAGE
+        )
+        binding.switchAlipay.isChecked = SmartBookkeepingSettings.isAppEnabled(
+            SmartBookkeepingSettings.ALIPAY_PACKAGE
+        )
+        syncingSmartSwitches = false
+
+        binding.notificationAccessStatus.text = if (
+            SmartBookkeepingSettings.hasNotificationListenerAccess(requireContext())
+        ) "已授权" else "未授权，点击设置"
+        binding.appNotificationStatus.text = if (
+            SmartBookkeepingSettings.hasPostNotificationsPermission(requireContext())
+        ) "已授权" else "未授权，点击设置"
+        binding.pendingBillsCount.text = PendingBillService.count().toString()
+    }
+
+    private fun ensureSmartBookkeepingPermissions() {
+        if (!SmartBookkeepingSettings.hasNotificationListenerAccess(requireContext())) {
+            runCatching {
+                startActivity(SmartBookkeepingSettings.notificationListenerSettingsIntent())
+            }
+            return
+        }
+        if (Build.VERSION.SDK_INT >= 33 &&
+            requireContext().checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) !=
+            PackageManager.PERMISSION_GRANTED
+        ) {
+            notificationPermissionPrompted = true
+            requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), REQUEST_NOTIFICATIONS)
+        }
     }
 
     private fun checkForUpdates() {
@@ -194,5 +285,9 @@ class SettingsFragment : Fragment(R.layout.fragment_settings) {
         super.onDestroyView()
         isBusy = false
         _binding = null
+    }
+
+    companion object {
+        private const val REQUEST_NOTIFICATIONS = 4001
     }
 }

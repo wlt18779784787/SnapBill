@@ -15,12 +15,17 @@ object BillService {
         }
     }
 
+    internal fun databaseHelper(): BillDatabaseHelper = db()
+
     private fun db(): BillDatabaseHelper = helper ?: error("BillService is not initialized")
 
     fun addBill(bill: Bill): Long {
         require(bill.amount.isFinite() && bill.amount > 0.0) { "金额必须大于 0" }
         require(bill.type == "income" || bill.type == "expense") { "账单类型无效" }
-        require(bill.source == "text" || bill.source == "image" || bill.source == "manual") {
+        require(
+            bill.source == "text" || bill.source == "image" ||
+                bill.source == "manual" || bill.source == "notification"
+        ) {
             "账单来源无效"
         }
 
@@ -32,6 +37,7 @@ object BillService {
             put("subcategory", SubCategories.normalize(category, bill.subcategory))
             put("merchant", bill.merchant)
             put("note", bill.note)
+            put("payment_method", bill.paymentMethod)
             put("source", bill.source)
             put("raw_text", bill.rawText)
             put("bill_time", TimeUtils.normalizeBillTime(bill.billTime))
@@ -52,6 +58,7 @@ object BillService {
             put("subcategory", SubCategories.normalize(category, bill.subcategory))
             put("merchant", bill.merchant)
             put("note", bill.note)
+            put("payment_method", bill.paymentMethod)
             put("bill_time", TimeUtils.normalizeBillTime(bill.billTime))
             put("updated_at", TimeUtils.nowBillTime())
         }
@@ -174,6 +181,7 @@ object BillService {
             subcategory = if (subIndex >= 0) getString(subIndex) ?: "" else "",
             merchant = getString(getColumnIndexOrThrow("merchant")) ?: "",
             note = getString(getColumnIndexOrThrow("note")) ?: "",
+            paymentMethod = getString(getColumnIndexOrThrow("payment_method")) ?: "",
             source = getString(getColumnIndexOrThrow("source")),
             rawText = getString(getColumnIndexOrThrow("raw_text")) ?: "",
             billTime = getString(getColumnIndexOrThrow("bill_time")),

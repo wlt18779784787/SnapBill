@@ -14,6 +14,8 @@ import org.snapbill.app.databinding.ActivityMainBinding
 import org.snapbill.app.ui.add.AddBillFragment
 import org.snapbill.app.ui.bills.BillEditFragment
 import org.snapbill.app.ui.bills.BillListFragment
+import org.snapbill.app.ui.bills.PendingBillEditFragment
+import org.snapbill.app.ui.bills.PendingBillsFragment
 import org.snapbill.app.ui.settings.SettingsFragment
 import org.snapbill.app.util.formatMoney
 
@@ -51,6 +53,29 @@ class MainActivity : AppCompatActivity() {
         }
         binding.liquidNav.setSelectedTab(if (currentTabId == R.id.nav_settings) 2 else 0)
         updateNavVisibility()
+        window.decorView.post { handleNotificationIntent(intent) }
+    }
+
+    override fun onNewIntent(intent: android.content.Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        handleNotificationIntent(intent)
+    }
+
+    private fun handleNotificationIntent(intent: android.content.Intent?) {
+        if (intent == null) return
+        val pendingId = intent.getLongExtra(EXTRA_OPEN_PENDING_ID, 0L)
+        val openPending = intent.getBooleanExtra(EXTRA_OPEN_PENDING, false)
+        when {
+            pendingId > 0L -> {
+                selectTab(R.id.nav_bills)
+                openDetail(PendingBillEditFragment.newInstance(pendingId))
+            }
+            openPending -> {
+                selectTab(R.id.nav_bills)
+                openDetail(PendingBillsFragment())
+            }
+        }
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
@@ -157,5 +182,7 @@ class MainActivity : AppCompatActivity() {
     companion object {
         private const val KEY_CURRENT_TAB = "current_tab"
         const val KEY_BILLS_CHANGED = "bills_changed"
+        const val EXTRA_OPEN_PENDING_ID = "open_pending_id"
+        const val EXTRA_OPEN_PENDING = "open_pending"
     }
 }
