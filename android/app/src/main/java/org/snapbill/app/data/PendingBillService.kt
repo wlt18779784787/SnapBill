@@ -31,21 +31,30 @@ object PendingBillService {
         return db().writableDatabase.insertOrThrow("pending_bills", null, values)
     }
 
-    fun get(id: Long): PendingBill? = db().readableDatabase.query(
+    fun get(id: Long): PendingBill? {
+        deleteExpired()
+        return db().readableDatabase.query(
         "pending_bills", null, "id = ?", arrayOf(id.toString()), null, null, null, "1"
     ).use { cursor -> if (cursor.moveToFirst()) cursor.toPendingBill() else null }
+    }
 
-    fun getAll(): List<PendingBill> = db().readableDatabase.query(
-        "pending_bills", null, null, null, null, null, "created_at DESC, id DESC"
-    ).use { cursor ->
-        buildList {
-            while (cursor.moveToNext()) add(cursor.toPendingBill())
+    fun getAll(): List<PendingBill> {
+        deleteExpired()
+        return db().readableDatabase.query(
+            "pending_bills", null, null, null, null, null, "created_at DESC, id DESC"
+        ).use { cursor ->
+            buildList {
+                while (cursor.moveToNext()) add(cursor.toPendingBill())
+            }
         }
     }
 
-    fun count(): Int = db().readableDatabase.rawQuery(
-        "SELECT COUNT(*) FROM pending_bills", null
-    ).use { cursor -> if (cursor.moveToFirst()) cursor.getInt(0) else 0 }
+    fun count(): Int {
+        deleteExpired()
+        return db().readableDatabase.rawQuery(
+            "SELECT COUNT(*) FROM pending_bills", null
+        ).use { cursor -> if (cursor.moveToFirst()) cursor.getInt(0) else 0 }
+    }
 
     fun update(pending: PendingBill): Boolean {
         val category = Categories.normalize(pending.category)
@@ -68,6 +77,8 @@ object PendingBillService {
     fun delete(id: Long): Boolean = db().writableDatabase.delete(
         "pending_bills", "id = ?", arrayOf(id.toString())
     ) > 0
+
+    fun deleteAll(): Int = db().writableDatabase.delete("pending_bills", null, null)
 
     fun confirm(id: Long): Bill? {
         val pending = get(id) ?: return null

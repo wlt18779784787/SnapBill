@@ -5,6 +5,7 @@ import org.snapbill.app.data.BillService
 import org.snapbill.app.data.ModelConfigStore
 import org.snapbill.app.data.PendingBillService
 import org.snapbill.app.data.SmartBookkeepingSettings
+import org.snapbill.app.service.PaymentNotificationNotifier
 
 class SecondsApp : Application() {
     override fun onCreate() {
@@ -12,6 +13,8 @@ class SecondsApp : Application() {
         BillService.init(this)
         ModelConfigStore.init(this)
         SmartBookkeepingSettings.init(this)
-        PendingBillService.deleteExpired(30)
+        if (PendingBillService.deleteExpired(30) > 0) {
+            PaymentNotificationNotifier.updateSummary(this)
+        }
     }
 }

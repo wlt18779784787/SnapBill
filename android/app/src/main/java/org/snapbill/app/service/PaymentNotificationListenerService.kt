@@ -28,6 +28,7 @@ class PaymentNotificationListenerService : NotificationListenerService() {
         val subText = extras.getCharSequence(Notification.EXTRA_SUB_TEXT)?.toString()
         val raw = PaymentNotificationParser.rawText(title, text, bigText, subText)
         if (!PaymentNotificationParser.isCandidate(raw)) return
+        if (!PaymentNotificationParser.hasAmount(raw)) return
 
         scope.launch {
             val local = PaymentNotificationParser.parse(

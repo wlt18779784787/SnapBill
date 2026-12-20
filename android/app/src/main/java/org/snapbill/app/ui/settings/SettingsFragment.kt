@@ -24,10 +24,11 @@ import org.snapbill.app.data.ModelConfigStore
 import org.snapbill.app.data.PendingBillService
 import org.snapbill.app.data.SmartBookkeepingSettings
 import org.snapbill.app.databinding.FragmentSettingsBinding
+import org.snapbill.app.service.MerchantRuleStore
+import org.snapbill.app.service.PaymentNotificationNotifier
 import org.snapbill.app.service.UpdateCheckResult
 import org.snapbill.app.service.UpdateInfo
 import org.snapbill.app.service.UpdateService
-import org.snapbill.app.service.PaymentNotificationNotifier
 import org.snapbill.app.ui.export.ExportFragment
 import org.snapbill.app.ui.bills.PendingBillsFragment
 import org.snapbill.app.util.showSnackbar
@@ -61,9 +62,16 @@ class SettingsFragment : Fragment(R.layout.fragment_settings) {
 
         binding.switchSmartEnabled.setOnCheckedChangeListener { _, checked ->
             if (syncingSmartSwitches) return@setOnCheckedChangeListener
-            SmartBookkeepingSettings.setEnabled(checked)
-            if (checked) ensureSmartBookkeepingPermissions()
-            refreshSmartBookkeepingState()
+            if (checked) {
+                SmartBookkeepingSettings.setEnabled(true)
+                ensureSmartBookkeepingPermissions()
+                if (SmartBookkeepingSettings.hasPostNotificationsPermission(requireContext())) {
+                    PaymentNotificationNotifier.updateSummary(requireContext())
+                }
+                refreshSmartBookkeepingState()
+            } else {
+                requestDisableSmartBookkeeping()
+            }
         }
         binding.switchWechat.setOnCheckedChangeListener { _, checked ->
             if (!syncingSmartSwitches) {
@@ -90,6 +98,9 @@ class SettingsFragment : Fragment(R.layout.fragment_settings) {
         }
         binding.rowPendingBills.setOnClickListener {
             (activity as? MainActivity)?.openDetail(PendingBillsFragment())
+        }
+        binding.rowMerchantRules.setOnClickListener {
+            (activity as? MainActivity)?.openDetail(MerchantRulesFragment())
         }
     }
 
@@ -132,6 +143,8 @@ class SettingsFragment : Fragment(R.layout.fragment_settings) {
             SmartBookkeepingSettings.hasPostNotificationsPermission(requireContext())
         ) "已授权" else "未授权，点击设置"
         binding.pendingBillsCount.text = PendingBillService.count().toString()
+        binding.merchantRulesCount.text =
+            MerchantRuleStore.all(requireContext()).size.toString()
     }
 
     private fun ensureSmartBookkeepingPermissions() {
@@ -148,6 +161,41 @@ class SettingsFragment : Fragment(R.layout.fragment_settings) {
             notificationPermissionPrompted = true
             requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), REQUEST_NOTIFICATIONS)
         }
+    }
+
+    private fun requestDisableSmartBookkeeping() {
+        val count = PendingBillService.count()
+        if (count == 0) {
+            SmartBookkeepingSettings.setEnabled(false)
+            refreshSmartBookkeepingState()
+            return
+        }
+
+        val dialog = MaterialAlertDialogBuilder(requireContext())
+            .setTitle("关闭智能记账？")
+            .setMessage(
+                "还有 $count 笔待确认账单。保留后仍可继续确认，但关闭期间不会识别新的支付通知。"
+            )
+            .setNeutralButton("取消", null)
+            .setNegativeButton("删除待确认") { _, _ ->
+                PendingBillService.deleteAll()
+                SmartBookkeepingSettings.setEnabled(false)
+                PaymentNotificationNotifier.cancelAll(requireContext())
+                refreshSmartBookkeepingState()
+            }
+            .setPositiveButton("保留待确认") { _, _ ->
+                SmartBookkeepingSettings.setEnabled(false)
+                refreshSmartBookkeepingState()
+            }
+            .create()
+        dialog.setOnShowListener {
+            dialog.getButton(android.content.DialogInterface.BUTTON_NEGATIVE)
+                ?.setTextColor(requireContext().getColor(R.color.danger))
+        }
+        dialog.setOnDismissListener {
+            refreshSmartBookkeepingState()
+        }
+        dialog.show()
     }
 
     private fun checkForUpdates() {

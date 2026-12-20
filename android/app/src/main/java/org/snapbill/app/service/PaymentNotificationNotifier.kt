@@ -8,6 +8,7 @@ import android.content.Intent
 import android.os.Build
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
+import androidx.core.content.ContextCompat
 import org.snapbill.app.MainActivity
 import org.snapbill.app.R
 import org.snapbill.app.data.PendingBill
@@ -16,6 +17,7 @@ import org.snapbill.app.util.formatMoney
 
 object PaymentNotificationNotifier {
     const val CHANNEL_ID = "payment_confirmations"
+    const val SUMMARY_CHANNEL_ID = "payment_pending_summary"
     const val SUMMARY_ID = 90_001
     const val EXTRA_PENDING_ID = "pending_bill_id"
     const val ACTION_CONFIRM = "org.snapbill.app.action.CONFIRM_PAYMENT"
@@ -26,19 +28,34 @@ object PaymentNotificationNotifier {
     fun ensureChannel(context: Context) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
         val manager = context.getSystemService(NotificationManager::class.java)
-        if (manager.getNotificationChannel(CHANNEL_ID) != null) return
-        manager.createNotificationChannel(
-            NotificationChannel(
-                CHANNEL_ID,
-                "支付记账确认",
-                NotificationManager.IMPORTANCE_HIGH
-            ).apply {
-                description = "支付完成后确认是否记入秒记"
-                setSound(null, null)
-                enableVibration(false)
-                enableLights(false)
-            }
-        )
+        if (manager.getNotificationChannel(CHANNEL_ID) == null) {
+            manager.createNotificationChannel(
+                NotificationChannel(
+                    CHANNEL_ID,
+                    "支付记账确认",
+                    NotificationManager.IMPORTANCE_HIGH
+                ).apply {
+                    description = "支付完成后确认是否记入秒记"
+                    setSound(null, null)
+                    enableVibration(false)
+                    enableLights(false)
+                }
+            )
+        }
+        if (manager.getNotificationChannel(SUMMARY_CHANNEL_ID) == null) {
+            manager.createNotificationChannel(
+                NotificationChannel(
+                    SUMMARY_CHANNEL_ID,
+                    "待确认账单提醒",
+                    NotificationManager.IMPORTANCE_DEFAULT
+                ).apply {
+                    description = "显示待确认账单数量和入口"
+                    setSound(null, null)
+                    enableVibration(false)
+                    enableLights(false)
+                }
+            )
+        }
     }
 
     fun show(context: Context, pending: PendingBill) {
@@ -49,6 +66,7 @@ object PaymentNotificationNotifier {
         val contentIntent = actionIntent(context, ACTION_OPEN_PENDING, pending.id)
         val notification = NotificationCompat.Builder(context, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_bill)
+            .setColor(ContextCompat.getColor(context, R.color.theme_blue))
             .setContentTitle("秒记 · ${pending.sourceApp}")
             .setContentText("${formatMoney(pending.amount)}  ${pending.merchant.ifBlank { "未识别商户" }}")
             .setStyle(
@@ -69,13 +87,19 @@ object PaymentNotificationNotifier {
             .setSilent(true)
             .setAutoCancel(true)
             .setOnlyAlertOnce(true)
+            .setTimeoutAfter(PENDING_RETENTION_MS)
+            .setGroup(GROUP)
+            .setGroupAlertBehavior(NotificationCompat.GROUP_ALERT_CHILDREN)
             .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
             .setPublicVersion(
                 NotificationCompat.Builder(context, CHANNEL_ID)
                     .setSmallIcon(R.drawable.ic_bill)
+                    .setColor(ContextCompat.getColor(context, R.color.theme_blue))
                     .setContentTitle("秒记")
                     .setContentText("有一笔待确认账单")
+                    .setContentIntent(contentIntent)
                     .setSilent(true)
+                    .setAutoCancel(true)
                     .build()
             )
             .setContentIntent(contentIntent)
@@ -105,22 +129,33 @@ object PaymentNotificationNotifier {
             context, SUMMARY_ID, intent,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
-        val notification = NotificationCompat.Builder(context, CHANNEL_ID)
+        val notification = NotificationCompat.Builder(context, SUMMARY_CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_bill)
+            .setColor(ContextCompat.getColor(context, R.color.theme_blue))
             .setContentTitle("秒记待确认账单")
             .setContentText("有 $count 笔账单等待确认")
             .setContentIntent(pendingIntent)
+            .setPriority(NotificationCompat.PRIORITY_LOW)
             .setSilent(true)
+            .setOnlyAlertOnce(true)
             .setAutoCancel(true)
             .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
             .setNumber(count)
+            .setTimeoutAfter(PENDING_RETENTION_MS)
             .setGroup(GROUP)
+            .setGroupSummary(true)
+            .setGroupAlertBehavior(NotificationCompat.GROUP_ALERT_CHILDREN)
             .build()
         manager.notify(TAG, SUMMARY_ID, notification)
     }
 
     fun cancel(context: Context, id: Long) {
         NotificationManagerCompat.from(context).cancel(TAG, id.toInt())
+        updateSummary(context)
+    }
+
+    fun cancelAll(context: Context) {
+        NotificationManagerCompat.from(context).cancelAll()
         updateSummary(context)
     }
 
@@ -161,6 +196,7 @@ object PaymentNotificationNotifier {
 
     const val TAG = "payment_confirmation"
     private const val GROUP = "pending_bills"
+    private const val PENDING_RETENTION_MS = 30L * 24 * 60 * 60 * 1000
 }
 
 private object NotificationPermission {

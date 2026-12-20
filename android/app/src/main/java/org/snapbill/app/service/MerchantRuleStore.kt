@@ -17,11 +17,16 @@ object MerchantRuleStore {
     private const val KEY_RULES = "rules"
 
     fun find(context: Context, merchant: String): MerchantRule? {
-        val needle = normalize(merchant)
-        if (needle.isBlank()) return null
         return read(context)
-            .filter { needle.contains(normalize(it.merchant)) }
+            .filter { matchesMerchant(it.merchant, merchant) }
             .maxByOrNull { normalize(it.merchant).length }
+    }
+
+    internal fun matchesMerchant(ruleMerchant: String, notificationMerchant: String): Boolean {
+        val rule = normalize(ruleMerchant)
+        val notification = normalize(notificationMerchant)
+        if (rule.length < 2 || notification.length < 2) return false
+        return notification.contains(rule) || rule.contains(notification)
     }
 
     fun save(context: Context, merchant: String, category: String, subcategory: String) {
