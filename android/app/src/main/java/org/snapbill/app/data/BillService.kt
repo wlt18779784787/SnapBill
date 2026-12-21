@@ -24,7 +24,8 @@ object BillService {
         require(bill.type == "income" || bill.type == "expense") { "账单类型无效" }
         require(
             bill.source == "text" || bill.source == "image" ||
-                bill.source == "manual" || bill.source == "notification"
+                bill.source == "manual" || bill.source == "notification" ||
+                bill.source == "accessibility"
         ) {
             "账单来源无效"
         }

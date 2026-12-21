@@ -12,8 +12,6 @@ import com.google.android.material.timepicker.MaterialTimePicker
 import com.google.android.material.timepicker.TimeFormat
 import org.snapbill.app.MainActivity
 import org.snapbill.app.R
-import org.snapbill.app.data.Bill
-import org.snapbill.app.data.BillService
 import org.snapbill.app.data.PendingBill
 import org.snapbill.app.data.PendingBillService
 import org.snapbill.app.data.SubCategories
@@ -108,24 +106,13 @@ class PendingBillEditFragment : Fragment(R.layout.fragment_pending_bill_edit) {
             subcategory = selectedSubcategory,
             merchant = merchant,
             note = note,
-            billTime = selectedTime
+            billTime = selectedTime,
+            userEdited = true
         )
         try {
-            val draft = Bill(
-                amount = updated.amount,
-                type = updated.type,
-                category = updated.category,
-                subcategory = updated.subcategory,
-                merchant = updated.merchant,
-                note = updated.note,
-                paymentMethod = updated.paymentMethod,
-                source = "notification",
-                rawText = "",
-                billTime = updated.billTime
-            )
-            val saved = draft.copy(id = BillService.addBill(draft))
+            val saved = PendingBillService.confirm(updated) ?: return
             MerchantRuleStore.save(requireContext(), merchant, selectedCategory, selectedSubcategory)
-            PendingBillService.delete(current.id)
+            PaymentNotificationNotifier.cancel(requireContext(), current.id)
             PaymentNotificationNotifier.updateSummary(requireContext())
             parentFragmentManager.popBackStack()
             (activity as? MainActivity)?.onBillSaved(saved)
@@ -142,6 +129,7 @@ class PendingBillEditFragment : Fragment(R.layout.fragment_pending_bill_edit) {
             .setNegativeButton("取消", null)
             .setPositiveButton("忽略") { _, _ ->
                 PendingBillService.delete(id)
+                PaymentNotificationNotifier.cancel(requireContext(), id)
                 PaymentNotificationNotifier.updateSummary(requireContext())
                 parentFragmentManager.popBackStack()
             }

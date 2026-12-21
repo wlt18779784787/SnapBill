@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">秒记</string>
+    <string name="payment_accessibility_description">仅在已勾选的应用中读取支付结果页面的金额、商户和交易号，用于生成待确认账单。不会读取密码或输入框，不会点击、输入或自动付款，也不会保存整页内容。</string>
 </resources>

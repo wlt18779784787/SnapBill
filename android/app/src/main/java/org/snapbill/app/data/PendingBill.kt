@@ -14,6 +14,15 @@ data class PendingBill(
     val sourcePackage: String,
     val sourceApp: String,
     val notificationKey: String = "",
+    val sourceKind: String = PaymentSourceKind.NOTIFICATION,
+    val scenePackage: String = sourcePackage,
+    val sceneApp: String = sourceApp,
+    val gatewayPackage: String = "",
+    val gatewayName: String = "",
+    val transactionId: String = "",
+    val eventKey: String = "",
+    val userEdited: Boolean = false,
+    val bannerDismissed: Boolean = false,
     val createdAt: String = "",
     val updatedAt: String = ""
 )

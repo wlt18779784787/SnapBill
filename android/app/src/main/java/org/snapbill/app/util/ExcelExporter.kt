@@ -74,6 +74,7 @@ object ExcelExporter {
                         "image" -> "图片"
                         "manual" -> "手动"
                         "notification" -> "支付通知"
+                        "accessibility" -> "页面识别"
                         else -> "文字"
                     }
                 ),

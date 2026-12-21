@@ -8,9 +8,10 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
-import org.snapbill.app.data.PendingBill
-import org.snapbill.app.data.PendingBillService
 import org.snapbill.app.data.ModelConfigStore
+import org.snapbill.app.data.PaymentSignalDraft
+import org.snapbill.app.data.PaymentSourceKind
+import org.snapbill.app.data.PendingBillService
 import org.snapbill.app.data.SmartBookkeepingSettings
 
 class PaymentNotificationListenerService : NotificationListenerService() {
@@ -43,8 +44,15 @@ class PaymentNotificationListenerService : NotificationListenerService() {
                 extraText = extraText
             )
             val draft = local ?: parseWithConfiguredModel(packageName, raw, sbn.postTime)
-            if (draft != null) savePending(draft, sbn.key)
+            if (draft != null) submitDraft(draft, sbn.key, sbn.postTime)
         }
+    }
+
+    override fun onNotificationRemoved(sbn: StatusBarNotification?) {
+        if (sbn == null) return
+        if (sbn.packageName != packageName) return
+        if (sbn.tag != PaymentNotificationNotifier.TAG) return
+        PendingBillService.markBannerDismissed(sbn.id.toLong())
     }
 
     private fun collectExtraText(
@@ -84,27 +92,36 @@ class PaymentNotificationListenerService : NotificationListenerService() {
         )
     }
 
-    private fun savePending(draft: PaymentNotificationDraft, notificationKey: String) {
-        val id = PendingBillService.add(
-            PendingBill(
-                amount = draft.amount,
-                type = draft.type,
-                category = draft.category,
-                subcategory = draft.subcategory,
-                merchant = draft.merchant,
-                note = draft.note,
-                paymentMethod = draft.paymentMethod,
-                rawText = draft.rawText,
-                billTime = draft.billTime,
-                sourcePackage = draft.sourcePackage,
-                sourceApp = draft.sourceApp,
-                notificationKey = notificationKey
-            )
+    private fun submitDraft(
+        draft: PaymentNotificationDraft,
+        notificationKey: String,
+        postTime: Long
+    ) {
+        val signal = PaymentSignalDraft(
+            amount = draft.amount,
+            type = draft.type,
+            category = draft.category,
+            subcategory = draft.subcategory,
+            merchant = draft.merchant,
+            note = draft.note,
+            paymentMethod = draft.paymentMethod,
+            rawText = draft.rawText,
+            billTime = draft.billTime,
+            sourceKind = PaymentSourceKind.NOTIFICATION,
+            eventKey = "n:${notificationKey.ifBlank {
+                "${draft.sourcePackage}:$postTime:${draft.amount}:${draft.merchant.hashCode()}"
+            }}",
+            transactionId = draft.transactionId,
+            scenePackage = draft.sourcePackage,
+            sceneApp = draft.sourceApp,
+            gatewayPackage = draft.sourcePackage,
+            gatewayName = draft.sourceApp,
+            occurredAtMs = postTime
         )
-        PaymentNotificationNotifier.show(
-            applicationContext,
-            PendingBillService.get(id) ?: return
-        )
+        val result = PaymentEventCollector.collect(applicationContext, signal) ?: return
+        if (result.shouldNotify) {
+            PaymentNotificationNotifier.show(applicationContext, result.pending)
+        }
     }
 
     override fun onDestroy() {

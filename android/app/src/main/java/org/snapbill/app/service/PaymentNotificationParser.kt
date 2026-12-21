@@ -21,7 +21,8 @@ data class PaymentNotificationDraft(
     val rawText: String,
     val billTime: String,
     val sourcePackage: String,
-    val sourceApp: String
+    val sourceApp: String,
+    val transactionId: String = ""
 )
 
 object PaymentNotificationParser {
@@ -99,19 +100,23 @@ object PaymentNotificationParser {
         } else {
             BillClassifier.classify(summary, baseType, "其他", "")
         }
+        val safeClassification = classification.copy(type = baseType)
         val billTime = extractBillTime(summary, postTime)
         return PaymentNotificationDraft(
             amount = amount,
-            type = classification.type,
-            category = classification.category,
-            subcategory = classification.subcategory,
+            type = safeClassification.type,
+            category = safeClassification.category,
+            subcategory = safeClassification.subcategory,
             merchant = merchant,
             note = "",
             paymentMethod = SmartBookkeepingSettings.appLabel(packageName) + "支付",
             rawText = raw,
             billTime = billTime,
             sourcePackage = packageName,
-            sourceApp = SmartBookkeepingSettings.appLabel(packageName)
+            sourceApp = SmartBookkeepingSettings.appLabel(packageName),
+            transactionId = PaymentDeduplicator.normalizeTransactionId(
+                extractTransactionId(raw)
+            )
         )
     }
 
@@ -153,21 +158,28 @@ object PaymentNotificationParser {
                 parsed.subcategory
             )
         }
+        val safeClassification = classification.copy(type = baseType)
         val billTime = TimeUtils.parseBillTime(parsed.billTime)
             ?.let { TimeUtils.normalizeBillTime(parsed.billTime) }
             ?: SimpleDateFormat(TimeUtils.BILL_TIME_PATTERN, Locale.US).format(Date(postTime))
         return PaymentNotificationDraft(
             amount = parsed.amount,
-            type = classification.type,
-            category = Categories.normalize(classification.category),
-            subcategory = SubCategories.normalize(classification.category, classification.subcategory),
+            type = safeClassification.type,
+            category = Categories.normalize(safeClassification.category),
+            subcategory = SubCategories.normalize(
+                safeClassification.category,
+                safeClassification.subcategory
+            ),
             merchant = merchant,
             note = parsed.note.trim(),
             paymentMethod = SmartBookkeepingSettings.appLabel(packageName) + "支付",
             rawText = raw,
             billTime = billTime,
             sourcePackage = packageName,
-            sourceApp = SmartBookkeepingSettings.appLabel(packageName)
+            sourceApp = SmartBookkeepingSettings.appLabel(packageName),
+            transactionId = PaymentDeduplicator.normalizeTransactionId(
+                extractTransactionId(raw)
+            )
         )
     }
 
@@ -225,6 +237,13 @@ object PaymentNotificationParser {
         .replace(Regex("[：:，,。.!！]+$"), "")
         .trim()
         .take(40)
+
+    private fun extractTransactionId(raw: String): String =
+        Regex("(?:交易号|交易单号|订单号|商户单号|流水号)[：:\\s]*([0-9A-Za-z_-]{8,48})")
+            .find(raw)
+            ?.groupValues
+            ?.getOrNull(1)
+            .orEmpty()
 
     internal fun extractBillTime(raw: String, postTime: Long): String {
         val postCalendar = Calendar.getInstance().apply { timeInMillis = postTime }

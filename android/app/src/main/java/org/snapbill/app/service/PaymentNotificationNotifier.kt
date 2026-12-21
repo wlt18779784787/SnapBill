@@ -166,6 +166,11 @@ object PaymentNotificationNotifier {
         updateSummary(context)
     }
 
+    fun dismissBanner(context: Context, id: Long) {
+        PendingBillService.markBannerDismissed(id)
+        cancel(context, id)
+    }
+
     fun cancelAll(context: Context) {
         NotificationManagerCompat.from(context).cancelAll()
         updateSummary(context)

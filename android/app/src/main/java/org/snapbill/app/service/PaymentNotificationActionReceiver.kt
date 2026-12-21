@@ -16,7 +16,7 @@ class PaymentNotificationActionReceiver : BroadcastReceiver() {
                 PaymentNotificationNotifier.cancel(context, pendingId)
             }
             PaymentNotificationNotifier.ACTION_IGNORE -> {
-                PaymentNotificationNotifier.cancel(context, pendingId)
+                PaymentNotificationNotifier.dismissBanner(context, pendingId)
             }
             PaymentNotificationNotifier.ACTION_MODIFY -> {
                 PaymentNotificationNotifier.cancel(context, pendingId)

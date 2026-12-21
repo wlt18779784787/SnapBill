@@ -217,4 +217,20 @@ class PaymentNotificationParserTest {
     fun notificationsWithoutAmountsAreNotSentToAi() {
         assertFalse(PaymentNotificationParser.hasAmount("支付成功，金额待确认"))
     }
+
+    @Test
+    fun recipientWordingDoesNotFlipSuccessfulExpenseIntoIncome() {
+        val result = PaymentNotificationParser.parse(
+            context = null,
+            packageName = "com.tencent.mm",
+            title = "微信支付",
+            text = "向收款方付款成功 ¥20.00",
+            bigText = null,
+            subText = null,
+            postTime = 1_798_000_000_000L
+        )
+        requireNotNull(result)
+        assertEquals("expense", result.type)
+        assertEquals(20.0, result.amount, 0.001)
+    }
 }

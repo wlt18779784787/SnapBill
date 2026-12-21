@@ -127,6 +127,16 @@ class SettingsFragment : Fragment(R.layout.fragment_settings) {
                 }.onFailure { showSnackbar(binding.root, "无法打开通知权限设置") }
             }
         }
+        binding.rowAccessibilityAccess.setOnClickListener {
+            runCatching {
+                startActivity(SmartBookkeepingSettings.accessibilitySettingsIntent())
+            }.onFailure {
+                showSnackbar(binding.root, "无法打开无障碍设置")
+            }
+        }
+        binding.rowPageApps.setOnClickListener {
+            (activity as? MainActivity)?.openDetail(PlatformAccessibilityFragment())
+        }
         binding.rowPendingBills.setOnClickListener {
             (activity as? MainActivity)?.openDetail(PendingBillsFragment())
         }
@@ -184,6 +194,17 @@ class SettingsFragment : Fragment(R.layout.fragment_settings) {
             SmartBookkeepingSettings.hasNotificationListenerAccess(requireContext())
         ) "已授权" else "未授权，点击设置"
         binding.appNotificationStatus.text = paymentNotificationStatus()
+        binding.accessibilityAccessStatus.text = if (
+            SmartBookkeepingSettings.isAccessibilityServiceEnabled(requireContext())
+        ) {
+            "已开启，点击系统设置管理"
+        } else {
+            "未开启，点击授权"
+        }
+        val activePageApps = SmartBookkeepingSettings.enabledPageApps().count {
+            SmartBookkeepingSettings.isPackageInstalled(requireContext(), it)
+        }
+        binding.pageAppsStatus.text = "$activePageApps 个平台已启用"
         val pendingCount = PendingBillService.count()
         binding.pendingBillsCount.text = pendingCount.toString()
         binding.rowPendingBills.visibility = if (pendingCount > 0) View.VISIBLE else View.GONE
@@ -254,7 +275,7 @@ class SettingsFragment : Fragment(R.layout.fragment_settings) {
         val dialog = MaterialAlertDialogBuilder(requireContext())
             .setTitle("关闭智能记账？")
             .setMessage(
-                "还有 $count 笔待确认账单。保留后仍可继续确认，但关闭期间不会识别新的支付通知。"
+                "还有 $count 笔待确认账单。保留后仍可继续确认，但关闭期间不会识别新的支付通知和页面。"
             )
             .setNeutralButton("取消", null)
             .setNegativeButton("删除待确认") { _, _ ->
