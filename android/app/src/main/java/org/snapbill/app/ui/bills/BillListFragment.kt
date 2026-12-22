@@ -127,7 +127,8 @@ class BillListFragment : Fragment(R.layout.fragment_bill_list) {
         binding.pendingBillsCard.setOnClickListener {
             (activity as? MainActivity)?.openDetail(PendingBillsFragment())
         }
-        binding.summaryBudgetBox.setOnClickListener { showBudgetDialog() }
+        binding.btnBudgetSettings.setOnClickListener { showBudgetDialog() }
+        binding.budgetTotalBox.setOnClickListener { showBudgetDialog() }
 
         parentFragmentManager.setFragmentResultListener(
             MainActivity.KEY_BILLS_CHANGED, viewLifecycleOwner
@@ -161,33 +162,38 @@ class BillListFragment : Fragment(R.layout.fragment_bill_list) {
         val income = bills.filter { it.type == "income" }.sumOf { it.amount }
         val totalBudget = BudgetStore.getPeriodTotal(requireContext(), period)
 
-        binding.periodLabel.text = period.label()
-        binding.summaryExpense.text = formatMoney(expense)
-        binding.summarySubtitle.text =
-            "收入 ${formatMoney(income)} · 结余 ${formatMoney(income - expense)} · 共 ${bills.size} 笔"
-        if (totalBudget > 0.0) {
-            val remaining = BudgetMath.remaining(totalBudget, expense)
-            binding.summaryBudget.text = formatMoney(totalBudget)
-            binding.summaryBudget.setTextColor(requireContext().getColor(R.color.text_primary))
-            if (remaining >= 0.0) {
-                binding.summaryBudgetRemaining.text = "剩余 ${formatMoney(remaining)}"
-                binding.summaryBudgetRemaining.setTextColor(
-                    requireContext().getColor(R.color.theme_blue)
-                )
-            } else {
-                binding.summaryBudgetRemaining.text = "超支 ${formatMoney(-remaining)}"
-                binding.summaryBudgetRemaining.setTextColor(
-                    requireContext().getColor(R.color.danger)
-                )
-            }
+        if (period.mode == PeriodMode.YEAR) {
+            binding.monthTitle.text = period.year.toString()
+            binding.yearLabel.text = "全年"
         } else {
-            binding.summaryBudget.text = "未设置"
-            binding.summaryBudget.setTextColor(requireContext().getColor(R.color.theme_blue))
-            binding.summaryBudgetRemaining.text = "点击设置"
-            binding.summaryBudgetRemaining.setTextColor(
-                requireContext().getColor(R.color.text_secondary)
-            )
+            binding.monthTitle.text = "${period.month}月"
+            binding.yearLabel.text = period.year.toString()
         }
+        binding.budgetExpenseLabel.text =
+            if (period.mode == PeriodMode.YEAR) "本年已支出" else "本月已支出"
+        binding.budgetExpense.text = formatMoney(expense)
+
+        val hasBudget = totalBudget > 0.0
+        val remaining = BudgetMath.remaining(totalBudget, expense)
+        if (hasBudget) {
+            binding.budgetTotal.text = formatMoney(totalBudget)
+            binding.budgetTotal.setTextColor(requireContext().getColor(R.color.text_primary))
+        } else {
+            binding.budgetTotal.text = "未设置"
+            binding.budgetTotal.setTextColor(requireContext().getColor(R.color.theme_blue))
+        }
+        val progress = if (hasBudget) {
+            (expense / totalBudget).coerceIn(0.0, 1.0)
+        } else 0.0
+        binding.budgetProgress.setProgressCompat((progress * 1000).roundToInt(), true)
+
+        val remainingText = when {
+            !hasBudget -> "剩余可支配 --"
+            remaining >= 0.0 -> "剩余可支配 ${formatMoney(remaining)}"
+            else -> "超支 ${formatMoney(-remaining)}"
+        }
+        binding.budgetFooter.text =
+            "$remainingText · 收入 ${formatMoney(income)} · 账单 ${bills.size} 笔"
 
         val empty = bills.isEmpty()
         if (empty) {

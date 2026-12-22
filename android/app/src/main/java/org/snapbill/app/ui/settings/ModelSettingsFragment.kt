@@ -1,9 +1,17 @@
 package org.snapbill.app.ui.settings
 
-import android.graphics.Typeface
+import android.animation.AnimatorSet
+import android.animation.Keyframe
+import android.animation.ObjectAnimator
+import android.animation.PropertyValuesHolder
+import android.content.DialogInterface
+import android.graphics.Color
+import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
+import android.util.Property
 import android.view.HapticFeedbackConstants
 import android.view.View
+import android.view.animation.AccelerateDecelerateInterpolator
 import androidx.core.content.ContextCompat
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.lifecycleScope
@@ -20,7 +28,6 @@ import org.snapbill.app.databinding.FragmentModelSettingsBinding
 import org.snapbill.app.databinding.ItemConfiguredModelBinding
 import org.snapbill.app.service.LlmService
 import org.snapbill.app.util.showSnackbar
-import org.snapbill.app.util.tint
 
 class ModelSettingsFragment : Fragment(R.layout.fragment_model_settings) {
 
@@ -32,11 +39,27 @@ class ModelSettingsFragment : Fragment(R.layout.fragment_model_settings) {
         _binding = FragmentModelSettingsBinding.bind(view)
 
         binding.btnBack.setOnClickListener { parentFragmentManager.popBackStack() }
-        binding.rowManageProviders.setOnClickListener {
-            (activity as? MainActivity)?.openDetail(ModelProvidersFragment())
+        binding.btnAddModel.setOnClickListener {
+            if (parentFragmentManager.findFragmentByTag(TAG_ADD_SHEET) == null) {
+                ModelAddSheet().show(parentFragmentManager, TAG_ADD_SHEET)
+            }
         }
-        binding.rowTestConnection.setOnClickListener { testCurrentModel() }
-        binding.rowDisableModel.setOnClickListener { confirmDisableModel() }
+        binding.btnTestConnection.setOnClickListener { testCurrentModel() }
+        binding.btnDisableModel.setOnClickListener { confirmDisableModel() }
+        parentFragmentManager.setFragmentResultListener(
+            ModelAddSheet.REQUEST_KEY,
+            viewLifecycleOwner
+        ) { _, bundle ->
+            val providerId = bundle.getString(ModelAddSheet.RESULT_KEY) ?: return@setFragmentResultListener
+            if (ModelProviders.find(providerId) == null) return@setFragmentResultListener
+            val configured = ModelConfigStore.isProviderConfigured(providerId)
+            (activity as? MainActivity)?.openDetail(
+                ProviderConfigFragment.newInstance(
+                    providerId = providerId,
+                    selectAfterSave = !configured
+                )
+            )
+        }
     }
 
     override fun onResume() {
@@ -44,138 +67,175 @@ class ModelSettingsFragment : Fragment(R.layout.fragment_model_settings) {
         refreshUi()
     }
 
-    private fun refreshUi() {
-        val currentId = ModelConfigStore.getCurrentProviderId()
+    private fun refreshUi(animateProviderId: String? = null) {
         val active = ModelConfigStore.getActiveModel()
-        binding.currentModelBadge.text = active?.let { providerBadge(it.provider) } ?: "AI"
-        binding.currentModelValue.text = when (active) {
-            null -> "未启用 AI"
-            else -> active.modelName
-        }
-        binding.currentModelSubtitle.text = when (active) {
-            null -> "添加并选择一个模型服务后可启用智能识别"
-            else -> "${active.provider.name} · 用于文字、图片和支付页面解析"
-        }
-        binding.rowDisableModel.visibility = if (active == null) View.GONE else View.VISIBLE
-        binding.disableModelDivider.visibility = if (active == null) View.GONE else View.VISIBLE
-        binding.testResultIcon.visibility = View.GONE
-        binding.testProgress.visibility = View.GONE
-        binding.testResultText.apply {
-            text = if (active == null) "尚未启用" else "点击测试连接"
-            setTextColor(ContextCompat.getColor(requireContext(), R.color.text_secondary))
-            visibility = View.VISIBLE
-        }
+        val currentId = active?.provider?.id
 
-        binding.configuredModelsContainer.removeAllViews()
+        binding.testConnectionReset()
+        binding.actionsRow.visibility = if (active == null) View.GONE else View.VISIBLE
+        binding.btnDisableModel.visibility = if (active == null) View.GONE else View.VISIBLE
+
         val configured = ModelProviders.ALL.filter {
             ModelConfigStore.isProviderConfigured(it.id)
         }
-        if (configured.isEmpty()) {
-            val empty = android.widget.TextView(requireContext()).apply {
-                text = "还没有可用模型\n先从下方添加一个模型服务"
-                textSize = 14f
-                gravity = android.view.Gravity.CENTER
-                setTextColor(ContextCompat.getColor(requireContext(), R.color.text_secondary))
-                setPadding(24, 26.dp, 24, 26.dp)
-            }
-            binding.configuredModelsContainer.addView(empty)
-            return
-        }
+        binding.configuredModelsContainer.removeAllViews()
+        binding.emptyState.visibility = if (configured.isEmpty()) View.VISIBLE else View.GONE
+        binding.modelsHint.visibility = if (configured.isEmpty()) View.GONE else View.VISIBLE
+        binding.configuredSectionTitle.visibility =
+            if (configured.isEmpty()) View.GONE else View.VISIBLE
+        if (configured.isEmpty()) return
 
-        configured.forEachIndexed { index, provider ->
+        configured.forEach { provider ->
             val item = ItemConfiguredModelBinding.inflate(
                 layoutInflater, binding.configuredModelsContainer, false
             )
             val selected = provider.id == currentId
-            item.configuredModelBadge.text = providerBadge(provider)
-            item.configuredModelName.text = provider.name
-            item.configuredModelValue.text = ModelConfigStore.getModelName(provider.id)
-            item.configuredModelCheckWrap.visibility =
-                if (selected) View.VISIBLE else View.INVISIBLE
-            item.configuredModelName.setTypeface(
-                Typeface.DEFAULT,
-                if (selected) Typeface.BOLD else Typeface.NORMAL
-            )
-            item.root.setBackgroundColor(
-                ContextCompat.getColor(
-                    requireContext(),
-                    if (selected) R.color.theme_blue_light else R.color.white
-                )
-            )
-            item.configuredModelDivider.visibility =
-                if (index == configured.lastIndex) View.GONE else View.VISIBLE
-            item.configuredModelRow.setOnClickListener {
-                if (selected) return@setOnClickListener
-                it.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
-                ModelConfigStore.setCurrentProviderId(provider.id)
-                refreshUi()
-                binding.configuredModelsContainer.animate().cancel()
-                binding.configuredModelsContainer.apply {
-                    alpha = 0.72f
-                    scaleX = 0.992f
-                    scaleY = 0.992f
-                    animate()
-                        .alpha(1f)
-                        .scaleX(1f)
-                        .scaleY(1f)
-                        .setDuration(180)
-                        .start()
-                }
-                showSnackbar(binding.root, "已设为当前模型")
-            }
+            val animate = selected && provider.id == animateProviderId
+            bindItem(item, provider, selected, animate)
             binding.configuredModelsContainer.addView(item.root)
+            if (animate) item.root.post { playSelectionAnimation(item) }
         }
+    }
+
+    private fun FragmentModelSettingsBinding.testConnectionReset() {
+        btnTestConnection.isEnabled = true
+        btnTestConnection.text = "测试连接"
+    }
+
+    private fun bindItem(
+        item: ItemConfiguredModelBinding,
+        provider: ModelProvider,
+        selected: Boolean,
+        animate: Boolean
+    ) {
+        val context = requireContext()
+        val blue = ContextCompat.getColor(context, R.color.theme_blue)
+        val white = ContextCompat.getColor(context, R.color.white)
+        val primary = ContextCompat.getColor(context, R.color.text_primary)
+        val secondary = ContextCompat.getColor(context, R.color.text_secondary)
+        val separator = ContextCompat.getColor(context, R.color.separator)
+        val blueLight = ContextCompat.getColor(context, R.color.theme_blue_light)
+
+        item.modelBadge.text = providerBadge(provider)
+        item.modelName.text = provider.name
+        item.modelValue.text = ModelConfigStore.getModelName(provider.id)
+
+        // M2 蓝底反色：选中整卡变主蓝，其余保持白卡 + 发丝描边，全部零阴影
+        item.modelCard.setCardBackgroundColor(if (selected) blue else white)
+        item.modelCard.setStrokeColor(if (selected) blue else separator)
+        item.modelCard.setCardElevation(0f)
+        item.modelName.setTextColor(if (selected) white else primary)
+        item.modelValue.setTextColor(if (selected) Color.argb(200, 255, 255, 255) else secondary)
+        item.modelBadgeWrap.setCardBackgroundColor(
+            if (selected) Color.argb(51, 255, 255, 255) else blueLight
+        )
+        item.modelBadge.setTextColor(if (selected) white else blue)
+
+        item.usingPill.visibility = if (selected) View.VISIBLE else View.GONE
+        (item.usingPill.background?.mutate() as? GradientDrawable)?.setColor(
+            Color.argb(51, 255, 255, 255)
+        )
+        (item.usingDot.background?.mutate() as? GradientDrawable)?.setColor(white)
+        item.usingText.setTextColor(white)
+
+        val radioBg = if (selected) {
+            GradientDrawable().apply {
+                shape = GradientDrawable.OVAL
+                setColor(white)
+            }
+        } else {
+            GradientDrawable().apply {
+                shape = GradientDrawable.OVAL
+                setColor(Color.TRANSPARENT)
+                setStroke(dp(1.5f).toInt(), ContextCompat.getColor(context, R.color.text_tertiary))
+            }
+        }
+        item.radioBg.background = radioBg
+        item.radioDot.background = GradientDrawable().apply {
+            shape = GradientDrawable.OVAL
+            setColor(blue)
+        }
+        item.radioDot.visibility = if (selected) View.VISIBLE else View.INVISIBLE
+        item.radioBox.scaleX = 1f
+        item.radioBox.scaleY = 1f
+        item.modelCard.scaleX = 1f
+        item.modelCard.scaleY = 1f
+        if (selected && animate) {
+            item.radioDot.scaleX = 0f
+            item.radioDot.scaleY = 0f
+        } else {
+            item.radioDot.scaleX = 1f
+            item.radioDot.scaleY = 1f
+        }
+
+        item.modelCard.setOnClickListener { card ->
+            if (selected) return@setOnClickListener
+            card.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
+            ModelConfigStore.setCurrentProviderId(provider.id)
+            refreshUi(animateProviderId = provider.id)
+            showSnackbar(binding.root, "已切换到 ${provider.name}")
+        }
+    }
+
+    private fun playSelectionAnimation(item: ItemConfiguredModelBinding) {
+        val card = ObjectAnimator.ofPropertyValuesHolder(
+            item.modelCard,
+            keyframes(View.SCALE_X, 0.972f, 1.012f, 1f),
+            keyframes(View.SCALE_Y, 0.972f, 1.012f, 1f)
+        ).setDuration(500)
+        val ring = ObjectAnimator.ofPropertyValuesHolder(
+            item.radioBox,
+            keyframes(View.SCALE_X, 1f, 0.78f, 1.14f, 0.94f, 1.04f, 1f),
+            keyframes(View.SCALE_Y, 1f, 0.78f, 1.14f, 0.94f, 1.04f, 1f)
+        ).setDuration(560)
+        val dot = ObjectAnimator.ofPropertyValuesHolder(
+            item.radioDot,
+            keyframes(View.SCALE_X, 0f, 1.55f, 0.82f, 1.16f, 0.95f, 1f),
+            keyframes(View.SCALE_Y, 0f, 1.55f, 0.82f, 1.16f, 0.95f, 1f)
+        ).setDuration(600)
+        AnimatorSet().apply {
+            playTogether(card, ring, dot)
+            start()
+        }
+    }
+
+    private fun keyframes(property: Property<View, Float>, vararg values: Float): PropertyValuesHolder {
+        val lastIndex = (values.size - 1).coerceAtLeast(1)
+        val frames = values.mapIndexed { index, value ->
+            Keyframe.ofFloat(index / lastIndex.toFloat(), value).apply {
+                interpolator = AccelerateDecelerateInterpolator()
+            }
+        }
+        return PropertyValuesHolder.ofKeyframe(property, *frames.toTypedArray())
     }
 
     private fun testCurrentModel() {
         val active = ModelConfigStore.getActiveModel()
         if (active == null) {
-            showTestResult("请先添加并选择一个模型服务", false)
+            showSnackbar(binding.root, "请先添加并选择一个模型服务")
             return
         }
-        binding.rowTestConnection.isEnabled = false
-        binding.testProgress.visibility = View.VISIBLE
-        binding.testResultIcon.visibility = View.GONE
-        binding.testResultText.apply {
-            text = "正在测试连接…"
-            setTextColor(ContextCompat.getColor(requireContext(), R.color.text_secondary))
-        }
+        binding.btnTestConnection.isEnabled = false
+        binding.btnTestConnection.text = "正在测试…"
         viewLifecycleOwner.lifecycleScope.launch {
             val result = withContext(Dispatchers.IO) {
                 runCatching { LlmService.testConnection(active) }
             }
             if (_binding == null) return@launch
-            binding.rowTestConnection.isEnabled = true
-            binding.testProgress.visibility = View.GONE
+            binding.btnTestConnection.isEnabled = true
+            binding.btnTestConnection.text = "测试连接"
             result.onSuccess {
-                showTestResult("连接正常", true)
+                showSnackbar(binding.root, "连接正常")
             }.onFailure {
-                showTestResult(it.message?.take(80) ?: "连接失败", false)
+                showSnackbar(binding.root, it.message?.take(80) ?: "连接失败")
             }
-        }
-    }
-
-    private fun showTestResult(message: String, success: Boolean) {
-        val color = ContextCompat.getColor(
-            requireContext(),
-            if (success) R.color.theme_blue else R.color.danger
-        )
-        binding.testResultIcon.apply {
-            visibility = View.VISIBLE
-            setImageResource(if (success) R.drawable.ic_check else R.drawable.ic_close)
-            tint(if (success) R.color.theme_blue else R.color.danger)
-        }
-        binding.testResultText.apply {
-            text = message
-            setTextColor(color)
-            visibility = View.VISIBLE
         }
     }
 
     private fun confirmDisableModel() {
         val dialog = MaterialAlertDialogBuilder(requireContext())
             .setTitle("关闭 AI 识别？")
-            .setMessage("关闭后，手动记账仍可正常使用，文字、图片和支付页面将不再调用 AI。已保存的服务商配置会保留。")
+            .setMessage("关闭后，手动记账仍可正常使用，文字、图片和支付页面将不再调用 AI。已保存的模型配置会保留。")
             .setNegativeButton("取消", null)
             .setPositiveButton("关闭识别") { _, _ ->
                 ModelConfigStore.setCurrentProviderId(null)
@@ -184,7 +244,7 @@ class ModelSettingsFragment : Fragment(R.layout.fragment_model_settings) {
             }
             .create()
         dialog.setOnShowListener {
-            dialog.getButton(android.content.DialogInterface.BUTTON_POSITIVE)
+            dialog.getButton(DialogInterface.BUTTON_POSITIVE)
                 ?.setTextColor(ContextCompat.getColor(requireContext(), R.color.danger))
         }
         dialog.show()
@@ -195,10 +255,11 @@ class ModelSettingsFragment : Fragment(R.layout.fragment_model_settings) {
         _binding = null
     }
 
-    private val Int.dp: Int
-        get() = (this * resources.displayMetrics.density).toInt()
+    private fun dp(value: Float): Float = value * resources.displayMetrics.density
 
     companion object {
+        private const val TAG_ADD_SHEET = "modelAddSheet"
+
         fun providerBadge(provider: ModelProvider): String = when (provider.id) {
             ModelProviders.DEEPSEEK -> "D"
             ModelProviders.KIMI -> "K"

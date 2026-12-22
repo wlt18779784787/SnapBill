@@ -1,37 +1,49 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<com.google.android.material.card.MaterialCardView xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/modelCard"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:orientation="vertical">
+    android:layout_marginBottom="10dp"
+    android:clickable="true"
+    android:focusable="true"
+    android:foreground="?attr/selectableItemBackground"
+    app:cardBackgroundColor="@color/white"
+    app:cardCornerRadius="22dp"
+    app:cardElevation="0dp"
+    app:rippleColor="@color/theme_blue_light"
+    app:strokeColor="@color/separator"
+    app:strokeWidth="1dp">
 
     <LinearLayout
-        android:id="@+id/configuredModelRow"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:background="?attr/selectableItemBackground"
         android:gravity="center_vertical"
-        android:minHeight="66dp"
+        android:minHeight="72dp"
         android:orientation="horizontal"
         android:paddingStart="16dp"
-        android:paddingTop="10dp"
-        android:paddingEnd="14dp"
-        android:paddingBottom="10dp">
+        android:paddingTop="15dp"
+        android:paddingEnd="16dp"
+        android:paddingBottom="15dp">
 
-        <FrameLayout
-            android:layout_width="40dp"
-            android:layout_height="40dp"
-            android:background="@drawable/bg_provider_badge">
+        <com.google.android.material.card.MaterialCardView
+            android:id="@+id/modelBadgeWrap"
+            android:layout_width="42dp"
+            android:layout_height="42dp"
+            app:cardBackgroundColor="@color/theme_blue_light"
+            app:cardCornerRadius="13dp"
+            app:cardElevation="0dp"
+            app:strokeWidth="0dp">
 
             <TextView
-                android:id="@+id/configuredModelBadge"
+                android:id="@+id/modelBadge"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_gravity="center"
                 android:fontFamily="sans-serif-medium"
                 android:textColor="@color/theme_blue"
                 android:textSize="17sp" />
-        </FrameLayout>
+        </com.google.android.material.card.MaterialCardView>
 
         <LinearLayout
             android:layout_width="0dp"
@@ -41,46 +53,82 @@
             android:orientation="vertical">
 
             <TextView
-                android:id="@+id/configuredModelName"
+                android:id="@+id/modelName"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
+                android:ellipsize="end"
+                android:fontFamily="sans-serif-medium"
+                android:maxLines="1"
                 android:textColor="@color/text_primary"
-                android:textSize="16sp" />
+                android:textSize="15sp" />
 
-            <TextView
-                android:id="@+id/configuredModelValue"
-                android:layout_width="wrap_content"
+            <LinearLayout
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="2dp"
-                android:ellipsize="end"
-                android:maxLines="1"
-                android:textColor="@color/text_secondary"
-                android:textSize="13sp" />
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <TextView
+                    android:id="@+id/modelValue"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:ellipsize="end"
+                    android:maxLines="1"
+                    android:textColor="@color/text_secondary"
+                    android:textSize="12sp" />
+
+                <LinearLayout
+                    android:id="@+id/usingPill"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="6dp"
+                    android:background="@drawable/bg_using_pill"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:paddingStart="6dp"
+                    android:paddingTop="2dp"
+                    android:paddingEnd="7dp"
+                    android:paddingBottom="2dp"
+                    android:visibility="gone">
+
+                    <View
+                        android:id="@+id/usingDot"
+                        android:layout_width="4dp"
+                        android:layout_height="4dp"
+                        android:background="@drawable/bg_dot_circle" />
+
+                    <TextView
+                        android:id="@+id/usingText"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="4dp"
+                        android:text="使用中"
+                        android:textColor="@color/theme_blue"
+                        android:textSize="10sp"
+                        android:textStyle="bold" />
+                </LinearLayout>
+            </LinearLayout>
         </LinearLayout>
 
         <FrameLayout
-            android:id="@+id/configuredModelCheckWrap"
-            android:layout_width="26dp"
-            android:layout_height="26dp"
-            android:background="@drawable/bg_success_dot"
-            android:visibility="invisible">
+            android:id="@+id/radioBox"
+            android:layout_width="24dp"
+            android:layout_height="24dp"
+            android:layout_marginStart="10dp">
 
-            <ImageView
-                android:id="@+id/configuredModelCheck"
-                android:layout_width="15dp"
-                android:layout_height="15dp"
+            <View
+                android:id="@+id/radioBg"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent" />
+
+            <View
+                android:id="@+id/radioDot"
+                android:layout_width="10dp"
+                android:layout_height="10dp"
                 android:layout_gravity="center"
-                android:contentDescription="@null"
-                android:src="@drawable/ic_check"
-                app:tint="@color/theme_blue" />
+                android:visibility="invisible" />
         </FrameLayout>
     </LinearLayout>
-
-    <View
-        android:id="@+id/configuredModelDivider"
-        android:layout_width="match_parent"
-        android:layout_height="1dp"
-        android:layout_marginStart="68dp"
-        android:layout_marginEnd="16dp"
-        android:background="@color/separator" />
-</LinearLayout>
+</com.google.android.material.card.MaterialCardView>
