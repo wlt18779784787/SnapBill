@@ -22,7 +22,7 @@ import org.snapbill.app.R
 import kotlin.math.abs
 
 /**
- * Floating Liquid Glass capsule nav: bills | + | settings.
+ * Floating Liquid Glass capsule nav: flow | + | categories.
  * Translucent white capsule, white sliding indicator, drag scrub, press deform, white touch glow.
  */
 class LiquidGlassNavView @JvmOverloads constructor(
@@ -80,9 +80,9 @@ class LiquidGlassNavView @JvmOverloads constructor(
     private val icons = arrayOf(
         ContextCompat.getDrawable(context, R.drawable.ic_bill)!!.mutate(),
         ContextCompat.getDrawable(context, R.drawable.ic_plus)!!.mutate(),
-        ContextCompat.getDrawable(context, R.drawable.ic_settings)!!.mutate()
+        ContextCompat.getDrawable(context, R.drawable.ic_nav_categories)!!.mutate()
     )
-    private val labels = arrayOf("账单", "", "设置")
+    private val labels = arrayOf("流水", "", "分类")
     private val colorBlue = ContextCompat.getColor(context, R.color.theme_blue)
     private val colorGray = Color.parseColor("#6E6E73")
     private val colorWhite = Color.WHITE
@@ -130,7 +130,7 @@ class LiquidGlassNavView @JvmOverloads constructor(
         }
         clipToOutline = false
         elevation = dp(12f)
-        contentDescription = "账单，加号记账，设置"
+        contentDescription = "流水，加号记账，分类"
     }
 
     fun setSelectedTab(index: Int) {

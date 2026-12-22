@@ -28,4 +28,12 @@
         android:maxLines="1"
         android:textColor="@color/text_secondary"
         android:textSize="12sp" />
+    <ImageView
+        android:id="@+id/sectionArrow"
+        android:layout_width="16dp"
+        android:layout_height="16dp"
+        android:layout_marginStart="6dp"
+        android:src="@drawable/ic_chevron_down"
+        android:tint="@color/text_secondary"
+        android:visibility="gone" />
 </LinearLayout>

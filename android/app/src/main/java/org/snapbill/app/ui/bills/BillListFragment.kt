@@ -66,27 +66,6 @@ class BillListFragment : Fragment(R.layout.fragment_bill_list) {
         binding.billRecycler.adapter = adapter
         attachBillSwipeDelete(binding.billRecycler, adapter) { refresh() }
 
-        binding.modeSegment.setItems(listOf("月", "年"))
-        binding.modeSegment.setSelectedIndex(
-            if (period.mode == PeriodMode.YEAR) 1 else 0, animate = false
-        )
-        binding.modeSegment.onSelectionChanged = { index ->
-            val newMode = if (index == 1) PeriodMode.YEAR else PeriodMode.MONTH
-            if (period.mode != newMode) {
-                period = period.withMode(newMode)
-                refresh()
-            }
-        }
-
-        binding.btnPrev.setOnClickListener {
-            period = period.previous()
-            refresh()
-        }
-        binding.btnNext.setOnClickListener {
-            period = period.next()
-            refresh()
-        }
-        binding.yearLabel.setOnClickListener { binding.periodPicker.performClick() }
         binding.periodPicker.setOnClickListener {
             PeriodPickerSheet.newInstance(period)
                 .show(parentFragmentManager, "periodPicker")
@@ -95,22 +74,11 @@ class BillListFragment : Fragment(R.layout.fragment_bill_list) {
             PeriodPickerSheet.REQUEST_KEY, viewLifecycleOwner
         ) { _, bundle ->
             period = PeriodPickerSheet.readResult(bundle)
-            binding.modeSegment.setSelectedIndex(
-                if (period.mode == PeriodMode.YEAR) 1 else 0
-            )
             refresh()
         }
 
-        binding.viewSegment.setItems(listOf("明细", "分类"))
-        binding.viewSegment.setSelectedIndex(
-            if (viewMode == "category") 1 else 0, animate = false
-        )
-        binding.viewSegment.onSelectionChanged = { index ->
-            val newMode = if (index == 1) "category" else "list"
-            if (viewMode != newMode) {
-                viewMode = newMode
-                refresh()
-            }
+        binding.openSettings.setOnClickListener {
+            (activity as? MainActivity)?.selectTab(R.id.nav_settings)
         }
 
         binding.categoryTypeSegment.setItems(listOf("支出", "收入"))
@@ -131,8 +99,7 @@ class BillListFragment : Fragment(R.layout.fragment_bill_list) {
         binding.pendingBillsCard.setOnClickListener {
             (activity as? MainActivity)?.openDetail(PendingBillsFragment())
         }
-        binding.btnBudgetSettings.setOnClickListener { showBudgetDialog() }
-        binding.budgetTotalBox.setOnClickListener { showBudgetDialog() }
+        binding.budgetOverview.setOnClickListener { showBudgetDialog() }
 
         parentFragmentManager.setFragmentResultListener(
             MainActivity.KEY_BILLS_CHANGED, viewLifecycleOwner
@@ -153,7 +120,13 @@ class BillListFragment : Fragment(R.layout.fragment_bill_list) {
         outState.putString(STATE_CATEGORY_TYPE, categoryType)
     }
 
+    fun selectBillView(category: Boolean) {
+        viewMode = if (category) "category" else "list"
+        if (_binding != null) refresh()
+    }
+
     private fun refresh() {
+        (activity as? MainActivity)?.syncBillView(viewMode == "category")
         val pendingCount = PendingBillService.count()
         binding.pendingBillsCount.text = pendingCount.toString()
         binding.pendingBillsCard.visibility =
@@ -173,20 +146,20 @@ class BillListFragment : Fragment(R.layout.fragment_bill_list) {
             binding.monthTitle.text = "${period.month}月"
             binding.yearLabel.text = "${period.year}年"
         }
-        binding.budgetExpenseLabel.text =
-            if (period.mode == PeriodMode.YEAR) "本年已支出" else "本月已支出"
         binding.budgetExpense.text = formatMoney(expense)
 
         val hasBudget = totalBudget > 0.0
         val remaining = BudgetMath.remaining(totalBudget, expense)
-        if (hasBudget) {
-            binding.budgetTotal.text = formatMoney(totalBudget)
-            binding.budgetTotal.setTextColor(requireContext().getColor(
-                if (remaining < 0) R.color.danger else R.color.text_primary
-            ))
-        } else {
-            binding.budgetTotal.text = "未设置"
-            binding.budgetTotal.setTextColor(requireContext().getColor(R.color.theme_blue))
+        val expenseCount = bills.count { it.type == "expense" }
+        binding.budgetExpenseLabel.text = "支出 · $expenseCount 笔"
+        binding.budgetOverview.contentDescription = buildString {
+            append("支出 ${formatMoney(expense)}，共 $expenseCount 笔，收入 ${formatMoney(income)}，")
+            if (hasBudget) {
+                append("预算 ${formatMoney(totalBudget)}，")
+                append(if (remaining < 0) "超支" else "剩余")
+                append(formatMoney(kotlin.math.abs(remaining)))
+            } else append("未设置预算")
+            append("，点击编辑预算")
         }
         val progress = if (hasBudget) {
             (expense / totalBudget).coerceIn(0.0, 1.0)
@@ -194,13 +167,12 @@ class BillListFragment : Fragment(R.layout.fragment_bill_list) {
         binding.budgetProgress.setProgressCompat((progress * 1000).roundToInt(), true)
 
         val over = hasBudget && remaining < 0.0
-        binding.budgetRemainingLabel.text = if (over) "已超支" else "剩余可支配"
-        binding.budgetRemaining.text = if (hasBudget) formatMoney(kotlin.math.abs(remaining)) else "--"
+        binding.budgetRemainingLabel.text = if (!hasBudget) "" else if (over) "超支" else "剩余"
+        binding.budgetRemaining.text = if (hasBudget) formatMoney(kotlin.math.abs(remaining)) else "设置预算"
         binding.budgetRemaining.setTextColor(requireContext().getColor(
             if (over) R.color.danger else R.color.text_primary
         ))
         binding.budgetIncome.text = formatMoney(income)
-        binding.budgetCount.text = "${bills.size} 笔"
 
         val empty = bills.isEmpty()
         if (empty) {

@@ -11,234 +11,155 @@
         android:layout_height="wrap_content"
         android:orientation="vertical"
         android:paddingStart="20dp"
-        android:paddingTop="8dp"
+        android:background="#F5F5F6"
+        android:paddingTop="2dp"
         android:paddingEnd="20dp">
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:gravity="center_vertical">
-            <TextView
-                android:id="@+id/yearLabel"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:textSize="13sp"
-                android:textColor="#8A8A8E"
-                android:layout_weight="1" />
-            <org.snapbill.app.ui.widget.SlidingSegmentView
-                android:id="@+id/modeSegment"
-                android:layout_width="64dp"
-                android:layout_height="28dp" />
-            <ImageButton
-                android:id="@+id/btnBudgetSettings"
-                android:layout_width="32dp"
-                android:layout_height="32dp"
-                android:background="@drawable/bg_bill_budget_soft"
-                android:foreground="?attr/selectableItemBackground"
-                android:layout_marginStart="8dp"
-                android:contentDescription="预算设置"
-                android:src="@drawable/ic_bill_sliders" />
-        </LinearLayout>
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
-            android:gravity="center_vertical">
             <LinearLayout
                 android:id="@+id/periodPicker"
                 android:layout_width="0dp"
-                android:layout_height="wrap_content"
+                android:layout_height="48dp"
                 android:layout_weight="1"
-                android:foreground="?attr/selectableItemBackground"
-                android:orientation="vertical">
+                android:background="?attr/selectableItemBackground"
+                android:gravity="center_vertical">
                 <TextView
                     android:id="@+id/monthTitle"
-                    android:layout_width="match_parent"
+                    android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:textSize="34sp"
-                    android:textColor="#111113"
-                    android:letterSpacing="-0.03"
+                    android:textColor="@color/text_primary"
+                    android:textSize="17sp"
                     android:textStyle="bold" />
+                <TextView
+                    android:id="@+id/yearLabel"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="6dp"
+                    android:textColor="#686970"
+                    android:textSize="12sp" />
             </LinearLayout>
             <ImageButton
-                android:id="@+id/btnPrev"
-                style="@style/PeriodNavButton"
-                android:contentDescription="上一期"
-                android:src="@drawable/ic_back" />
-            <ImageButton
-                android:id="@+id/btnNext"
-                style="@style/PeriodNavButton"
-                android:contentDescription="下一期"
-                android:src="@drawable/ic_chevron" />
+                android:id="@+id/openSettings"
+                android:layout_width="48dp"
+                android:layout_height="48dp"
+                android:layout_marginEnd="-12dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:contentDescription="设置"
+                android:padding="13dp"
+                android:scaleType="fitCenter"
+                android:src="@drawable/ic_settings"
+                app:tint="@color/text_primary" />
         </LinearLayout>
+
         <LinearLayout
+            android:id="@+id/budgetOverview"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="18dp"
-            android:gravity="top">
+            android:background="?attr/selectableItemBackground"
+            android:orientation="vertical"
+            android:paddingTop="4dp"
+            android:paddingBottom="10dp">
             <LinearLayout
-                android:layout_width="0dp"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_weight="1.65"
-                android:orientation="vertical">
-                <TextView
-                    android:id="@+id/budgetExpenseLabel"
-                    android:layout_width="match_parent"
+                android:gravity="center_vertical">
+                <LinearLayout
+                    android:layout_width="0dp"
                     android:layout_height="wrap_content"
-                    android:textSize="12sp"
-                    android:textColor="#8A8A8E" />
-                <androidx.appcompat.widget.AppCompatTextView
-                    android:id="@+id/budgetExpense"
-                    android:layout_width="match_parent"
-                    android:layout_height="48dp"
-                    android:textSize="36sp"
-                    android:textColor="#111113"
-                    android:letterSpacing="-0.035"
-                    android:maxLines="1"
-                    app:autoSizeTextType="uniform"
-                    app:autoSizeMinTextSize="8sp"
-                    app:autoSizeMaxTextSize="36sp"
-                    app:autoSizeStepGranularity="1sp"
-                    android:textStyle="bold" />
+                    android:layout_weight="1"
+                    android:layout_marginEnd="12dp"
+                    android:orientation="vertical">
+                    <TextView
+                        android:id="@+id/budgetExpenseLabel"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:textColor="#686970"
+                        android:textSize="12sp" />
+                    <androidx.appcompat.widget.AppCompatTextView
+                        android:id="@+id/budgetExpense"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:gravity="start"
+                        android:maxLines="1"
+                        android:textColor="@color/text_primary"
+                        android:textSize="23sp"
+                        android:textStyle="bold"
+                        app:autoSizeTextType="uniform"
+                        app:autoSizeMinTextSize="10sp"
+                        app:autoSizeMaxTextSize="23sp"
+                        app:autoSizeStepGranularity="1sp" />
+                </LinearLayout>
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:orientation="vertical">
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:gravity="center_vertical"
+                        android:minHeight="22dp">
+                        <TextView
+                            android:text="收入"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginEnd="6dp"
+                            android:textColor="#686970"
+                            android:textSize="12sp" />
+                        <androidx.appcompat.widget.AppCompatTextView
+                            android:id="@+id/budgetIncome"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:gravity="end"
+                            android:maxLines="1"
+                            android:textColor="@color/text_primary"
+                            android:textSize="14sp"
+                            android:textStyle="bold"
+                            app:autoSizeTextType="uniform"
+                            app:autoSizeMinTextSize="10sp"
+                            app:autoSizeMaxTextSize="14sp"
+                            app:autoSizeStepGranularity="1sp" />
+                    </LinearLayout>
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:gravity="center_vertical"
+                        android:minHeight="22dp">
+                        <TextView
+                            android:id="@+id/budgetRemainingLabel"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginEnd="6dp"
+                            android:textColor="#686970"
+                            android:textSize="12sp" />
+                        <androidx.appcompat.widget.AppCompatTextView
+                            android:id="@+id/budgetRemaining"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:gravity="end"
+                            android:maxLines="1"
+                            android:textColor="@color/text_primary"
+                            android:textSize="14sp"
+                            android:textStyle="bold"
+                            app:autoSizeTextType="uniform"
+                            app:autoSizeMinTextSize="10sp"
+                            app:autoSizeMaxTextSize="14sp"
+                            app:autoSizeStepGranularity="1sp" />
+                    </LinearLayout>
+                </LinearLayout>
             </LinearLayout>
-            <LinearLayout
-                android:id="@+id/budgetTotalBox"
-                android:layout_width="0dp"
+            <com.google.android.material.progressindicator.LinearProgressIndicator
+                android:id="@+id/budgetProgress"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:foreground="?attr/selectableItemBackground"
-                android:layout_marginStart="8dp"
-                android:orientation="vertical">
-                <TextView
-                    android:id="@+id/budgetTotalLabel"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:textSize="12sp"
-                    android:textColor="#8A8A8E"
-                    android:gravity="end"
-                    android:text="总预算" />
-                <androidx.appcompat.widget.AppCompatTextView
-                    android:id="@+id/budgetTotal"
-                    android:layout_width="match_parent"
-                    android:layout_height="30dp"
-                    android:textSize="15sp"
-                    android:textColor="#111113"
-                    android:gravity="end|center_vertical"
-                    android:maxLines="1"
-                    app:autoSizeTextType="uniform"
-                    app:autoSizeMinTextSize="8sp"
-                    app:autoSizeMaxTextSize="15sp"
-                    app:autoSizeStepGranularity="1sp"
-                    android:textStyle="bold" />
-            </LinearLayout>
-        </LinearLayout>
-        <com.google.android.material.progressindicator.LinearProgressIndicator
-            android:id="@+id/budgetProgress"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="10dp"
-            android:max="1000"
-            app:indicatorColor="@color/theme_blue"
-            app:trackColor="@color/separator"
-            app:trackCornerRadius="2dp"
-            app:trackThickness="4dp" />
-        <View
-            android:layout_width="match_parent"
-            android:layout_height="1dp"
-            android:background="#F0F0F2"
-            android:layout_marginTop="18dp" />
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="14dp"
-            android:gravity="center_vertical">
-            <LinearLayout
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:orientation="vertical">
-                <TextView
-                    android:id="@+id/budgetRemainingLabel"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:textSize="11sp"
-                    android:textColor="#8A8A8E"
-                    android:text="剩余可支配" />
-                <androidx.appcompat.widget.AppCompatTextView
-                    android:id="@+id/budgetRemaining"
-                    android:layout_width="match_parent"
-                    android:layout_height="24dp"
-                    android:textSize="14sp"
-                    android:textColor="#111113"
-                    android:gravity="center_vertical"
-                    android:maxLines="1"
-                    app:autoSizeTextType="uniform"
-                    app:autoSizeMinTextSize="8sp"
-                    app:autoSizeMaxTextSize="14sp"
-                    app:autoSizeStepGranularity="1sp"
-                    android:textStyle="bold" />
-            </LinearLayout>
-            <View
-                android:layout_width="1dp"
-                android:layout_height="36dp"
-                android:background="#F0F0F2"
-                android:layout_marginStart="8dp"
-                android:layout_marginEnd="8dp" />
-            <LinearLayout
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:orientation="vertical">
-                <TextView
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:textSize="11sp"
-                    android:textColor="#8A8A8E"
-                    android:text="收入" />
-                <androidx.appcompat.widget.AppCompatTextView
-                    android:id="@+id/budgetIncome"
-                    android:layout_width="match_parent"
-                    android:layout_height="24dp"
-                    android:textSize="14sp"
-                    android:textColor="#111113"
-                    android:gravity="center_vertical"
-                    android:maxLines="1"
-                    app:autoSizeTextType="uniform"
-                    app:autoSizeMinTextSize="8sp"
-                    app:autoSizeMaxTextSize="14sp"
-                    app:autoSizeStepGranularity="1sp"
-                    android:textStyle="bold" />
-            </LinearLayout>
-            <View
-                android:layout_width="1dp"
-                android:layout_height="36dp"
-                android:background="#F0F0F2"
-                android:layout_marginStart="8dp"
-                android:layout_marginEnd="8dp" />
-            <LinearLayout
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:orientation="vertical">
-                <TextView
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:textSize="11sp"
-                    android:textColor="#8A8A8E"
-                    android:text="账单" />
-                <androidx.appcompat.widget.AppCompatTextView
-                    android:id="@+id/budgetCount"
-                    android:layout_width="match_parent"
-                    android:layout_height="24dp"
-                    android:textSize="14sp"
-                    android:textColor="#111113"
-                    android:gravity="center_vertical"
-                    android:maxLines="1"
-                    app:autoSizeTextType="uniform"
-                    app:autoSizeMinTextSize="8sp"
-                    app:autoSizeMaxTextSize="14sp"
-                    app:autoSizeStepGranularity="1sp"
-                    android:textStyle="bold" />
-            </LinearLayout>
+                android:layout_marginTop="9dp"
+                android:max="1000"
+                app:indicatorColor="@color/theme_blue"
+                app:trackColor="#E3E3E7"
+                app:trackCornerRadius="1dp"
+                app:trackThickness="3dp" />
         </LinearLayout>
         <com.google.android.material.card.MaterialCardView
             android:id="@+id/pendingBillsCard"
@@ -301,26 +222,13 @@
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
 
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="12dp"
-            android:gravity="center_vertical"
-            android:orientation="horizontal">
-
-            <org.snapbill.app.ui.widget.SlidingSegmentView
-                android:id="@+id/viewSegment"
-                android:layout_width="0dp"
-                android:layout_height="38dp"
-                android:layout_weight="1" />
-
-            <org.snapbill.app.ui.widget.SlidingSegmentView
-                android:id="@+id/categoryTypeSegment"
-                android:layout_width="112dp"
-                android:layout_height="36dp"
-                android:layout_marginStart="10dp"
-                android:visibility="gone" />
-        </LinearLayout>
+        <org.snapbill.app.ui.widget.SlidingSegmentView
+            android:id="@+id/categoryTypeSegment"
+            android:layout_width="112dp"
+            android:layout_height="34dp"
+            android:layout_gravity="end"
+            android:layout_marginBottom="8dp"
+            android:visibility="gone" />
     </LinearLayout>
 
     <FrameLayout

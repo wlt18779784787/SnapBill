@@ -1,7 +1,6 @@
 package org.snapbill.app
 
 import android.os.Bundle
-import android.view.View
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.os.bundleOf
 import androidx.core.view.ViewCompat
@@ -22,7 +21,6 @@ import org.snapbill.app.util.formatMoney
 class MainActivity : AppCompatActivity() {
 
     private lateinit var binding: ActivityMainBinding
-    private var currentTabId: Int = R.id.nav_bills
     private var imeVisible = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -33,7 +31,8 @@ class MainActivity : AppCompatActivity() {
         applyInsets()
 
         binding.liquidNav.onSelectTab = { slot ->
-            selectTab(if (slot == 0) R.id.nav_bills else R.id.nav_settings)
+            val bills = supportFragmentManager.findFragmentById(R.id.fragmentContainer) as? BillListFragment
+            bills?.selectBillView(category = slot == 2)
         }
         binding.liquidNav.onAddClick = { openAddBill() }
 
@@ -42,16 +41,10 @@ class MainActivity : AppCompatActivity() {
         }
 
         if (savedInstanceState == null) {
-            currentTabId = R.id.nav_bills
-            replaceTab(currentTabId)
-        } else {
-            val savedTab = savedInstanceState.getInt(KEY_CURRENT_TAB, R.id.nav_bills)
-            currentTabId = when (savedTab) {
-                R.id.nav_settings, R.id.nav_bills -> savedTab
-                else -> R.id.nav_bills
-            }
+            supportFragmentManager.beginTransaction()
+                .replace(R.id.fragmentContainer, BillListFragment())
+                .commit()
         }
-        binding.liquidNav.setSelectedTab(if (currentTabId == R.id.nav_settings) 2 else 0)
         updateNavVisibility()
         window.decorView.post { handleNotificationIntent(intent) }
     }
@@ -78,9 +71,8 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    override fun onSaveInstanceState(outState: Bundle) {
-        super.onSaveInstanceState(outState)
-        outState.putInt(KEY_CURRENT_TAB, currentTabId)
+    fun syncBillView(category: Boolean) {
+        binding.liquidNav.setSelectedTab(if (category) 2 else 0)
     }
 
     private fun applyInsets() {
@@ -108,20 +100,13 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    /** Switch to a bottom tab (also closes any opened detail pages). */
+    /** Keep bills as the root so Back from settings restores the previous bill view. */
     fun selectTab(tabId: Int) {
-        val target = when (tabId) {
-            R.id.nav_settings -> R.id.nav_settings
-            else -> R.id.nav_bills
-        }
         supportFragmentManager.popBackStack(
             null,
             androidx.fragment.app.FragmentManager.POP_BACK_STACK_INCLUSIVE
         )
-        currentTabId = target
-        replaceTab(target)
-        binding.liquidNav.setSelectedTab(if (target == R.id.nav_settings) 2 else 0)
-        updateNavVisibility()
+        if (tabId == R.id.nav_settings) openDetail(SettingsFragment())
     }
 
     /** Open a full-screen detail page; bottom navigation is hidden and back returns. */
@@ -169,18 +154,7 @@ class MainActivity : AppCompatActivity() {
         binding.liquidNav.setNavVisible(show)
     }
 
-    private fun replaceTab(tabId: Int) {
-        val fragment: Fragment = when (tabId) {
-            R.id.nav_settings -> SettingsFragment()
-            else -> BillListFragment()
-        }
-        supportFragmentManager.beginTransaction()
-            .replace(R.id.fragmentContainer, fragment)
-            .commit()
-    }
-
     companion object {
-        private const val KEY_CURRENT_TAB = "current_tab"
         const val KEY_BILLS_CHANGED = "bills_changed"
         const val EXTRA_OPEN_PENDING_ID = "open_pending_id"
         const val EXTRA_OPEN_PENDING = "open_pending"

@@ -19,6 +19,7 @@
         android:paddingBottom="11dp">
 
         <FrameLayout
+            android:id="@+id/billIconTile"
             android:layout_width="38dp"
             android:layout_height="38dp"
             android:background="@drawable/bg_icon_tile">
@@ -34,6 +35,7 @@
         </FrameLayout>
 
         <LinearLayout
+            android:id="@+id/billText"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_marginStart="12dp"
