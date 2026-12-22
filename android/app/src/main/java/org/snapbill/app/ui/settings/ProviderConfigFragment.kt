@@ -74,8 +74,7 @@ class ProviderConfigFragment : Fragment(R.layout.fragment_provider_config) {
             "推荐：${provider.defaultBaseUrl}"
         }
 
-        val willSelectOnSave = selectAfterSave || !alreadyConfigured ||
-            ModelConfigStore.getCurrentProviderId() == null
+        val willSelectOnSave = selectAfterSave || !alreadyConfigured
         binding.btnSave.text = if (willSelectOnSave) "保存并设为当前" else "保存"
 
         binding.btnBack.setOnClickListener { parentFragmentManager.popBackStack() }
@@ -147,8 +146,7 @@ class ProviderConfigFragment : Fragment(R.layout.fragment_provider_config) {
         val (apiKey, modelName, baseUrl) = readValidated() ?: return
         val wasConfigured = ModelConfigStore.isProviderConfigured(provider.id)
         ModelConfigStore.saveProvider(provider.id, apiKey, modelName, baseUrl)
-        val shouldSelect = selectAfterSave || !wasConfigured ||
-            ModelConfigStore.getCurrentProviderId() == null
+        val shouldSelect = selectAfterSave || !wasConfigured
         if (shouldSelect) {
             ModelConfigStore.setCurrentProviderId(provider.id)
         }

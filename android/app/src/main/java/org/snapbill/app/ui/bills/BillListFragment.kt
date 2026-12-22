@@ -1,11 +1,14 @@
 package org.snapbill.app.ui.bills
 
-import android.content.DialogInterface
+import android.content.res.ColorStateList
+import android.graphics.Color
 import android.os.Bundle
 import android.view.View
+import androidx.core.widget.doAfterTextChanged
 import androidx.fragment.app.Fragment
 import androidx.recyclerview.widget.LinearLayoutManager
-import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import com.google.android.material.bottomsheet.BottomSheetBehavior
+import com.google.android.material.bottomsheet.BottomSheetDialog
 import org.snapbill.app.MainActivity
 import org.snapbill.app.R
 import org.snapbill.app.data.Bill
@@ -83,6 +86,7 @@ class BillListFragment : Fragment(R.layout.fragment_bill_list) {
             period = period.next()
             refresh()
         }
+        binding.yearLabel.setOnClickListener { binding.periodPicker.performClick() }
         binding.periodPicker.setOnClickListener {
             PeriodPickerSheet.newInstance(period)
                 .show(parentFragmentManager, "periodPicker")
@@ -167,7 +171,7 @@ class BillListFragment : Fragment(R.layout.fragment_bill_list) {
             binding.yearLabel.text = "全年"
         } else {
             binding.monthTitle.text = "${period.month}月"
-            binding.yearLabel.text = period.year.toString()
+            binding.yearLabel.text = "${period.year}年"
         }
         binding.budgetExpenseLabel.text =
             if (period.mode == PeriodMode.YEAR) "本年已支出" else "本月已支出"
@@ -177,7 +181,9 @@ class BillListFragment : Fragment(R.layout.fragment_bill_list) {
         val remaining = BudgetMath.remaining(totalBudget, expense)
         if (hasBudget) {
             binding.budgetTotal.text = formatMoney(totalBudget)
-            binding.budgetTotal.setTextColor(requireContext().getColor(R.color.text_primary))
+            binding.budgetTotal.setTextColor(requireContext().getColor(
+                if (remaining < 0) R.color.danger else R.color.text_primary
+            ))
         } else {
             binding.budgetTotal.text = "未设置"
             binding.budgetTotal.setTextColor(requireContext().getColor(R.color.theme_blue))
@@ -187,13 +193,14 @@ class BillListFragment : Fragment(R.layout.fragment_bill_list) {
         } else 0.0
         binding.budgetProgress.setProgressCompat((progress * 1000).roundToInt(), true)
 
-        val remainingText = when {
-            !hasBudget -> "剩余可支配 --"
-            remaining >= 0.0 -> "剩余可支配 ${formatMoney(remaining)}"
-            else -> "超支 ${formatMoney(-remaining)}"
-        }
-        binding.budgetFooter.text =
-            "$remainingText · 收入 ${formatMoney(income)} · 账单 ${bills.size} 笔"
+        val over = hasBudget && remaining < 0.0
+        binding.budgetRemainingLabel.text = if (over) "已超支" else "剩余可支配"
+        binding.budgetRemaining.text = if (hasBudget) formatMoney(kotlin.math.abs(remaining)) else "--"
+        binding.budgetRemaining.setTextColor(requireContext().getColor(
+            if (over) R.color.danger else R.color.text_primary
+        ))
+        binding.budgetIncome.text = formatMoney(income)
+        binding.budgetCount.text = "${bills.size} 笔"
 
         val empty = bills.isEmpty()
         if (empty) {
@@ -218,53 +225,72 @@ class BillListFragment : Fragment(R.layout.fragment_bill_list) {
     private fun showBudgetDialog() {
         val current = BudgetStore.getMonthlyTotal(requireContext())
         val dialogBinding = DialogSetBudgetBinding.inflate(layoutInflater)
-        if (current > 0.0) {
-            dialogBinding.budgetAmountInput.setText(
-                if (current % 1.0 == 0.0) current.toLong().toString() else current.toString()
-            )
-            dialogBinding.budgetAmountInput.setSelection(
-                dialogBinding.budgetAmountInput.text?.length ?: 0
-            )
-        }
-
-        val builder = MaterialAlertDialogBuilder(requireContext())
-            .setTitle("设置总预算")
-            .setView(dialogBinding.root)
-            .setNegativeButton("取消", null)
-            .setPositiveButton("保存", null)
-        if (current > 0.0) {
-            builder.setNeutralButton("清除预算") { _, _ ->
-                BudgetStore.clear(requireContext())
-                refresh()
-            }
-        }
-        val dialog = builder.create()
+        val dialog = BottomSheetDialog(requireContext())
+        dialog.setContentView(dialogBinding.root)
         dialog.setOnShowListener {
-            dialog.getButton(DialogInterface.BUTTON_POSITIVE)?.setOnClickListener {
-                val raw = dialogBinding.budgetAmountInput.text?.toString()?.trim().orEmpty()
-                val amount = raw.toDoubleOrNull()
-                if (amount == null || !amount.isFinite() || amount < 0.01) {
-                    dialogBinding.budgetAmountLayout.error = "预算金额至少为 0.01 元"
-                    return@setOnClickListener
-                }
-                if (amount > 99_999_999.99) {
-                    dialogBinding.budgetAmountLayout.error = "预算金额过大"
-                    return@setOnClickListener
-                }
-                dialogBinding.budgetAmountLayout.error = null
-                val normalized = (amount * 100.0).roundToLong() / 100.0
-                if (normalized < 0.01) {
-                    dialogBinding.budgetAmountLayout.error = "预算金额至少为 0.01 元"
-                    return@setOnClickListener
-                }
-                BudgetStore.setMonthlyTotal(requireContext(), normalized)
-                dialog.dismiss()
-                refresh()
+            dialog.findViewById<View>(com.google.android.material.R.id.design_bottom_sheet)
+                ?.setBackgroundColor(Color.TRANSPARENT)
+            dialog.behavior.state = BottomSheetBehavior.STATE_EXPANDED
+        }
+        dialogBinding.budgetTitle.text = "月度预算"
+        val input = dialogBinding.budgetAmountInput
+        val options = with(dialogBinding) {
+            listOf(quick3000 to 3000, quick6000 to 6000, quick8000 to 8000, quick10000 to 10000)
+        }
+        options.forEach { (chip, amount) ->
+            chip.setOnClickListener {
+                input.setText(amount.toString())
+                input.setSelection(input.length())
             }
-            if (current > 0.0) {
-                dialog.getButton(DialogInterface.BUTTON_NEUTRAL)
-                    ?.setTextColor(requireContext().getColor(R.color.danger))
+        }
+        input.doAfterTextChanged { text ->
+            dialogBinding.budgetError.visibility = View.GONE
+            val amount = text.toString().toDoubleOrNull()
+            options.forEach { (chip, value) ->
+                val selected = amount == value.toDouble()
+                chip.isSelected = selected
+                chip.backgroundTintList = if (selected) {
+                    ColorStateList.valueOf(requireContext().getColor(R.color.theme_blue_light))
+                } else null
+                chip.setTextColor(requireContext().getColor(
+                    if (selected) R.color.theme_blue else R.color.text_primary
+                ))
             }
+        }
+        if (current > 0.0) {
+            input.setText(java.math.BigDecimal.valueOf(current).stripTrailingZeros().toPlainString())
+            input.setSelection(input.length())
+        }
+        dialogBinding.cancelBudget.setOnClickListener { dialog.dismiss() }
+        dialogBinding.clearBudget.visibility = if (current > 0.0) View.VISIBLE else View.GONE
+        dialogBinding.clearBudget.setOnClickListener {
+            BudgetStore.clear(requireContext())
+            dialog.dismiss()
+            refresh()
+        }
+        fun showError(message: String) {
+            dialogBinding.budgetError.text = message
+            dialogBinding.budgetError.visibility = View.VISIBLE
+        }
+        dialogBinding.saveBudget.setOnClickListener {
+            val raw = input.text.toString().trim()
+            val amount = raw.toDoubleOrNull()
+            if (amount == null || !amount.isFinite() || amount < 0.01) {
+                showError("预算金额至少为 0.01 元")
+                return@setOnClickListener
+            }
+            if (amount > 99_999_999.99) {
+                showError("预算金额过大")
+                return@setOnClickListener
+            }
+            val normalized = (amount * 100.0).roundToLong() / 100.0
+            if (normalized < 0.01) {
+                showError("预算金额至少为 0.01 元")
+                return@setOnClickListener
+            }
+            BudgetStore.setMonthlyTotal(requireContext(), normalized)
+            dialog.dismiss()
+            refresh()
         }
         dialog.show()
     }

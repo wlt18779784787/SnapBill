@@ -1,0 +1,12 @@
+<resources>
+    <style name="ModelConfigField" parent="OutlinedField">
+        <item name="boxBackgroundColor">#F5F5F5</item>
+        <item name="boxStrokeWidth">0dp</item>
+        <item name="boxStrokeWidthFocused">1dp</item>
+        <item name="boxStrokeColor">#999999</item>
+        <item name="android:textColorHint">#707070</item>
+        <item name="hintTextColor">#555555</item>
+        <item name="helperTextTextColor">#707070</item>
+        <item name="endIconTint">#666666</item>
+    </style>
+</resources>
