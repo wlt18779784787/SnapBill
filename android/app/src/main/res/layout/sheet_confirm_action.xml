@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto" android:layout_width="match_parent" android:layout_height="wrap_content"
+    android:orientation="vertical"
+    android:padding="12dp">
+    <LinearLayout
+        style="@style/InsetGroup">
+        <TextView
+            android:id="@+id/title" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:gravity="center" android:layout_marginTop="18dp"
+            android:textColor="@color/text_primary"
+            android:textSize="17sp"
+            android:textStyle="bold" />
+        <TextView
+            android:id="@+id/message"
+            style="@style/GroupNote"
+            android:gravity="center" android:layout_marginBottom="16dp" />
+        <View
+            style="@style/InsetDivider" android:layout_marginStart="0dp" />
+        <TextView
+            android:id="@+id/confirm"
+            style="@style/GroupRow"
+            android:gravity="center"
+            android:textColor="@color/danger"
+            android:textSize="17sp" />
+    </LinearLayout>
+    <LinearLayout
+        style="@style/InsetGroup" android:layout_marginTop="8dp">
+        <TextView
+            android:id="@+id/cancel"
+            style="@style/GroupRow"
+            android:gravity="center"
+            android:text="取消"
+            android:textStyle="bold"
+            android:textColor="@color/theme_blue"
+            android:textSize="17sp" />
+    </LinearLayout>
+</LinearLayout>

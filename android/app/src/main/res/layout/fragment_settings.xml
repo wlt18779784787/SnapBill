@@ -12,21 +12,15 @@
         android:gravity="center_vertical"
         android:orientation="horizontal">
 
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/btnBack"
-            style="@style/PrefsBack"
-            android:contentDescription="返回账单" />
-
         <TextView
             style="@style/PrefsTitle"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
+            android:gravity="start"
+            android:textSize="30sp"
             android:text="设置" />
 
-        <Space
-            android:layout_width="44dp"
-            android:layout_height="1dp" />
     </LinearLayout>
 
     <ScrollView
@@ -41,7 +35,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical"
-            android:paddingBottom="28dp">
+            android:paddingBottom="112dp">
 
             <TextView
                 style="@style/PrefsLabel"

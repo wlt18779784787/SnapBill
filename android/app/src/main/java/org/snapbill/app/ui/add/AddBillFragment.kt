@@ -57,6 +57,7 @@ class AddBillFragment : Fragment(R.layout.fragment_add_bill) {
     private var selectedImageUri: Uri? = null
     private var pendingCameraUri: Uri? = null
     private var isBusy = false
+    private var autoPickImage = false
 
     private var selectedCategory: String? = null
     private var selectedSubcategory: String = ""
@@ -89,6 +90,11 @@ class AddBillFragment : Fragment(R.layout.fragment_add_bill) {
     ): View {
         _binding = FragmentAddBillBinding.inflate(inflater, container, false)
         return binding.root
+    }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        autoPickImage = arguments?.getBoolean(ARG_AUTO_IMAGE, false) ?: false
     }
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
@@ -164,7 +170,13 @@ class AddBillFragment : Fragment(R.layout.fragment_add_bill) {
         }
         binding.btnManualSave.setOnClickListener { saveManual() }
 
-        focusAiInput()
+        if (autoPickImage && savedInstanceState == null) {
+            binding.root.post {
+                if (_binding != null) binding.btnPickImage.performClick()
+            }
+        } else {
+            focusAiInput()
+        }
     }
 
     override fun onResume() {
@@ -650,6 +662,13 @@ class AddBillFragment : Fragment(R.layout.fragment_add_bill) {
     }
 
     companion object {
-        fun newInstance(): AddBillFragment = AddBillFragment()
+        private const val ARG_AUTO_IMAGE = "auto_pick_image"
+
+        fun newInstance(autoPickImage: Boolean = false): AddBillFragment =
+            AddBillFragment().apply {
+                arguments = Bundle().apply {
+                    putBoolean(ARG_AUTO_IMAGE, autoPickImage)
+                }
+            }
     }
 }

@@ -1,13 +1,13 @@
 # 秒记（SnapBill）
 
-个人安卓记账 App：输入一句话或拍/选一张账单图片，由模型解析出金额、分类、时间并自动保存到本机 SQLite。界面为苹果风极简设计，只使用一个主题色（`#007AFF`），只做浅色模式。
+个人安卓记账 App：输入一句话或拍/选一张账单图片，由模型解析出金额、分类、时间并保存到本机 SQLite。界面采用 Apple 风格的全量 Soft Focus 设计，以暖纸色为底、`#1E75E8` 为主题蓝，并在底部导航与记账面板中使用中性白/灰 Liquid Glass 材质。
 
 ## 目录
 
 ```
 SnapBill/
 ├── android/            # 新版原生安卓工程（Kotlin + 原生 XML + Material Components）
-├── design/             # HTML+CSS 界面原型（prototype-final 为定稿）
+├── design/             # HTML+CSS 交互原型（redesign-ios-2026 为当前定稿）
 ├── account_book/       # 旧版 Python + Kivy 实现（仅留作参考，不再构建）
 └── .github/workflows/  # GitHub Actions：自动构建安卓调试 APK
 ```
@@ -16,11 +16,12 @@ SnapBill/
 
 | 功能 | 说明 |
 |---|---|
-| 文字记账 | 输入一句话，调用当前配置的模型解析成账单并直接保存 |
-| 图片记账 | 拍照或从系统相册选图，模型识别后自动保存（需要模型支持图片） |
-| 账单列表 | 今日 / 本周 / 本月 / 本年分段筛选；点开可编辑金额、类型、分类、时间、备注，可删除 |
-| 统计分析 | 本月收入 / 支出 / 结余 + 分类明细与占比条 |
-| 设置 | 模型配置（DeepSeek / Kimi / 腾讯元宝 / 自定义 OpenAI 兼容接口）、测试连接、关于 |
+| 快捷记账 | 底部加号打开半屏 Liquid Glass 面板，支持金额、常用分类、备注，以及扫小票 / 说一句入口 |
+| 文字记账 | 输入一句话，调用当前配置的模型解析成分笔结果，确认后保存 |
+| 图片记账 | 拍照或从系统相册选图，模型识别后进入可编辑结果，确认后保存（需要模型支持图片） |
+| 账单列表 | 今日 / 本周 / 本月 / 本年分段筛选；左滑删除；点开可编辑金额、类型、分类、时间、备注 |
+| 统计分析 | 独立「洞察」页，支持支出 / 收入、上月 / 下月切换、环形占比、分类排行与预算 |
+| 设置 | 模型配置（DeepSeek / Kimi / 腾讯元宝 / 自定义 OpenAI 兼容接口）、智能记账、待确认账单、商户规则、导出、检查更新与关于 |
 | 本地存储 | 安卓自带 SQLite（`SQLiteOpenHelper`），数据只保存在本机 |
 
 固定分类：餐饮、交通、购物、娱乐、医疗、教育、居住、通讯、工资、投资、其他。
@@ -38,7 +39,7 @@ SnapBill/
 
 - 语言：Kotlin
 - 界面：Android 原生 XML 布局 + Material Components（不用 Compose / Flutter）
-- 页面组织：单 `MainActivity` + 5 个 Fragment + `BottomNavigationView`
+- 页面组织：单 `MainActivity` + 根页面与详情 Fragment；底部为自绘 `LiquidGlassDockView`（左侧账单 / 洞察 / 设置三槽主胶囊 + 右侧独立圆形加号）
 - 数据：SQLite + `SQLiteOpenHelper`
 - 异步：Kotlin 协程
 - 选图/拍照：系统 Photo Picker / 系统相机（`FileProvider`），不申请存储权限
@@ -66,4 +67,4 @@ gradle assembleDebug
 
 ## 界面原型
 
-最终定稿原型：`design/prototype-final/index.html`（单文件，浏览器直接打开），设计规范与安卓组件对应表见 `design/prototype-final/NOTES.md`。
+当前定稿原型：`design/redesign-ios-2026/index.html`（浏览器直接打开，无需构建），包含可交互手机、30 个关键画面和设计说明；实现约束见 `design/redesign-ios-2026/NOTES.md`。

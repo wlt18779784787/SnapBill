@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Neutral surfaces scoped to settings; keep the bill editor theme unchanged. -->
-    <color name="prefs_bg">#F5F5F5</color>
+    <color name="prefs_bg">@color/page_bg</color>
     <color name="prefs_muted">#757575</color>
     <color name="prefs_line">#EEEEEE</color>
 
@@ -35,5 +34,17 @@
         <item name="android:layout_marginTop">20dp</item>
         <item name="android:layout_marginBottom">7dp</item>
         <item name="android:layout_marginStart">12dp</item>
+    </style>
+
+    <style name="SwipeAction">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">match_parent</item>
+        <item name="android:minWidth">68dp</item>
+        <item name="android:paddingStart">10dp</item>
+        <item name="android:paddingEnd">10dp</item>
+        <item name="android:gravity">center</item>
+        <item name="android:textSize">15sp</item>
+        <item name="android:textColor">@color/white</item>
+        <item name="android:focusable">true</item>
     </style>
 </resources>

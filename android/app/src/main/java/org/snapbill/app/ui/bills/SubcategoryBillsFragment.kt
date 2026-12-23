@@ -50,12 +50,13 @@ class SubcategoryBillsFragment : Fragment(R.layout.fragment_subcategory_bills) {
         binding.btnBack.setOnClickListener { parentFragmentManager.popBackStack() }
         binding.subTitle.text = "$category · $subName"
 
-        adapter = BillAdapter { bill ->
+        adapter = BillAdapter(daily = false, onDelete = { bill ->
+            confirmBillDeletion(bill) { refresh() }
+        }) { bill ->
             (activity as? MainActivity)?.openDetail(BillEditFragment.newInstance(bill.id))
         }
         binding.billRecycler.layoutManager = LinearLayoutManager(requireContext())
         binding.billRecycler.adapter = adapter
-        attachBillSwipeDelete(binding.billRecycler, adapter) { refresh() }
     }
 
     override fun onResume() {

@@ -4,7 +4,9 @@ import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
-import android.widget.LinearLayout
+import com.google.android.material.bottomsheet.BottomSheetBehavior
+import com.google.android.material.bottomsheet.BottomSheetDialog
+import org.snapbill.app.R
 import androidx.core.os.bundleOf
 import com.google.android.material.bottomsheet.BottomSheetDialogFragment
 import org.snapbill.app.data.ModelConfigStore
@@ -28,47 +30,27 @@ class ModelAddSheet : BottomSheetDialogFragment() {
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
-        val providers = ModelProviders.ALL
-        val gap = (10 * resources.displayMetrics.density).toInt()
-        val rows = (providers.size + 1) / 2
-        for (rowIndex in 0 until rows) {
-            val row = LinearLayout(requireContext()).apply {
-                orientation = LinearLayout.HORIZONTAL
-                layoutParams = LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT,
-                    ViewGroup.LayoutParams.WRAP_CONTENT
-                ).apply { bottomMargin = if (rowIndex == rows - 1) 0 else gap }
+        binding.cancel.setOnClickListener { dismiss() }
+        ModelProviders.ALL.forEachIndexed { index, provider ->
+            val tile = ItemAddModelTileBinding.inflate(layoutInflater, binding.tileContainer, false)
+            tile.divider.visibility = if (index == 0) View.GONE else View.VISIBLE
+            tile.tileBadge.text = ModelSettingsFragment.providerBadge(provider)
+            tile.tileName.text = provider.name
+            tile.tileSub.text = if (ModelConfigStore.isProviderConfigured(provider.id)) "已配置" else ""
+            tile.providerRow.setOnClickListener {
+                parentFragmentManager.setFragmentResult(REQUEST_KEY, bundleOf(RESULT_KEY to provider.id))
+                dismiss()
             }
-            for (col in 0 until 2) {
-                val index = rowIndex * 2 + col
-                if (index < providers.size) {
-                    val provider = providers[index]
-                    val tile = ItemAddModelTileBinding.inflate(layoutInflater, row, false)
-                    val configured = ModelConfigStore.isProviderConfigured(provider.id)
-                    tile.tileBadge.text = ModelSettingsFragment.providerBadge(provider)
-                    tile.tileName.text = provider.name
-                    tile.tileSub.text = when {
-                        configured -> "已配置 · 点击编辑"
-                        provider.isCustom -> "自定义接口"
-                        else -> "填写 API Key"
-                    }
-                    (tile.root.layoutParams as? LinearLayout.LayoutParams)?.let {
-                        it.marginStart = if (col == 0) 0 else gap
-                    }
-                    tile.root.setOnClickListener {
-                        parentFragmentManager.setFragmentResult(
-                            REQUEST_KEY,
-                            bundleOf(RESULT_KEY to provider.id)
-                        )
-                        dismiss()
-                    }
-                    row.addView(tile.root)
-                } else {
-                    row.addView(View(requireContext()), LinearLayout.LayoutParams(0, 1, 1f))
-                }
-            }
-            binding.tileContainer.addView(row)
+            binding.tileContainer.addView(tile.root)
         }
+    }
+
+    override fun onStart() {
+        super.onStart()
+        val sheet = dialog as? BottomSheetDialog ?: return
+        sheet.findViewById<View>(com.google.android.material.R.id.design_bottom_sheet)
+            ?.backgroundTintList = requireContext().getColorStateList(R.color.page_bg)
+        sheet.behavior.state = BottomSheetBehavior.STATE_EXPANDED
     }
 
     override fun onDestroyView() {

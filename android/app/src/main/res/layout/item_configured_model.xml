@@ -1,126 +1,44 @@
 <?xml version="1.0" encoding="utf-8"?>
-<com.google.android.material.card.MaterialCardView xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:app="http://schemas.android.com/apk/res-auto"
-    android:id="@+id/modelCard"
-    android:layout_width="match_parent"
-    android:layout_height="wrap_content"
-    android:layout_marginBottom="9dp"
-    android:clickable="true"
-    android:focusable="true"
-    android:stateListAnimator="@null"
-    app:cardBackgroundColor="@color/white"
-    app:cardCornerRadius="17dp"
-    app:cardElevation="0dp"
-    app:rippleColor="@android:color/transparent"
-    app:strokeColor="@color/separator"
-    app:strokeWidth="0dp">
-
+<LinearLayout
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto" android:layout_width="match_parent" android:layout_height="wrap_content"
+    android:orientation="vertical">
+    <View
+        android:id="@+id/divider"
+        style="@style/InsetDivider" android:layout_marginStart="64dp" />
     <LinearLayout
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:orientation="vertical">
-
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:gravity="center_vertical"
-            android:minHeight="72dp"
-            android:orientation="horizontal"
-            android:paddingStart="16dp"
-            android:paddingTop="15dp"
-            android:paddingEnd="16dp"
-            android:paddingBottom="15dp">
-
-            <com.google.android.material.card.MaterialCardView
-                android:id="@+id/modelBadgeWrap"
-                android:layout_width="42dp"
-                android:layout_height="42dp"
-                app:cardBackgroundColor="@color/theme_blue_light"
-                app:cardCornerRadius="13dp"
-                app:cardElevation="0dp"
-                app:strokeWidth="0dp">
-
-                <TextView
-                    android:id="@+id/modelBadge"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_gravity="center"
-                    android:fontFamily="sans-serif-medium"
-                    android:textColor="@color/theme_blue"
-                    android:textSize="17sp" />
-                <ImageView
-                    android:id="@+id/manualIcon"
-                    android:layout_width="24dp"
-                    android:layout_height="24dp"
-                    android:layout_gravity="center"
-                    android:contentDescription="@null"
-                    android:src="@drawable/ic_model_manual"
-                    android:visibility="gone" />
-            </com.google.android.material.card.MaterialCardView>
-
-            <LinearLayout
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="12dp"
-                android:layout_weight="1"
-                android:orientation="vertical">
-
-                <TextView
-                    android:id="@+id/modelName"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:ellipsize="end"
-                    android:fontFamily="sans-serif-medium"
-                    android:maxLines="1"
-                    android:textColor="@color/text_primary"
-                    android:textSize="15sp" />
-
-                <TextView
-                    android:id="@+id/modelValue"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="3dp"
-                    android:ellipsize="end"
-                    android:maxLines="1"
-                    android:textSize="13sp" />
-            </LinearLayout>
-
-            <FrameLayout
-                android:id="@+id/radioBox"
-                android:layout_width="24dp"
-                android:layout_height="24dp"
-                android:layout_marginStart="10dp">
-
-                <View
-                    android:id="@+id/radioBg"
-                    android:layout_width="match_parent"
-                    android:layout_height="match_parent" />
-
-                <View
-                    android:id="@+id/radioDot"
-                    android:layout_width="10dp"
-                    android:layout_height="10dp"
-                    android:layout_gravity="center"
-                    android:visibility="invisible" />
-            </FrameLayout>
+        style="@style/GroupRow"
+        android:minHeight="68dp"
+        android:id="@+id/option">
+        <TextView
+            style="@style/ProviderBadge"
+            android:id="@+id/modelBadge" />
+        <ImageView
+            style="@style/ProviderBadge"
+            android:id="@+id/manualIcon"
+            android:padding="7dp"
+            android:src="@drawable/ic_model_manual"
+            app:tint="@color/text_primary"
+            android:visibility="gone" />
+        <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
+            android:orientation="vertical"
+            android:paddingTop="10dp"
+            android:paddingBottom="10dp" android:layout_marginEnd="8dp">
+            <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:id="@+id/modelName"
+                android:textSize="16sp"
+                android:textColor="@color/text_primary" />
+            <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:id="@+id/modelValue" android:layout_marginTop="2dp"
+                android:textSize="13sp"
+                android:textColor="@color/prefs_muted"
+                android:maxLines="1"
+                android:ellipsize="end" />
         </LinearLayout>
-
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/btnTestConnection"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginHorizontal="16dp"
-            android:layout_marginBottom="14dp"
-            android:accessibilityLiveRegion="polite"
-            android:insetTop="0dp"
-            android:insetBottom="0dp"
-            android:minHeight="44dp"
-            android:stateListAnimator="@null"
-            android:text="测试连接"
-            android:textColor="@color/theme_blue"
-            android:visibility="gone"
-            app:backgroundTint="@color/white"
-            app:cornerRadius="12dp"
-            app:rippleColor="@android:color/transparent" />
+        <ImageView
+            android:id="@+id/check" android:layout_width="23dp" android:layout_height="23dp"
+            android:src="@drawable/ic_check"
+            app:tint="@color/theme_blue"
+            android:contentDescription="@null" />
     </LinearLayout>
-</com.google.android.material.card.MaterialCardView>
+</LinearLayout>

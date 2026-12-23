@@ -4,7 +4,6 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import androidx.recyclerview.widget.RecyclerView
-import org.snapbill.app.R
 import org.snapbill.app.data.Bill
 import org.snapbill.app.data.Period
 import org.snapbill.app.data.PeriodMode
@@ -13,7 +12,6 @@ import org.snapbill.app.databinding.ItemBillHeaderBinding
 import org.snapbill.app.ui.bindBillItem
 import org.snapbill.app.util.TimeUtils
 import org.snapbill.app.util.formatMoney
-import org.snapbill.app.util.formatSignedMoney
 
 sealed class BillListItem {
     data class Header(val title: String, val summary: String, val key: String) : BillListItem()
@@ -88,20 +86,37 @@ internal fun visibleBillItems(allItems: List<BillListItem>, collapsed: Set<Strin
     }
 }
 
-class BillAdapter(private val onClick: (Bill) -> Unit) :
+class BillAdapter(
+    private val daily: Boolean,
+    private val onDelete: (Bill) -> Unit,
+    private val onClick: (Bill) -> Unit
+) :
     RecyclerView.Adapter<RecyclerView.ViewHolder>() {
 
     private var items: List<BillListItem> = emptyList()
 
-    private var daily = false
+    private var activeRow: BillSwipeRow? = null
     private var allItems: List<BillListItem> = emptyList()
     private val collapsed = mutableSetOf<String>()
 
+    private val onScroll = object : RecyclerView.OnScrollListener() {
+        override fun onScrollStateChanged(recyclerView: RecyclerView, newState: Int) {
+            if (newState != RecyclerView.SCROLL_STATE_IDLE) closeActions()
+        }
+    }
+
     override fun onAttachedToRecyclerView(recyclerView: RecyclerView) {
-        super.onAttachedToRecyclerView(recyclerView)
-        // Only the main list has a sibling category view.
-        daily = (recyclerView.parent as? ViewGroup)?.findViewById<View>(R.id.categoryScroll) != null
-        if (daily) recyclerView.setBackgroundColor(0xFFF5F5F7.toInt())
+        recyclerView.addOnScrollListener(onScroll)
+    }
+
+    override fun onDetachedFromRecyclerView(recyclerView: RecyclerView) {
+        recyclerView.removeOnScrollListener(onScroll)
+        closeActions()
+    }
+
+    fun closeActions() {
+        activeRow?.close()
+        activeRow = null
     }
 
     fun submit(newItems: List<BillListItem>) {
@@ -113,12 +128,11 @@ class BillAdapter(private val onClick: (Bill) -> Unit) :
     }
 
     private fun updateVisibleItems() {
+        closeActions()
         items = visibleBillItems(allItems, collapsed)
         @Suppress("NotifyDataSetChanged")
         notifyDataSetChanged()
     }
-
-    fun itemAt(position: Int): BillListItem? = items.getOrNull(position)
 
     override fun getItemViewType(position: Int): Int =
         if (items[position] is BillListItem.Header) TYPE_HEADER else TYPE_ROW
@@ -129,19 +143,6 @@ class BillAdapter(private val onClick: (Bill) -> Unit) :
             HeaderHolder(ItemBillHeaderBinding.inflate(inflater, parent, false))
         } else {
             val binding = ItemBillBinding.inflate(inflater, parent, false)
-            if (daily) with(binding) {
-                billIconTile.visibility = View.GONE
-                billSubtitle.visibility = View.GONE
-                (billText.layoutParams as ViewGroup.MarginLayoutParams).marginStart = 0
-                (billDivider.layoutParams as ViewGroup.MarginLayoutParams).apply {
-                    marginStart = marginEnd
-                    height = 1
-                }
-                billDivider.alpha = 0.6f
-                billRow.minimumHeight = (46 * parent.resources.displayMetrics.density + 0.5f).toInt()
-                billRow.setPaddingRelative(billRow.paddingStart, 0, billRow.paddingEnd, 0)
-                billTitle.setSingleLine(true)
-            }
             RowHolder(binding)
         }
     }
@@ -166,28 +167,29 @@ class BillAdapter(private val onClick: (Bill) -> Unit) :
                     if (item.summary.isBlank()) View.GONE else View.VISIBLE
             }
             is BillListItem.Row -> {
-                val row = holder as RowHolder
-                row.binding.root.setBackgroundResource(
-                    when (item.position) {
-                        BillListItem.Row.SINGLE -> R.drawable.bg_bill_group_single
-                        BillListItem.Row.TOP -> R.drawable.bg_bill_group_top
-                        BillListItem.Row.BOTTOM -> R.drawable.bg_bill_group_bottom
-                        else -> R.drawable.bg_bill_group_middle
-                    }
-                )
-                row.binding.billDivider.visibility =
-                    if (item.position == BillListItem.Row.SINGLE ||
-                        item.position == BillListItem.Row.BOTTOM
-                    ) View.GONE else View.VISIBLE
-                if (daily) {
-                    val bill = item.bill
-                    row.binding.billTitle.text = bill.merchant.ifBlank { bill.note }
-                        .ifBlank { bill.subcategory }.ifBlank { bill.category }
-                    row.binding.billAmount.text = formatSignedMoney(bill.amount, bill.type)
-                } else {
-                    bindBillItem(row.binding, item.bill, item.timeText)
+                val row = (holder as RowHolder).binding
+                row.root.close(animate = false)
+                row.root.groupPosition = item.position
+                row.billDivider.visibility = when (item.position) {
+                    BillListItem.Row.SINGLE, BillListItem.Row.BOTTOM -> View.GONE
+                    else -> View.VISIBLE
                 }
-                row.binding.billRow.setOnClickListener { onClick(item.bill) }
+                bindBillItem(row, item.bill, item.timeText)
+                row.root.onDrag = {
+                    if (activeRow !== row.root) closeActions()
+                    activeRow = row.root
+                }
+                row.billRow.setOnClickListener {
+                    if (activeRow?.revealed == true) closeActions() else onClick(item.bill)
+                }
+                row.edit.setOnClickListener {
+                    closeActions()
+                    onClick(item.bill)
+                }
+                row.delete.setOnClickListener {
+                    closeActions()
+                    onDelete(item.bill)
+                }
             }
         }
     }

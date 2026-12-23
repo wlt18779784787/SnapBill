@@ -9,7 +9,7 @@
         android:id="@+id/categoryHeader"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:background="?attr/selectableItemBackground"
+        android:background="@drawable/bg_row_press"
         android:gravity="center_vertical"
         android:minHeight="62dp"
         android:orientation="horizontal"
@@ -30,7 +30,7 @@
                 android:layout_gravity="center"
                 android:contentDescription="@null"
                 android:src="@drawable/ic_cat_other"
-                app:tint="@color/text_secondary" />
+                app:tint="@color/text_primary" />
         </FrameLayout>
 
         <LinearLayout
@@ -75,18 +75,16 @@
             app:tint="@color/text_tertiary" />
     </LinearLayout>
 
-    <com.google.android.material.progressindicator.LinearProgressIndicator
+    <ProgressBar
+        style="?android:attr/progressBarStyleHorizontal"
         android:id="@+id/categoryProgress"
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
+        android:layout_height="4dp"
         android:layout_marginStart="64dp"
         android:layout_marginEnd="16dp"
         android:layout_marginBottom="10dp"
         android:max="100"
-        app:indicatorColor="@color/theme_blue"
-        app:trackColor="@color/fill_light"
-        app:trackCornerRadius="2dp"
-        app:trackThickness="4dp" />
+        android:progressDrawable="@drawable/progress_budget" />
 
     <LinearLayout
         android:id="@+id/subcategoryContainer"

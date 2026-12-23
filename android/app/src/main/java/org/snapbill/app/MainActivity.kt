@@ -1,27 +1,30 @@
 package org.snapbill.app
 
 import android.os.Bundle
+import android.view.View
 import androidx.appcompat.app.AppCompatActivity
-import androidx.core.os.bundleOf
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
+import androidx.core.os.bundleOf
 import androidx.fragment.app.Fragment
 import com.google.android.material.snackbar.Snackbar
 import org.snapbill.app.data.Bill
 import org.snapbill.app.databinding.ActivityMainBinding
 import org.snapbill.app.ui.add.AddBillFragment
+import org.snapbill.app.ui.add.QuickAddSheet
 import org.snapbill.app.ui.bills.BillEditFragment
 import org.snapbill.app.ui.bills.BillListFragment
 import org.snapbill.app.ui.bills.PendingBillEditFragment
 import org.snapbill.app.ui.bills.PendingBillsFragment
+import org.snapbill.app.ui.insights.InsightsFragment
 import org.snapbill.app.ui.settings.SettingsFragment
 import org.snapbill.app.util.formatMoney
 
 class MainActivity : AppCompatActivity() {
 
     private lateinit var binding: ActivityMainBinding
-    private var imeVisible = false
+    private var activeTab = 0
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -30,23 +33,24 @@ class MainActivity : AppCompatActivity() {
         setContentView(binding.root)
         applyInsets()
 
-        binding.liquidNav.onSelectTab = { slot ->
-            val bills = supportFragmentManager.findFragmentById(R.id.fragmentContainer) as? BillListFragment
-            bills?.selectBillView(category = slot == 2)
-        }
-        binding.liquidNav.onAddClick = { openAddBill() }
-
+        activeTab = savedInstanceState?.getInt(KEY_ACTIVE_TAB, 0) ?: 0
+        binding.liquidDock.setSelectedTab(activeTab, animate = false)
+        binding.liquidDock.onSelectTab = { selectTab(it) }
+        binding.liquidDock.onAddClick = { openQuickAddSheet() }
         supportFragmentManager.addOnBackStackChangedListener {
-            updateNavVisibility()
+            updateDockVisibility()
         }
 
         if (savedInstanceState == null) {
-            supportFragmentManager.beginTransaction()
-                .replace(R.id.fragmentContainer, BillListFragment())
-                .commit()
+            showRootTab(activeTab)
         }
-        updateNavVisibility()
+        updateDockVisibility()
         window.decorView.post { handleNotificationIntent(intent) }
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putInt(KEY_ACTIVE_TAB, activeTab)
     }
 
     override fun onNewIntent(intent: android.content.Intent) {
@@ -61,18 +65,14 @@ class MainActivity : AppCompatActivity() {
         val openPending = intent.getBooleanExtra(EXTRA_OPEN_PENDING, false)
         when {
             pendingId > 0L -> {
-                selectTab(R.id.nav_bills)
+                returnToBills()
                 openDetail(PendingBillEditFragment.newInstance(pendingId))
             }
             openPending -> {
-                selectTab(R.id.nav_bills)
+                returnToBills()
                 openDetail(PendingBillsFragment())
             }
         }
-    }
-
-    fun syncBillView(category: Boolean) {
-        binding.liquidNav.setSelectedTab(if (category) 2 else 0)
     }
 
     private fun applyInsets() {
@@ -87,11 +87,6 @@ class MainActivity : AppCompatActivity() {
                 bars.right,
                 maxOf(bars.bottom, ime.bottom)
             )
-            val newImeVisible = ime.bottom > 0
-            if (newImeVisible != imeVisible) {
-                imeVisible = newImeVisible
-                updateNavVisibility()
-            }
             insets
         }
         WindowCompat.getInsetsController(window, window.decorView).apply {
@@ -100,26 +95,68 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    /** Keep bills as the root so Back from settings restores the previous bill view. */
-    fun selectTab(tabId: Int) {
+    private fun returnToBills() {
+        activeTab = 0
+        binding.liquidDock.setSelectedTab(0, animate = false)
+        showRootTab(0)
         supportFragmentManager.popBackStack(
             null,
             androidx.fragment.app.FragmentManager.POP_BACK_STACK_INCLUSIVE
         )
-        if (tabId == R.id.nav_settings) openDetail(SettingsFragment())
     }
 
-    /** Open a full-screen detail page; bottom navigation is hidden and back returns. */
+    fun selectTab(index: Int) {
+        val safe = index.coerceIn(0, 2)
+        if (safe == activeTab && supportFragmentManager.backStackEntryCount == 0) {
+            binding.liquidDock.setSelectedTab(safe)
+            updateDockVisibility()
+            return
+        }
+        activeTab = safe
+        binding.liquidDock.setSelectedTab(safe)
+        supportFragmentManager.popBackStack(
+            null,
+            androidx.fragment.app.FragmentManager.POP_BACK_STACK_INCLUSIVE
+        )
+        showRootTab(safe)
+        updateDockVisibility()
+    }
+
+    private fun showRootTab(index: Int) {
+        val fragment = when (index) {
+            1 -> InsightsFragment()
+            2 -> SettingsFragment()
+            else -> BillListFragment()
+        }
+        supportFragmentManager.beginTransaction()
+            .replace(R.id.fragmentContainer, fragment)
+            .commit()
+    }
+
     fun openDetail(fragment: Fragment) {
         supportFragmentManager.beginTransaction()
             .replace(R.id.fragmentContainer, fragment)
             .addToBackStack(null)
             .commit()
-        updateNavVisibility()
+        updateDockVisibility()
     }
 
     fun openAddBill() {
         openDetail(AddBillFragment.newInstance())
+    }
+
+    fun openImageAddBill() {
+        openDetail(AddBillFragment.newInstance(autoPickImage = true))
+    }
+
+    private fun openQuickAddSheet() {
+        if (supportFragmentManager.findFragmentByTag(TAG_QUICK_ADD) != null) return
+        QuickAddSheet().show(supportFragmentManager, TAG_QUICK_ADD)
+    }
+
+    private fun updateDockVisibility() {
+        val root = supportFragmentManager.backStackEntryCount == 0
+        binding.liquidDock.visibility = if (root) View.VISIBLE else View.GONE
     }
 
     fun onBillSaved(bill: Bill) {
@@ -138,25 +175,21 @@ class MainActivity : AppCompatActivity() {
             "已保存 ${bills.size} 笔账单 · ${formatMoney(bills.sumOf { it.amount })}"
         }
         Snackbar.make(binding.root, message, Snackbar.LENGTH_LONG)
-            .setAnchorView(binding.liquidNav)
             .setAction("查看") {
                 if (bills.size == 1) {
                     openDetail(BillEditFragment.newInstance(bills.first().id))
                 } else {
-                    selectTab(R.id.nav_bills)
+                    returnToBills()
                 }
             }
             .show()
-    }
-
-    private fun updateNavVisibility() {
-        val show = supportFragmentManager.backStackEntryCount == 0 && !imeVisible
-        binding.liquidNav.setNavVisible(show)
     }
 
     companion object {
         const val KEY_BILLS_CHANGED = "bills_changed"
         const val EXTRA_OPEN_PENDING_ID = "open_pending_id"
         const val EXTRA_OPEN_PENDING = "open_pending"
+        private const val KEY_ACTIVE_TAB = "active_tab"
+        private const val TAG_QUICK_ADD = "quick_add"
     }
 }

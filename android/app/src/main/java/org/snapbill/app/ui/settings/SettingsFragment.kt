@@ -45,9 +45,6 @@ class SettingsFragment : Fragment(R.layout.fragment_settings) {
         _binding = FragmentSettingsBinding.bind(view)
         isBusy = false
 
-        binding.btnBack.setOnClickListener {
-            (activity as? MainActivity)?.selectTab(R.id.nav_bills)
-        }
         binding.rowModelConfig.setOnClickListener {
             (activity as? MainActivity)?.openDetail(ModelSettingsFragment())
         }

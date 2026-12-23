@@ -1,279 +1,155 @@
 <?xml version="1.0" encoding="utf-8"?>
-<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+<LinearLayout
+    xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
-    android:layout_width="match_parent"
-    android:layout_height="match_parent"
-    android:background="@color/prefs_bg"
-    android:fillViewport="true">
-
-    <LinearLayout
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:orientation="vertical"
-        android:paddingStart="16dp"
-        android:paddingTop="8dp"
-        android:paddingEnd="16dp"
-        android:paddingBottom="28dp">
-
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:gravity="center_vertical"
-            android:orientation="horizontal">
-
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/btnBack"
-                style="@style/PrefsBack" />
-
-            <TextView
-                android:id="@+id/providerTitle"
-                style="@style/PrefsTitle"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-            android:layout_weight="1"
-                android:text="模型服务配置" />
-
-        <Space
-            android:layout_width="44dp"
-            android:layout_height="1dp" />
-        </LinearLayout>
-
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="12dp"
-            android:gravity="center_vertical"
-            android:orientation="horizontal"
-            android:paddingStart="4dp"
-            android:paddingEnd="4dp">
-
-            <FrameLayout
-                android:layout_width="48dp"
-                android:layout_height="48dp"
-                android:background="@drawable/bg_provider_badge"
-                android:backgroundTint="#F5F5F5">
-
-                <TextView
-                    android:id="@+id/providerBadgeText"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_gravity="center"
-                    android:fontFamily="sans-serif-medium"
-                    android:textColor="#333333"
-                    android:textSize="20sp" />
-            </FrameLayout>
-
-            <LinearLayout
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="12dp"
-                android:layout_weight="1"
-                android:orientation="vertical">
-
-                <TextView
-                    android:id="@+id/providerIntro"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:textColor="#202020"
-                    android:textSize="16sp"
-                    android:textStyle="bold" />
-
-                <TextView
-                    android:id="@+id/providerEndpointHint"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="2dp"
-                    android:ellipsize="end"
-                    android:maxLines="1"
-                    android:textColor="#707070"
-                    android:textSize="13sp" />
-            </LinearLayout>
-        </LinearLayout>
-
-        <com.google.android.material.card.MaterialCardView
-            app:cardBackgroundColor="@color/white"
-            app:cardElevation="0dp"
-            app:strokeWidth="0dp"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="14dp">
-
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="vertical"
-                android:paddingVertical="8dp">
-
-                <com.google.android.material.textfield.TextInputLayout
-                    android:id="@+id/apiKeyLayout"
-                    style="@style/ModelConfigField"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:hint="API Key"
-                    app:endIconMode="password_toggle">
-
-                    <com.google.android.material.textfield.TextInputEditText
-                        android:id="@+id/apiKeyInput"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:textColor="#202020"
-                        android:inputType="textPassword"
-                        android:maxLines="1"
-                        android:textSize="15sp" />
-                </com.google.android.material.textfield.TextInputLayout>
-
-                <com.google.android.material.textfield.TextInputLayout
-                    android:id="@+id/modelNameLayout"
-                    style="@style/ModelConfigField"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="12dp"
-                    android:hint="模型名">
-
-                    <com.google.android.material.textfield.TextInputEditText
-                        android:id="@+id/modelNameInput"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:textColor="#202020"
-                        android:inputType="textNoSuggestions"
-                        android:maxLines="1"
-                        android:textSize="15sp" />
-                </com.google.android.material.textfield.TextInputLayout>
-
-                <LinearLayout
-                    android:id="@+id/rowAdvanced"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="4dp"
-                    android:background="?attr/selectableItemBackground"
-                    android:clickable="true"
-                    android:focusable="true"
-                    android:gravity="center_vertical"
-                    android:minHeight="44dp"
-                    android:orientation="horizontal">
-
-                    <TextView
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        android:text="高级设置"
-                        android:textColor="#707070"
-                        android:textSize="14sp" />
-
-                    <ImageView
-                        android:id="@+id/advancedChevron"
-                        android:layout_width="18dp"
-                        android:layout_height="18dp"
-                        android:contentDescription="@null"
-                        android:src="@drawable/ic_chevron_down"
-                        app:tint="@color/text_tertiary" />
-                </LinearLayout>
-
-                <LinearLayout
-                    android:id="@+id/advancedContainer"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:orientation="vertical"
-                    android:visibility="gone">
-
-                    <com.google.android.material.textfield.TextInputLayout
-                        android:id="@+id/baseUrlLayout"
-                        style="@style/ModelConfigField"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:hint="接口地址（OpenAI 兼容）">
-
-                        <com.google.android.material.textfield.TextInputEditText
-                            android:id="@+id/baseUrlInput"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:textColor="#202020"
-                            android:inputType="textUri"
-                            android:maxLines="1"
-                            android:textSize="15sp" />
-                    </com.google.android.material.textfield.TextInputLayout>
-                </LinearLayout>
-            </LinearLayout>
-        </com.google.android.material.card.MaterialCardView>
-
-        <com.google.android.material.card.MaterialCardView
-            app:cardBackgroundColor="@color/white"
-            app:cardElevation="0dp"
-            app:strokeWidth="0dp"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="12dp">
-
-            <LinearLayout
-                android:id="@+id/rowTest"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:background="#F5F5F5"
-                android:clickable="true"
-                android:focusable="true"
-                android:gravity="center_vertical"
-                android:minHeight="54dp"
-                android:orientation="horizontal"
-                android:paddingStart="16dp"
-                android:paddingEnd="16dp">
-
-                <TextView
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:minWidth="72dp"
-                    android:text="测试连接"
-                    android:textColor="#202020"
-                    android:textSize="15sp" />
-
-                <ProgressBar
-                    android:id="@+id/testProgress"
-                    style="?android:attr/progressBarStyleSmall"
-                    android:layout_width="18dp"
-                    android:layout_height="18dp"
-                    android:layout_marginEnd="6dp"
-                    android:indeterminateTint="@color/theme_blue"
-                    android:visibility="gone" />
-
-                <ImageView
-                    android:id="@+id/testResultIcon"
-                    android:layout_width="18dp"
-                    android:layout_height="18dp"
-                    android:layout_marginEnd="5dp"
-                    android:contentDescription="@null"
-                    android:src="@drawable/ic_check"
-                    android:visibility="gone"
-                    app:tint="@color/theme_blue" />
-
-                <TextView
-                    android:id="@+id/testResultText"
-                    android:layout_width="0dp"
-                    android:layout_weight="2"
-                    android:gravity="end"
-                    android:layout_height="wrap_content"
-                    android:text="尚未测试"
-                    android:textColor="#707070"
-                    android:textSize="13sp" />
-            </LinearLayout>
-        </com.google.android.material.card.MaterialCardView>
-
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/btnSave"
-            android:layout_width="match_parent"
-            android:layout_height="50dp"
-            android:layout_marginTop="18dp"
-            android:text="保存"
-            android:textAllCaps="false"
-            android:textSize="16sp"
-            app:cornerRadius="14dp" />
-
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="14dp"
-            android:gravity="center"
-            android:text="API Key 只保存在本机。图片与文字识别会直接请求你选择的模型服务。"
-            android:textColor="#707070"
-            android:textSize="12sp" />
+    style="@style/PrefsPage" android:layout_width="match_parent" android:layout_height="match_parent"
+    android:orientation="vertical">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:gravity="center_vertical">
+        <ImageButton
+            android:id="@+id/btnBack"
+            style="@style/NavIcon"
+            android:src="@drawable/ic_back"
+            android:contentDescription="返回" />
+        <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
+            style="@style/PrefsTitle"
+            android:id="@+id/providerTitle" />
+        <Space android:layout_width="44dp" android:layout_height="1dp" />
     </LinearLayout>
-</ScrollView>
+    <ScrollView android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1"
+        android:clipToPadding="false"
+        android:paddingBottom="28dp"
+        android:scrollbars="none">
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:orientation="vertical">
+            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                style="@style/PrefsLabel"
+                android:text="模型配置" />
+            <LinearLayout
+                style="@style/InsetGroup">
+                <LinearLayout
+                    style="@style/GroupRow"
+                    android:background="@null">
+                    <TextView android:layout_width="80dp" android:layout_height="wrap_content"
+                        android:text="API Key"
+                        android:textSize="16sp"
+                        android:textColor="@color/text_primary"
+                        android:labelFor="@+id/apiKeyInput" />
+                    <EditText
+                        android:id="@+id/apiKeyInput"
+                        style="@style/InlineField"
+                        android:inputType="textPassword"
+                        android:hint="输入密钥" />
+                    <TextView
+                        android:id="@+id/toggleKey" android:layout_width="wrap_content" android:layout_height="48dp"
+                        android:minWidth="44dp"
+                        android:gravity="end|center_vertical"
+                        android:text="显示"
+                        android:textSize="14sp"
+                        android:textColor="@color/theme_blue" />
+                </LinearLayout>
+                <TextView
+                    android:id="@+id/apiKeyError"
+                    style="@style/GroupNote" android:layout_marginTop="0dp" android:layout_marginStart="16dp" android:layout_marginBottom="10dp"
+                    android:textColor="@color/danger"
+                    android:accessibilityLiveRegion="polite"
+                    android:visibility="gone" />
+                <View
+                    style="@style/InsetDivider" />
+                <LinearLayout
+                    style="@style/GroupRow"
+                    android:background="@null">
+                    <TextView android:layout_width="80dp" android:layout_height="wrap_content"
+                        android:text="模型名"
+                        android:textSize="16sp"
+                        android:textColor="@color/text_primary"
+                        android:labelFor="@+id/modelNameInput" />
+                    <EditText
+                        android:id="@+id/modelNameInput"
+                        style="@style/InlineField"
+                        android:inputType="textNoSuggestions"
+                        android:hint="输入模型名" />
+                </LinearLayout>
+                <TextView
+                    android:id="@+id/modelNameError"
+                    style="@style/GroupNote" android:layout_marginTop="0dp" android:layout_marginStart="16dp" android:layout_marginBottom="10dp"
+                    android:textColor="@color/danger"
+                    android:accessibilityLiveRegion="polite"
+                    android:visibility="gone" />
+                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:id="@+id/rowAdvanced">
+                    <View
+                        style="@style/InsetDivider" />
+                    <LinearLayout
+                        style="@style/GroupRow">
+                        <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
+                            android:text="高级设置"
+                            android:textSize="16sp"
+                            android:textColor="@color/text_primary" />
+                        <ImageView
+                            android:id="@+id/advancedChevron" android:layout_width="18dp" android:layout_height="18dp"
+                            android:contentDescription="@null"
+                            android:src="@drawable/ic_chevron_down"
+                            app:tint="@color/text_secondary" />
+                    </LinearLayout>
+                </LinearLayout>
+                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:id="@+id/advancedContainer">
+                    <View
+                        style="@style/InsetDivider" />
+                    <LinearLayout
+                        style="@style/GroupRow"
+                        android:background="@null">
+                        <TextView android:layout_width="80dp" android:layout_height="wrap_content"
+                            android:text="接口地址"
+                            android:textSize="16sp"
+                            android:textColor="@color/text_primary"
+                            android:labelFor="@+id/baseUrlInput" />
+                        <EditText
+                            android:id="@+id/baseUrlInput"
+                            style="@style/InlineField"
+                            android:inputType="textUri"
+                            android:hint="https://…/v1" />
+                    </LinearLayout>
+                    <TextView
+                        android:id="@+id/baseUrlError"
+                        style="@style/GroupNote" android:layout_marginTop="0dp" android:layout_marginStart="16dp" android:layout_marginBottom="10dp"
+                        android:textColor="@color/danger"
+                        android:accessibilityLiveRegion="polite"
+                        android:visibility="gone" />
+                </LinearLayout>
+            </LinearLayout>
+            <TextView
+                style="@style/GroupNote"
+                android:id="@+id/configHelp" />
+            <LinearLayout
+                style="@style/InsetGroup" android:layout_marginTop="20dp">
+                <LinearLayout
+                    style="@style/GroupRow"
+                    android:id="@+id/rowTest">
+                    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                        android:text="测试连接"
+                        android:textSize="16sp"
+                        android:textColor="@color/theme_blue" />
+                    <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
+                        android:id="@+id/testResultText" android:layout_marginStart="12dp"
+                        android:paddingTop="10dp"
+                        android:paddingBottom="10dp"
+                        android:text="尚未测试"
+                        android:gravity="end"
+                        android:textSize="14sp"
+                        android:textColor="@color/prefs_muted"
+                        android:accessibilityLiveRegion="polite" />
+                </LinearLayout>
+            </LinearLayout>
+            <TextView
+                style="@style/PrimaryAction"
+                android:id="@+id/btnSave" android:layout_marginTop="24dp" />
+            <TextView
+                style="@style/GroupNote"
+                android:text="密钥仅保存在本机。识别时，文字和图片将发送给所选服务商。" />
+        </LinearLayout>
+    </ScrollView>
+</LinearLayout>

@@ -59,12 +59,13 @@ class BillListFragment : Fragment(R.layout.fragment_bill_list) {
             categoryType = if (it.getString(STATE_CATEGORY_TYPE) == "income") "income" else "expense"
         }
 
-        adapter = BillAdapter { bill ->
+        adapter = BillAdapter(daily = true, onDelete = { bill ->
+            confirmBillDeletion(bill) { refresh() }
+        }) { bill ->
             (activity as? MainActivity)?.openDetail(BillEditFragment.newInstance(bill.id))
         }
         binding.billRecycler.layoutManager = LinearLayoutManager(requireContext())
         binding.billRecycler.adapter = adapter
-        attachBillSwipeDelete(binding.billRecycler, adapter) { refresh() }
 
         binding.periodPicker.setOnClickListener {
             PeriodPickerSheet.newInstance(period)
@@ -77,25 +78,22 @@ class BillListFragment : Fragment(R.layout.fragment_bill_list) {
             refresh()
         }
 
-        binding.openSettings.setOnClickListener {
-            (activity as? MainActivity)?.selectTab(R.id.nav_settings)
-        }
-
-        binding.categoryTypeSegment.setItems(listOf("支出", "收入"))
-        binding.categoryTypeSegment.setSelectedIndex(
-            if (categoryType == "income") 1 else 0, animate = false
-        )
-        binding.categoryTypeSegment.onSelectionChanged = { index ->
-            val newType = if (index == 1) "income" else "expense"
-            if (categoryType != newType) {
-                categoryType = newType
-                renderCategories(currentBills)
+        binding.viewSegment.setItems(listOf("流水", "支出分类", "收入分类"))
+        binding.viewSegment.setSelectedIndex(when {
+            viewMode == "list" -> 0
+            categoryType == "expense" -> 1
+            else -> 2
+        }, animate = false)
+        binding.viewSegment.onSelectionChanged = { index ->
+            adapter.closeActions()
+            viewMode = if (index == 0) "list" else "category"
+            if (index != 0) {
+                categoryType = if (index == 1) "expense" else "income"
+                binding.categoryScroll.scrollTo(0, 0)
             }
+            renderContent(currentBills)
         }
 
-        binding.btnGoAdd.setOnClickListener {
-            (activity as? MainActivity)?.openAddBill()
-        }
         binding.pendingBillsCard.setOnClickListener {
             (activity as? MainActivity)?.openDetail(PendingBillsFragment())
         }
@@ -120,13 +118,7 @@ class BillListFragment : Fragment(R.layout.fragment_bill_list) {
         outState.putString(STATE_CATEGORY_TYPE, categoryType)
     }
 
-    fun selectBillView(category: Boolean) {
-        viewMode = if (category) "category" else "list"
-        if (_binding != null) refresh()
-    }
-
     private fun refresh() {
-        (activity as? MainActivity)?.syncBillView(viewMode == "category")
         val pendingCount = PendingBillService.count()
         binding.pendingBillsCount.text = pendingCount.toString()
         binding.pendingBillsCard.visibility =
@@ -164,29 +156,33 @@ class BillListFragment : Fragment(R.layout.fragment_bill_list) {
         val progress = if (hasBudget) {
             (expense / totalBudget).coerceIn(0.0, 1.0)
         } else 0.0
-        binding.budgetProgress.setProgressCompat((progress * 1000).roundToInt(), true)
+        binding.budgetProgress.visibility = if (hasBudget) View.VISIBLE else View.GONE
+        binding.budgetProgress.progress = (progress * 1000).roundToInt()
 
         val over = hasBudget && remaining < 0.0
-        binding.budgetRemainingLabel.text = if (!hasBudget) "" else if (over) "超支" else "剩余"
+        binding.budgetRemainingLabel.text = if (!hasBudget) "预算" else if (over) "超支" else "剩余"
         binding.budgetRemaining.text = if (hasBudget) formatMoney(kotlin.math.abs(remaining)) else "设置预算"
         binding.budgetRemaining.setTextColor(requireContext().getColor(
-            if (over) R.color.danger else R.color.text_primary
+            if (over) R.color.danger else if (hasBudget) R.color.text_primary else R.color.theme_blue
         ))
         binding.budgetIncome.text = formatMoney(income)
 
+        renderContent(bills)
+    }
+
+    private fun renderContent(bills: List<Bill>) {
         val empty = bills.isEmpty()
+        binding.viewSegment.visibility = if (empty) View.GONE else View.VISIBLE
         if (empty) {
             binding.emptyState.visibility = View.VISIBLE
             binding.emptySubtitle.text = "「${period.label()}」还没有账单记录"
             binding.billRecycler.visibility = View.GONE
             binding.categoryScroll.visibility = View.GONE
-            binding.categoryTypeSegment.visibility = View.GONE
             return
         }
 
         binding.emptyState.visibility = View.GONE
         val showCategory = viewMode == "category"
-        binding.categoryTypeSegment.visibility = if (showCategory) View.VISIBLE else View.GONE
         binding.billRecycler.visibility = if (showCategory) View.GONE else View.VISIBLE
         binding.categoryScroll.visibility = if (showCategory) View.VISIBLE else View.GONE
         if (showCategory) {
@@ -299,7 +295,7 @@ class BillListFragment : Fragment(R.layout.fragment_bill_list) {
             item.categoryName.text = category
             item.categorySubInfo.text = "${categoryBills.size} 笔 · $percent%"
             item.categoryAmount.text = formatMoney(amount)
-            item.categoryProgress.setProgressCompat(percent, false)
+            item.categoryProgress.progress = percent
 
             val expanded = category in expandedCategories
             item.categoryArrow.rotation = if (expanded) 180f else 0f

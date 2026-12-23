@@ -60,7 +60,7 @@ class SlidingSegmentView @JvmOverloads constructor(
     private val rect = RectF()
 
     private val colorActive = ContextCompat.getColor(context, R.color.text_primary)
-    private val colorInactive = ContextCompat.getColor(context, R.color.text_secondary)
+    private val colorInactive = ContextCompat.getColor(context, R.color.prefs_muted)
 
     private var animator: ValueAnimator? = null
     private var downX = 0f
@@ -145,7 +145,7 @@ class SlidingSegmentView @JvmOverloads constructor(
         val h = height.toFloat()
         if (w <= 0f || h <= 0f) return
 
-        val trackRadius = h / 2f
+        val trackRadius = dp(11f)
         rect.set(0f, 0f, w, h)
         canvas.drawRoundRect(rect, trackRadius, trackRadius, trackPaint)
 
@@ -158,7 +158,7 @@ class SlidingSegmentView @JvmOverloads constructor(
         val thumbRight = thumbLeft + slotW - pad * 2f
         val thumbTop = pad
         val thumbBottom = h - pad
-        val thumbRadius = (thumbBottom - thumbTop) / 2f
+        val thumbRadius = trackRadius - pad
 
         // Soft drop shadow + white thumb.
         rect.set(thumbLeft, thumbTop + dp(1.5f), thumbRight, thumbBottom + dp(1.5f))

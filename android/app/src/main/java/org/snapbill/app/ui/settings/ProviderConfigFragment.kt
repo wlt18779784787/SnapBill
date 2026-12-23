@@ -1,7 +1,11 @@
 package org.snapbill.app.ui.settings
 
 import android.os.Bundle
+import android.text.method.PasswordTransformationMethod
 import android.view.View
+import android.widget.TextView
+import androidx.core.widget.doAfterTextChanged
+import kotlinx.coroutines.Job
 import androidx.core.content.ContextCompat
 import androidx.core.os.bundleOf
 import androidx.fragment.app.Fragment
@@ -17,7 +21,6 @@ import org.snapbill.app.data.ModelProviders
 import org.snapbill.app.databinding.FragmentProviderConfigBinding
 import org.snapbill.app.service.LlmService
 import org.snapbill.app.util.showSnackbar
-import org.snapbill.app.util.tint
 
 class ProviderConfigFragment : Fragment(R.layout.fragment_provider_config) {
 
@@ -26,6 +29,7 @@ class ProviderConfigFragment : Fragment(R.layout.fragment_provider_config) {
 
     private lateinit var provider: ModelProvider
     private var selectAfterSave = false
+    private var testJob: Job? = null
     private var advancedExpanded = false
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
@@ -45,33 +49,36 @@ class ProviderConfigFragment : Fragment(R.layout.fragment_provider_config) {
 
         val alreadyConfigured = ModelConfigStore.isProviderConfigured(provider.id)
         binding.providerTitle.text = if (provider.isCustom) "自定义模型" else provider.name
-        binding.providerBadgeText.text = ModelSettingsFragment.providerBadge(provider)
-        binding.providerIntro.text = if (provider.isCustom) {
-            "连接 OpenAI 兼容服务"
+        binding.configHelp.text = if (provider.isCustom) {
+            "填写兼容 OpenAI 的接口地址和模型名。"
         } else {
-            "配置 ${provider.name}"
+            "在 ${provider.name} 控制台获取 API Key。"
         }
-        binding.providerEndpointHint.text =
-            if (provider.isCustom) "自定义接口地址与模型名" else provider.defaultBaseUrl
 
         binding.apiKeyInput.setText(ModelConfigStore.getApiKey(provider.id))
         binding.modelNameInput.setText(ModelConfigStore.getModelName(provider.id))
         binding.baseUrlInput.setText(ModelConfigStore.getBaseUrl(provider.id))
 
-        binding.apiKeyLayout.helperText = if (alreadyConfigured) {
-            "已保存在本机，可直接替换"
-        } else {
-            "填写服务商控制台生成的 API Key"
+        binding.toggleKey.setOnClickListener {
+            val field = binding.apiKeyInput
+            val reveal = field.transformationMethod != null
+            val cursor = field.selectionEnd
+            field.transformationMethod = if (reveal) null else PasswordTransformationMethod.getInstance()
+            field.setSelection(cursor.coerceIn(0, field.length()))
+            binding.toggleKey.text = if (reveal) "隐藏" else "显示"
         }
-        binding.modelNameLayout.helperText = if (provider.isCustom) {
-            "填写该接口支持的模型名"
-        } else {
-            "推荐：${provider.defaultModel}，可修改"
-        }
-        binding.baseUrlLayout.helperText = if (provider.isCustom) {
-            "例如：https://api.openai.com/v1"
-        } else {
-            "推荐：${provider.defaultBaseUrl}"
+        listOf(
+            binding.apiKeyInput to binding.apiKeyError,
+            binding.modelNameInput to binding.modelNameError,
+            binding.baseUrlInput to binding.baseUrlError
+        ).forEach { (field, error) ->
+            field.doAfterTextChanged {
+                error.visibility = View.GONE
+                testJob?.cancel()
+                binding.rowTest.isEnabled = true
+                binding.testResultText.text = "尚未测试"
+                binding.testResultText.setTextColor(requireContext().getColor(R.color.prefs_muted))
+            }
         }
 
         val willSelectOnSave = selectAfterSave || !alreadyConfigured
@@ -107,35 +114,30 @@ class ProviderConfigFragment : Fragment(R.layout.fragment_provider_config) {
         }
     }
 
-    private fun clearErrors() {
-        binding.apiKeyLayout.error = null
-        binding.modelNameLayout.error = null
-        binding.baseUrlLayout.error = null
+    private fun TextView.showError(message: String) {
+        text = message
+        visibility = View.VISIBLE
     }
 
     private fun readValidated(): Triple<String, String, String>? {
-        clearErrors()
         val apiKey = binding.apiKeyInput.text?.toString()?.trim().orEmpty()
         val modelName = binding.modelNameInput.text?.toString()?.trim().orEmpty()
         val baseUrl = binding.baseUrlInput.text?.toString()?.trim().orEmpty()
         var valid = true
         if (apiKey.isBlank()) {
-            binding.apiKeyLayout.error = "请填写 API Key"
+            binding.apiKeyError.showError("请填写 API Key")
             valid = false
         }
         if (modelName.isBlank()) {
-            binding.modelNameLayout.error = "请填写模型名"
-            if (!advancedExpanded && !provider.isCustom) {
-                setAdvancedExpanded(true)
-            }
+            binding.modelNameError.showError("请填写模型名")
             valid = false
         }
         if (baseUrl.isBlank()) {
-            binding.baseUrlLayout.error = "请填写接口地址"
+            binding.baseUrlError.showError("请填写接口地址")
             if (!provider.isCustom) setAdvancedExpanded(true)
             valid = false
         } else if (!baseUrl.startsWith("http://") && !baseUrl.startsWith("https://")) {
-            binding.baseUrlLayout.error = "接口地址需以 http:// 或 https:// 开头"
+            binding.baseUrlError.showError("接口地址需以 http:// 或 https:// 开头")
             if (!provider.isCustom) setAdvancedExpanded(true)
             valid = false
         }
@@ -150,11 +152,8 @@ class ProviderConfigFragment : Fragment(R.layout.fragment_provider_config) {
         if (shouldSelect) {
             ModelConfigStore.setCurrentProviderId(provider.id)
         }
-        binding.btnSave.text = if (shouldSelect) "已保存并设为当前" else "保存"
-        showSnackbar(
-            binding.root,
-            if (shouldSelect) "已保存，并设为当前模型" else "配置已保存"
-        )
+        parentFragmentManager.popBackStack()
+        showSnackbar(requireActivity().findViewById(R.id.root), if (shouldSelect) "已设为当前模型" else "配置已保存")
     }
 
     private fun testConnection() {
@@ -166,19 +165,16 @@ class ProviderConfigFragment : Fragment(R.layout.fragment_provider_config) {
             baseUrl = baseUrl
         )
         binding.rowTest.isEnabled = false
-        binding.testProgress.visibility = View.VISIBLE
-        binding.testResultIcon.visibility = View.GONE
         binding.testResultText.apply {
             text = "正在测试…"
             setTextColor(ContextCompat.getColor(requireContext(), R.color.text_secondary))
         }
-        viewLifecycleOwner.lifecycleScope.launch {
+        testJob = viewLifecycleOwner.lifecycleScope.launch {
             val result = withContext(Dispatchers.IO) {
                 runCatching { LlmService.testConnection(active) }
             }
             if (_binding == null) return@launch
             binding.rowTest.isEnabled = true
-            binding.testProgress.visibility = View.GONE
             result.onSuccess {
                 showTestResult("连接正常", true)
             }.onFailure {
@@ -192,11 +188,6 @@ class ProviderConfigFragment : Fragment(R.layout.fragment_provider_config) {
             requireContext(),
             if (success) R.color.theme_blue else R.color.danger
         )
-        binding.testResultIcon.apply {
-            visibility = View.VISIBLE
-            setImageResource(if (success) R.drawable.ic_check else R.drawable.ic_close)
-            tint(if (success) R.color.theme_blue else R.color.danger)
-        }
         binding.testResultText.apply {
             text = message
             setTextColor(color)
@@ -204,6 +195,7 @@ class ProviderConfigFragment : Fragment(R.layout.fragment_provider_config) {
     }
 
     override fun onDestroyView() {
+        testJob = null
         super.onDestroyView()
         _binding = null
     }

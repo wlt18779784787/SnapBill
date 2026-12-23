@@ -1,13 +1,10 @@
 package org.snapbill.app.ui.bills
 
-import android.content.DialogInterface
 import android.os.Bundle
 import android.view.View
-import androidx.core.content.ContextCompat
 import androidx.core.os.bundleOf
 import androidx.fragment.app.Fragment
 import com.google.android.material.datepicker.MaterialDatePicker
-import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.timepicker.MaterialTimePicker
 import com.google.android.material.timepicker.TimeFormat
 import org.snapbill.app.R
@@ -91,7 +88,9 @@ class BillEditFragment : Fragment(R.layout.fragment_bill_edit) {
 
         binding.rowTime.setOnClickListener { pickDate() }
         binding.btnSave.setOnClickListener { save() }
-        binding.btnDelete.setOnClickListener { confirmDelete() }
+        binding.btnDelete.setOnClickListener {
+            confirmBillDeletion(loaded) { parentFragmentManager.popBackStack() }
+        }
     }
 
     private fun formatAmountInput(amount: Double): String {
@@ -157,10 +156,10 @@ class BillEditFragment : Fragment(R.layout.fragment_bill_edit) {
     private fun save() {
         val amount = binding.amountInput.text?.toString()?.trim()?.toDoubleOrNull()
         if (amount == null || !amount.isFinite() || amount <= 0.0) {
-            binding.amountLayout.error = "请输入大于 0 的金额"
+            binding.amountError.visibility = View.VISIBLE
             return
         }
-        binding.amountLayout.error = null
+        binding.amountError.visibility = View.GONE
 
         val type = if (binding.typeSegment.selectedIndex == 1) "income" else "expense"
         val current = bill ?: return
@@ -182,28 +181,6 @@ class BillEditFragment : Fragment(R.layout.fragment_bill_edit) {
         } catch (e: Exception) {
             showSnackbar(binding.root, "保存失败：${e.message ?: "未知错误"}")
         }
-    }
-
-    private fun confirmDelete() {
-        val dialog = MaterialAlertDialogBuilder(requireContext())
-            .setTitle("删除这条账单？")
-            .setMessage("删除后无法恢复，这条账单将从列表和统计中移除。")
-            .setNegativeButton("取消", null)
-            .setPositiveButton("删除") { _, _ ->
-                try {
-                    BillService.deleteBill(billId)
-                    showSnackbar(requireActivity().findViewById(R.id.root), "已删除")
-                    parentFragmentManager.popBackStack()
-                } catch (e: Exception) {
-                    showSnackbar(binding.root, "删除失败：${e.message ?: "未知错误"}")
-                }
-            }
-            .create()
-        dialog.setOnShowListener {
-            dialog.getButton(DialogInterface.BUTTON_POSITIVE)
-                ?.setTextColor(ContextCompat.getColor(requireContext(), R.color.danger))
-        }
-        dialog.show()
     }
 
     override fun onDestroyView() {
