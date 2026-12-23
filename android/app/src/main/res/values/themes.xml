@@ -18,6 +18,7 @@
         <item name="colorSurfaceContainerLow">@color/white</item>
         <item name="colorSurfaceContainerHigh">@color/white</item>
         <item name="colorSurfaceContainerHighest">@color/white</item>
+        <item name="elevationOverlayEnabled">false</item>
         <item name="colorOutline">@color/input_stroke</item>
         <item name="colorOutlineVariant">@color/separator</item>
         <item name="colorError">@color/danger</item>

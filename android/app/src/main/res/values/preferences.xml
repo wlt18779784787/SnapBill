@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Neutral surfaces scoped to settings; keep the bill editor theme unchanged. -->
+    <color name="prefs_bg">#F5F5F5</color>
+    <color name="prefs_muted">#757575</color>
+    <color name="prefs_line">#EEEEEE</color>
+
+    <style name="PrefsPage">
+        <item name="android:background">@color/prefs_bg</item>
+        <item name="android:paddingStart">16dp</item>
+        <item name="android:paddingEnd">16dp</item>
+        <item name="android:paddingTop">8dp</item>
+    </style>
+
+    <style name="PrefsBack" parent="BackButton">
+        <item name="iconTint">@color/theme_blue</item>
+        <item name="android:stateListAnimator">@null</item>
+    </style>
+
+    <style name="PrefsTitle" parent="HeaderTitle">
+        <item name="android:textSize">17sp</item>
+        <item name="android:gravity">center</item>
+        <item name="android:minHeight">44dp</item>
+    </style>
+
+    <style name="PrefsCard" parent="AppCard">
+        <item name="cardCornerRadius">17dp</item>
+        <item name="strokeWidth">0dp</item>
+        <item name="android:stateListAnimator">@null</item>
+    </style>
+
+    <style name="PrefsLabel">
+        <item name="android:textSize">12sp</item>
+        <item name="android:textColor">@color/prefs_muted</item>
+        <item name="android:layout_marginTop">20dp</item>
+        <item name="android:layout_marginBottom">7dp</item>
+        <item name="android:layout_marginStart">12dp</item>
+    </style>
+</resources>

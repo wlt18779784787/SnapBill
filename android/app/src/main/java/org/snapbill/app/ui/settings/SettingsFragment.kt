@@ -1,7 +1,5 @@
 package org.snapbill.app.ui.settings
 
-import android.Manifest
-import android.app.NotificationManager
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
@@ -10,7 +8,6 @@ import android.os.Handler
 import android.os.Looper
 import android.provider.Settings as AndroidSettings
 import android.view.View
-import android.content.pm.PackageManager
 import androidx.core.content.FileProvider
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.lifecycleScope
@@ -26,12 +23,11 @@ import org.snapbill.app.data.PendingBillService
 import org.snapbill.app.data.SmartBookkeepingSettings
 import org.snapbill.app.databinding.FragmentSettingsBinding
 import org.snapbill.app.service.MerchantRuleStore
-import org.snapbill.app.service.PaymentNotificationNotifier
 import org.snapbill.app.service.UpdateCheckResult
 import org.snapbill.app.service.UpdateInfo
 import org.snapbill.app.service.UpdateService
-import org.snapbill.app.ui.export.ExportFragment
 import org.snapbill.app.ui.bills.PendingBillsFragment
+import org.snapbill.app.ui.export.ExportFragment
 import org.snapbill.app.util.showSnackbar
 import java.io.File
 import java.util.Locale
@@ -43,99 +39,20 @@ class SettingsFragment : Fragment(R.layout.fragment_settings) {
 
     private var isBusy = false
     private var pendingInstallApk: String? = null
-    private var syncingSmartSwitches = false
-    private var notificationPermissionPrompted = false
-    private var smartExpanded = false
-    private var lastNotificationListenerAccess: Boolean? = null
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
         _binding = FragmentSettingsBinding.bind(view)
         isBusy = false
-        smartExpanded = savedInstanceState?.getBoolean(STATE_SMART_EXPANDED, false) ?: false
 
-        binding.versionText.text = "版本 ${BuildConfig.VERSION_NAME}"
-        binding.updateSubtitle.text = "当前版本 ${BuildConfig.VERSION_NAME} · 点击检查更新"
+        binding.btnBack.setOnClickListener {
+            (activity as? MainActivity)?.selectTab(R.id.nav_bills)
+        }
         binding.rowModelConfig.setOnClickListener {
             (activity as? MainActivity)?.openDetail(ModelSettingsFragment())
         }
-        binding.rowExport.setOnClickListener {
-            (activity as? MainActivity)?.openDetail(ExportFragment())
-        }
-        binding.rowCheckUpdate.setOnClickListener { checkForUpdates() }
-
-        binding.rowSmartEnabled.setOnClickListener {
-            setSmartExpanded(!smartExpanded)
-        }
-        setSmartExpanded(smartExpanded, animate = false)
-
-        binding.switchSmartEnabled.setOnCheckedChangeListener { _, checked ->
-            if (syncingSmartSwitches) return@setOnCheckedChangeListener
-            if (checked) {
-                SmartBookkeepingSettings.setEnabled(true)
-                ensureSmartBookkeepingPermissions()
-                if (SmartBookkeepingSettings.hasPostNotificationsPermission(requireContext())) {
-                    PaymentNotificationNotifier.updateSummary(requireContext())
-                }
-                refreshSmartBookkeepingState()
-            } else {
-                requestDisableSmartBookkeeping()
-            }
-        }
-        binding.switchWechat.setOnCheckedChangeListener { _, checked ->
-            if (!syncingSmartSwitches) {
-                SmartBookkeepingSettings.setAppEnabled(
-                    SmartBookkeepingSettings.WECHAT_PACKAGE, checked
-                )
-            }
-        }
-        binding.switchAlipay.setOnCheckedChangeListener { _, checked ->
-            if (!syncingSmartSwitches) {
-                SmartBookkeepingSettings.setAppEnabled(
-                    SmartBookkeepingSettings.ALIPAY_PACKAGE, checked
-                )
-            }
-        }
-        binding.rowNotificationAccess.setOnClickListener {
-            runCatching { startActivity(SmartBookkeepingSettings.notificationListenerSettingsIntent()) }
-                .onFailure { showSnackbar(binding.root, "无法打开通知使用权设置") }
-        }
-        binding.rowAppNotification.setOnClickListener {
-            PaymentNotificationNotifier.ensureChannel(requireContext())
-            val hasNotificationAccess =
-                SmartBookkeepingSettings.hasPostNotificationsPermission(requireContext())
-            val settingsIntent = if (
-                hasNotificationAccess && Build.VERSION.SDK_INT >= Build.VERSION_CODES.O
-            ) {
-                Intent(AndroidSettings.ACTION_CHANNEL_NOTIFICATION_SETTINGS).apply {
-                    putExtra(AndroidSettings.EXTRA_APP_PACKAGE, requireContext().packageName)
-                    putExtra(
-                        AndroidSettings.EXTRA_CHANNEL_ID,
-                        PaymentNotificationNotifier.CHANNEL_ID
-                    )
-                }
-            } else {
-                SmartBookkeepingSettings.appNotificationSettingsIntent(requireContext())
-            }
-            runCatching {
-                startActivity(settingsIntent)
-            }.onFailure {
-                runCatching {
-                    startActivity(
-                        SmartBookkeepingSettings.appNotificationSettingsIntent(requireContext())
-                    )
-                }.onFailure { showSnackbar(binding.root, "无法打开通知权限设置") }
-            }
-        }
-        binding.rowAccessibilityAccess.setOnClickListener {
-            runCatching {
-                startActivity(SmartBookkeepingSettings.accessibilitySettingsIntent())
-            }.onFailure {
-                showSnackbar(binding.root, "无法打开无障碍设置")
-            }
-        }
-        binding.rowPageApps.setOnClickListener {
-            (activity as? MainActivity)?.openDetail(PlatformAccessibilityFragment())
+        binding.rowSmartBookkeeping.setOnClickListener {
+            (activity as? MainActivity)?.openDetail(SmartBookkeepingFragment())
         }
         binding.rowPendingBills.setOnClickListener {
             (activity as? MainActivity)?.openDetail(PendingBillsFragment())
@@ -143,160 +60,43 @@ class SettingsFragment : Fragment(R.layout.fragment_settings) {
         binding.rowMerchantRules.setOnClickListener {
             (activity as? MainActivity)?.openDetail(MerchantRulesFragment())
         }
+        binding.rowExport.setOnClickListener {
+            (activity as? MainActivity)?.openDetail(ExportFragment())
+        }
+        binding.rowCheckUpdate.setOnClickListener { checkForUpdates() }
+        binding.rowAbout.setOnClickListener { showAboutDialog() }
     }
 
     override fun onResume() {
         super.onResume()
-        binding.currentModelSummary.text =
-            "当前模型：${ModelConfigStore.currentModelDisplayName()}"
-        val listenerAccess =
-            SmartBookkeepingSettings.hasNotificationListenerAccess(requireContext())
-        if (listenerAccess && lastNotificationListenerAccess != true) {
-            SmartBookkeepingSettings.requestNotificationListenerRebind(requireContext())
-        }
-        lastNotificationListenerAccess = listenerAccess
-        refreshSmartBookkeepingState()
-        if (SmartBookkeepingSettings.hasPostNotificationsPermission(requireContext())) {
-            PaymentNotificationNotifier.updateSummary(requireContext())
-        }
-        if (
-            Build.VERSION.SDK_INT >= 33 &&
-            requireContext().checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) !=
-            PackageManager.PERMISSION_GRANTED &&
-            SmartBookkeepingSettings.isEnabled() &&
-            SmartBookkeepingSettings.hasNotificationListenerAccess(requireContext()) &&
-            !notificationPermissionPrompted
-        ) {
-            notificationPermissionPrompted = true
-            requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), REQUEST_NOTIFICATIONS)
-        }
+        refreshHomeState()
         resumePendingInstall()
     }
 
-    override fun onSaveInstanceState(outState: Bundle) {
-        super.onSaveInstanceState(outState)
-        outState.putBoolean(STATE_SMART_EXPANDED, smartExpanded)
-    }
-
-    private fun refreshSmartBookkeepingState() {
+    private fun refreshHomeState() {
         if (_binding == null) return
-        syncingSmartSwitches = true
-        binding.switchSmartEnabled.isChecked = SmartBookkeepingSettings.isEnabled()
-        binding.switchWechat.isChecked = SmartBookkeepingSettings.isAppEnabled(
-            SmartBookkeepingSettings.WECHAT_PACKAGE
-        )
-        binding.switchAlipay.isChecked = SmartBookkeepingSettings.isAppEnabled(
-            SmartBookkeepingSettings.ALIPAY_PACKAGE
-        )
-        syncingSmartSwitches = false
-
-        binding.notificationAccessStatus.text = if (
-            SmartBookkeepingSettings.hasNotificationListenerAccess(requireContext())
-        ) "已授权" else "未授权，点击设置"
-        binding.appNotificationStatus.text = paymentNotificationStatus()
-        binding.accessibilityAccessStatus.text = if (
-            SmartBookkeepingSettings.isAccessibilityServiceEnabled(requireContext())
-        ) {
-            "已开启，点击系统设置管理"
-        } else {
-            "未开启，点击授权"
-        }
-        val activePageApps = SmartBookkeepingSettings.enabledPageApps().count {
-            SmartBookkeepingSettings.isPackageInstalled(requireContext(), it)
-        }
-        binding.pageAppsStatus.text = "$activePageApps 个平台已启用"
-        val pendingCount = PendingBillService.count()
-        binding.pendingBillsCount.text = pendingCount.toString()
-        binding.rowPendingBills.visibility = if (pendingCount > 0) View.VISIBLE else View.GONE
+        val active = ModelConfigStore.getActiveModel()
+        binding.currentModelSummary.text = active?.provider?.name ?: "未配置"
+        binding.smartSummary.text =
+            if (SmartBookkeepingSettings.isEnabled()) "已开启" else "已关闭"
+        binding.pendingBillsCount.text = "${PendingBillService.count()} 笔"
         binding.merchantRulesCount.text =
-            MerchantRuleStore.all(requireContext()).size.toString()
-    }
-
-    private fun paymentNotificationStatus(): String {
-        val context = requireContext()
-        if (!SmartBookkeepingSettings.hasPostNotificationsPermission(context)) {
-            return "未授权，点击设置"
-        }
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return "已授权"
-        val manager = context.getSystemService(NotificationManager::class.java)
-        val channel = manager.getNotificationChannel(PaymentNotificationNotifier.CHANNEL_ID)
-            ?: return "未开启，点击设置"
-        return when {
-            channel.importance == NotificationManager.IMPORTANCE_NONE ->
-                "支付通知已关闭，点击设置"
-            channel.importance < NotificationManager.IMPORTANCE_HIGH ->
-                "横幅未开启，点击设置"
-            else -> "已开启，可点击调整横幅"
+            "${MerchantRuleStore.all(requireContext()).size} 条"
+        binding.versionText.text = BuildConfig.VERSION_NAME
+        if (!isBusy && binding.updateSubtitle.text.isNullOrEmpty()) {
+            binding.updateSubtitle.text = ""
         }
     }
 
-    private fun setSmartExpanded(expanded: Boolean, animate: Boolean = true) {
-        if (_binding == null) return
-        smartExpanded = expanded
-        binding.smartDetailsContainer.visibility = if (expanded) View.VISIBLE else View.GONE
-        binding.smartExpandChevron.contentDescription =
-            if (expanded) "收起智能记账设置" else "展开智能记账设置"
-        binding.smartExpandChevron.animate().cancel()
-        if (animate) {
-            binding.smartExpandChevron.animate()
-                .rotation(if (expanded) 180f else 0f)
-                .setDuration(180)
-                .start()
-        } else {
-            binding.smartExpandChevron.rotation = if (expanded) 180f else 0f
-        }
-    }
-
-    private fun ensureSmartBookkeepingPermissions() {
-        if (!SmartBookkeepingSettings.hasNotificationListenerAccess(requireContext())) {
-            runCatching {
-                startActivity(SmartBookkeepingSettings.notificationListenerSettingsIntent())
-            }
-            return
-        }
-        SmartBookkeepingSettings.requestNotificationListenerRebind(requireContext())
-        if (Build.VERSION.SDK_INT >= 33 &&
-            requireContext().checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) !=
-            PackageManager.PERMISSION_GRANTED
-        ) {
-            notificationPermissionPrompted = true
-            requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), REQUEST_NOTIFICATIONS)
-        }
-    }
-
-    private fun requestDisableSmartBookkeeping() {
-        val count = PendingBillService.count()
-        if (count == 0) {
-            SmartBookkeepingSettings.setEnabled(false)
-            refreshSmartBookkeepingState()
-            return
-        }
-
-        val dialog = MaterialAlertDialogBuilder(requireContext())
-            .setTitle("关闭智能记账？")
+    private fun showAboutDialog() {
+        MaterialAlertDialogBuilder(requireContext())
+            .setTitle("关于秒记")
             .setMessage(
-                "还有 $count 笔待确认账单。保留后仍可继续确认，但关闭期间不会识别新的支付通知和页面。"
+                "个人记账本 · 版本 ${BuildConfig.VERSION_NAME}\n\n" +
+                    "API Key 只保存在本机，不会上传到任何其它地方。"
             )
-            .setNeutralButton("取消", null)
-            .setNegativeButton("删除待确认") { _, _ ->
-                PendingBillService.deleteAll()
-                SmartBookkeepingSettings.setEnabled(false)
-                PaymentNotificationNotifier.cancelAll(requireContext())
-                refreshSmartBookkeepingState()
-            }
-            .setPositiveButton("保留待确认") { _, _ ->
-                SmartBookkeepingSettings.setEnabled(false)
-                refreshSmartBookkeepingState()
-            }
-            .create()
-        dialog.setOnShowListener {
-            dialog.getButton(android.content.DialogInterface.BUTTON_NEGATIVE)
-                ?.setTextColor(requireContext().getColor(R.color.danger))
-        }
-        dialog.setOnDismissListener {
-            refreshSmartBookkeepingState()
-        }
-        dialog.show()
+            .setPositiveButton("好", null)
+            .show()
     }
 
     private fun checkForUpdates() {
@@ -305,7 +105,7 @@ class SettingsFragment : Fragment(R.layout.fragment_settings) {
             return
         }
         isBusy = true
-        binding.updateSubtitle.text = "正在检查最新版本…"
+        binding.updateSubtitle.text = "检查中…"
         viewLifecycleOwner.lifecycleScope.launch {
             val result = withContext(Dispatchers.IO) {
                 runCatching { UpdateService.checkLatest(BuildConfig.VERSION_NAME) }
@@ -315,16 +115,16 @@ class SettingsFragment : Fragment(R.layout.fragment_settings) {
             result.onSuccess { check ->
                 when (check) {
                     is UpdateCheckResult.UpToDate -> {
-                        binding.updateSubtitle.text = "已是最新版本（v${check.latestVersion}）"
-                        showSnackbar(binding.root, "已是最新版本")
+                        binding.updateSubtitle.text = ""
+                        showSnackbar(binding.root, "已是最新版本（v${check.latestVersion}）")
                     }
                     is UpdateCheckResult.Available -> {
-                        binding.updateSubtitle.text = "发现新版本 v${check.info.version}"
+                        binding.updateSubtitle.text = "发现 v${check.info.version}"
                         showUpdateDialog(check.info)
                     }
                 }
             }.onFailure { e ->
-                binding.updateSubtitle.text = "检查更新失败，点击重试"
+                binding.updateSubtitle.text = ""
                 showSnackbar(binding.root, e.message ?: "检查更新失败")
             }
         }
@@ -348,7 +148,7 @@ class SettingsFragment : Fragment(R.layout.fragment_settings) {
     private fun downloadAndInstall(info: UpdateInfo) {
         if (isBusy) return
         isBusy = true
-        binding.updateSubtitle.text = "正在下载更新 v${info.version}…"
+        binding.updateSubtitle.text = "下载中…"
         val appContext = requireContext().applicationContext
         val mainHandler = Handler(Looper.getMainLooper())
         viewLifecycleOwner.lifecycleScope.launch {
@@ -357,19 +157,19 @@ class SettingsFragment : Fragment(R.layout.fragment_settings) {
                     UpdateService.downloadApk(appContext, info) { percent ->
                         mainHandler.post {
                             if (_binding != null) {
-                                binding.updateSubtitle.text = "正在下载更新 $percent%"
+                                binding.updateSubtitle.text = "下载 $percent%"
                             }
                         }
                     }
                 }
                 if (_binding == null) return@launch
                 isBusy = false
-                binding.updateSubtitle.text = "下载完成，准备安装…"
+                binding.updateSubtitle.text = "准备安装…"
                 startInstall(apk.absolutePath)
             } catch (e: Exception) {
                 if (_binding == null) return@launch
                 isBusy = false
-                binding.updateSubtitle.text = "下载失败，点击重试"
+                binding.updateSubtitle.text = ""
                 showSnackbar(binding.root, e.message ?: "下载失败")
             }
         }
@@ -382,7 +182,7 @@ class SettingsFragment : Fragment(R.layout.fragment_settings) {
         if (canInstall) {
             startInstall(apkPath)
         } else {
-            binding.updateSubtitle.text = "请在系统设置中允许安装未知应用后返回"
+            binding.updateSubtitle.text = "待允许安装"
         }
     }
 
@@ -392,7 +192,7 @@ class SettingsFragment : Fragment(R.layout.fragment_settings) {
             !context.packageManager.canRequestPackageInstalls()
         ) {
             pendingInstallApk = apkPath
-            binding.updateSubtitle.text = "请先允许「秒记」安装未知应用"
+            binding.updateSubtitle.text = "允许未知来源"
             try {
                 startActivity(
                     Intent(
@@ -409,7 +209,8 @@ class SettingsFragment : Fragment(R.layout.fragment_settings) {
         pendingInstallApk = null
         val apkFile = File(apkPath)
         if (!apkFile.exists()) {
-            binding.updateSubtitle.text = "安装包不存在，请重新检查更新"
+            binding.updateSubtitle.text = ""
+            showSnackbar(binding.root, "安装包不存在，请重新检查更新")
             return
         }
         try {
@@ -423,9 +224,10 @@ class SettingsFragment : Fragment(R.layout.fragment_settings) {
                 addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
             }
             startActivity(intent)
-            binding.updateSubtitle.text = "已打开安装程序"
+            binding.updateSubtitle.text = ""
+            showSnackbar(binding.root, "已打开安装程序")
         } catch (e: Exception) {
-            binding.updateSubtitle.text = "无法打开安装程序"
+            binding.updateSubtitle.text = ""
             showSnackbar(binding.root, "无法打开安装程序：${e.message ?: "未知错误"}")
         }
     }
@@ -434,10 +236,5 @@ class SettingsFragment : Fragment(R.layout.fragment_settings) {
         super.onDestroyView()
         isBusy = false
         _binding = null
-    }
-
-    companion object {
-        private const val REQUEST_NOTIFICATIONS = 4001
-        private const val STATE_SMART_EXPANDED = "smart_expanded"
     }
 }
