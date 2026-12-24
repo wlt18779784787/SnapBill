@@ -2,13 +2,13 @@
 
 个人安卓记账 App：输入一句话或拍/选一张账单图片，由模型解析出金额、分类、时间并保存到本机 SQLite。界面采用 Apple 风格的全量 Soft Focus 设计，以暖纸色为底、`#176BFF` 为通用主题蓝，底部导航使用严格的 `#1E75E8` 专用强调色与中性白/灰 Liquid Glass 材质。
 
-当前版本：**v1.0.22**（`versionCode 23`，`minSdk 24`，`targetSdk 35`，包名 `org.snapbill.app`）。
+当前版本：**v1.0.23**（`versionCode 24`，`minSdk 24`，`targetSdk 35`，包名 `org.snapbill.app`）。
 
 ## 下载
 
-- **GitHub Release（推荐）**：https://github.com/wlt18779784787/SnapBill/releases/download/v1.0.22/miaojii-v1.0.22.apk
-- **raw 镜像（国内备用）**：https://raw.githubusercontent.com/wlt18779784787/SnapBill/update-channel/miaojii-v1.0.22.apk
-- **GitHub Pages 镜像**：https://wlt18779784787.github.io/SnapBill/miaojii-v1.0.22.apk
+- **GitHub Release（推荐）**：https://github.com/wlt18779784787/SnapBill/releases/download/v1.0.23/miaojii-v1.0.23.apk
+- **raw 镜像（国内备用）**：https://raw.githubusercontent.com/wlt18779784787/SnapBill/update-channel/miaojii-v1.0.23.apk
+- **GitHub Pages 镜像**：https://wlt18779784787.github.io/SnapBill/miaojii-v1.0.23.apk
 - **更新清单**：https://raw.githubusercontent.com/wlt18779784787/SnapBill/update-channel/latest.json
 
 Debug 与 Release 使用同一签名，后续版本可直接覆盖升级。安装包只包含 Android 原生实现，不依赖外部服务即可完成本地记账。
@@ -59,7 +59,7 @@ Debug 与 Release 使用同一签名，后续版本可直接覆盖升级。安�
 - **中性 Liquid Glass**：Dock 主胶囊与独立加号只使用中性白 / 灰半透明渐变、白色镜面边框与中性投影，不包含任何蓝色渐变。
 - **Dock 结构**：左侧三槽胶囊（账单 / 洞察 / 设置）+ 右侧独立 `64dp` 圆形加号；选中白玻璃胶囊支持弹簧滑动、拖动擦选、最大 `1.18` 倍横向拉伸和松手吸附。
 - **内容穿透**：三张根页面列表底部预留安全空间并设置 `clipToPadding=false`，内容可滚动到玻璃 Dock 下方。
-- **动效与反馈**：主要按钮按压缩放回弹，分段控件滑动过渡，快捷分类采用一枚滑动玻璃胶囊连续着色，账单行左滑 1:1 跟手并在越界时提供橡胶阻力；Dock 玻璃静态材质预渲染、静止后停止逐帧刷新，页面标题、卡片与列表从上方 18dp 处依次淡入、缩放并弹性归位，Sheet 统一从底部滑入并贴合安全区。
+- **动效与反馈**：主要按钮按压缩放回弹，分段控件滑动过渡，快捷分类采用一枚滑动玻璃胶囊连续着色，账单行左滑 1:1 跟手并在越界时提供橡胶阻力；Dock 玻璃静态材质预渲染、静止后停止逐帧刷新，Sheet 统一从底部滑入并贴合安全区。
 - **圆角层次**：设置卡片、分组行、图标容器与所有子设置页统一采用圆角轮廓，按压反馈不会穿透父卡片圆角。
 - **自动更新提示**：启动后在后台检查 `update-channel` 清单；发现新版本会从底部唤起液态玻璃更新面板，展示版本、发布说明与安装包大小，支持进度下载、SHA-256 与签名校验、未知来源权限返回后续接安装。静默检查失败不会打扰用户，设置页仍可手动检查。
 - **深浅主题**：暖纸底 `#F3F1EB`、深墨总览卡与语义色（薄荷绿 / 珊瑚红 / 金色）在深色模式下同步适配。
@@ -133,7 +133,7 @@ app/build/outputs/apk/release/app-release.apk
 推送到 `master` / `main` / `android-native` 分支或推送 `v*` tag 时，`Build Android APK` workflow 会：
 
 1. 构建 Debug APK 并上传 Actions Artifact；
-2. 遇到 `v*` tag 时创建或更新 GitHub Release，并上传 `miaojii-v1.0.22.apk`；
+2. 遇到 `v*` tag 时创建或更新 GitHub Release，并上传 `miaojii-v1.0.23.apk`；
 3. 同步生成 `update-channel` 分支的 APK、`index.html` 与 `latest.json`。
 
 ## 设计稿
