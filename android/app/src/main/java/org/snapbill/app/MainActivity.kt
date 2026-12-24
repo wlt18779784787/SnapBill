@@ -20,12 +20,14 @@ import org.snapbill.app.ui.bills.PendingBillEditFragment
 import org.snapbill.app.ui.bills.PendingBillsFragment
 import org.snapbill.app.ui.insights.InsightsFragment
 import org.snapbill.app.ui.settings.SettingsFragment
+import org.snapbill.app.ui.update.UpdateCoordinator
 import org.snapbill.app.util.formatMoney
 
 class MainActivity : AppCompatActivity() {
 
     private lateinit var binding: ActivityMainBinding
     private var activeTab = 0
+    private lateinit var updateCoordinator: UpdateCoordinator
 
     override fun onCreate(savedInstanceState: Bundle?) {
         applyStoredTheme()
@@ -42,10 +44,14 @@ class MainActivity : AppCompatActivity() {
         supportFragmentManager.addOnBackStackChangedListener {
             updateDockVisibility()
         }
+        updateCoordinator = UpdateCoordinator(this, binding.root)
 
         showRootTab(activeTab, immediate = true)
         updateDockVisibility()
         window.decorView.post { handleNotificationIntent(intent) }
+        if (savedInstanceState == null) {
+            window.decorView.postDelayed({ updateCoordinator.checkSilently() }, 900L)
+        }
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
@@ -57,6 +63,20 @@ class MainActivity : AppCompatActivity() {
         super.onNewIntent(intent)
         setIntent(intent)
         handleNotificationIntent(intent)
+    }
+
+    override fun onResume() {
+        super.onResume()
+        updateCoordinator.resumePendingInstall()
+    }
+
+    override fun onDestroy() {
+        updateCoordinator.dispose()
+        super.onDestroy()
+    }
+
+    fun showUpdatePrompt(info: org.snapbill.app.service.UpdateInfo, force: Boolean = true) {
+        updateCoordinator.showPrompt(info, force)
     }
 
     private fun handleNotificationIntent(intent: android.content.Intent?) {
@@ -242,13 +262,13 @@ class MainActivity : AppCompatActivity() {
         val message = if (bills.size == 1) {
             val bill = bills.first()
             val categoryText = if (bill.subcategory.isBlank()) bill.category
-            else "${bill.category} · ${bill.subcategory}"
-            "已保存：$categoryText ${formatMoney(bill.amount)}"
+            else "${bill.category} ? ${bill.subcategory}"
+            "????$categoryText ${formatMoney(bill.amount)}"
         } else {
-            "已保存 ${bills.size} 笔账单 · ${formatMoney(bills.sumOf { it.amount })}"
+            "??? ${bills.size} ??? ? ${formatMoney(bills.sumOf { it.amount })}"
         }
         Snackbar.make(binding.root, message, Snackbar.LENGTH_LONG)
-            .setAction("查看") {
+            .setAction("??") {
                 if (bills.size == 1) {
                     openDetail(BillEditFragment.newInstance(bills.first().id))
                 } else {

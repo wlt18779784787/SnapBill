@@ -1,16 +1,9 @@
 package org.snapbill.app.ui.settings
 
-import android.content.Intent
 import android.content.res.Configuration
-import android.net.Uri
-import android.os.Build
 import android.os.Bundle
-import android.os.Handler
-import android.os.Looper
-import android.provider.Settings as AndroidSettings
 import android.view.View
 import androidx.core.content.ContextCompat
-import androidx.core.content.FileProvider
 import androidx.core.widget.ImageViewCompat
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.lifecycleScope
@@ -30,12 +23,9 @@ import org.snapbill.app.service.UpdateCheckResult
 import org.snapbill.app.service.UpdateInfo
 import org.snapbill.app.service.UpdateService
 import org.snapbill.app.ui.bills.PendingBillsFragment
-import org.snapbill.app.ui.confirmAction
 import org.snapbill.app.ui.export.ExportFragment
 import org.snapbill.app.util.installPressScale
 import org.snapbill.app.util.showSnackbar
-import java.io.File
-import java.util.Locale
 
 class SettingsFragment : Fragment(R.layout.fragment_settings) {
 
@@ -43,7 +33,6 @@ class SettingsFragment : Fragment(R.layout.fragment_settings) {
     private val binding get() = _binding!!
 
     private var isBusy = false
-    private var pendingInstallApk: String? = null
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
@@ -87,7 +76,6 @@ class SettingsFragment : Fragment(R.layout.fragment_settings) {
     override fun onResume() {
         super.onResume()
         refreshHomeState()
-        resumePendingInstall()
     }
 
     private fun refreshHomeState() {
@@ -103,18 +91,18 @@ class SettingsFragment : Fragment(R.layout.fragment_settings) {
             )
         )
         binding.btnTheme.setImageResource(if (dark) R.drawable.ic_sun else R.drawable.ic_moon)
-        binding.btnTheme.contentDescription = if (dark) "切换到浅色主题" else "切换到深色主题"
+        binding.btnTheme.contentDescription = if (dark) "???????" else "???????"
         binding.rowModelConfig.alpha = if (active == null) 0.72f else 1f
         val model = ModelConfigStore.getModelName(active?.provider?.id.orEmpty())
         binding.currentModelSummary.text = if (active == null) {
-            "未配置，点击添加识别模型"
+            "????????????"
         } else {
-            "${active.provider.name} · $model"
+            "${active.provider.name} ? $model"
         }
         binding.currentModelCapability.text = when {
-            active == null -> "未启用"
-            active.provider.supportsVision -> "可看图"
-            else -> "仅文字"
+            active == null -> "???"
+            active.provider.supportsVision -> "???"
+            else -> "???"
         }
 
         val smartEnabled = SmartBookkeepingSettings.isEnabled()
@@ -122,7 +110,7 @@ class SettingsFragment : Fragment(R.layout.fragment_settings) {
             SmartBookkeepingSettings.WECHAT_PACKAGE,
             SmartBookkeepingSettings.ALIPAY_PACKAGE
         ).count { SmartBookkeepingSettings.isAppEnabled(it) }
-        binding.smartSummary.text = if (smartEnabled) "已开启" else "已关闭"
+        binding.smartSummary.text = if (smartEnabled) "???" else "???"
         binding.smartSummary.setTextColor(
             ContextCompat.getColor(
                 requireContext(),
@@ -130,28 +118,28 @@ class SettingsFragment : Fragment(R.layout.fragment_settings) {
             )
         )
         binding.smartSubtitle.text = if (smartEnabled) {
-            "$sourceCount 个来源正在监听"
+            "$sourceCount ???????"
         } else {
-            "已暂停自动识别"
+            "???????"
         }
-        binding.pendingBillsCount.text = "${PendingBillService.count()} 笔"
-        binding.merchantRulesCount.text = "${MerchantRuleStore.all(requireContext()).size} 条"
+        binding.pendingBillsCount.text = "${PendingBillService.count()} ?"
+        binding.merchantRulesCount.text = "${MerchantRuleStore.all(requireContext()).size} ?"
         val platforms = SmartBookkeepingSettings.enabledPageApps().count {
             SmartBookkeepingSettings.isPackageInstalled(requireContext(), it)
         }
-        binding.platformsCount.text = "$platforms 个"
+        binding.platformsCount.text = "$platforms ?"
         binding.versionText.text = BuildConfig.VERSION_NAME
         binding.versionFooter.text =
-            "版本 ${BuildConfig.VERSION_NAME} · 为每天几秒钟的记录而设计"
+            "?? ${BuildConfig.VERSION_NAME} ? ????????????"
     }
 
     private fun checkForUpdates() {
         if (isBusy) {
-            showSnackbar(binding.root, "正在处理，请稍候")
+            showSnackbar(binding.root, "????????")
             return
         }
         isBusy = true
-        binding.updateSubtitle.text = "检查中…"
+        binding.updateSubtitle.text = "????"
         viewLifecycleOwner.lifecycleScope.launch {
             val result = withContext(Dispatchers.IO) {
                 runCatching { UpdateService.checkLatest(BuildConfig.VERSION_NAME) }
@@ -161,122 +149,23 @@ class SettingsFragment : Fragment(R.layout.fragment_settings) {
             result.onSuccess { check ->
                 when (check) {
                     is UpdateCheckResult.UpToDate -> {
-                        binding.updateSubtitle.text = "当前已是最新版本"
-                        showSnackbar(binding.root, "已是最新版本（v${check.latestVersion}）")
+                        binding.updateSubtitle.text = "????????"
+                        showSnackbar(binding.root, "???????v${check.latestVersion}?")
                     }
                     is UpdateCheckResult.Available -> {
-                        binding.updateSubtitle.text = "发现 v${check.info.version}"
-                        showUpdateDialog(check.info)
+                        binding.updateSubtitle.text = "?? v${check.info.version}"
+                        showUpdatePrompt(check.info)
                     }
                 }
             }.onFailure { e ->
-                binding.updateSubtitle.text = "检查失败，点击重试"
-                showSnackbar(binding.root, e.message ?: "检查更新失败")
+                binding.updateSubtitle.text = "?????????"
+                showSnackbar(binding.root, e.message ?: "??????")
             }
         }
     }
 
-    private fun showUpdateDialog(info: UpdateInfo) {
-        val notes = info.releaseNotes.ifBlank { "修复问题并优化体验。" }.take(600)
-        val sizeLine = if (info.size > 0L) {
-            String.format(Locale.US, "\n\n安装包大小：%.1f MB", info.size / 1024.0 / 1024.0)
-        } else {
-            ""
-        }
-        confirmAction(
-            title = "发现新版本 v${info.version}",
-            message = notes + sizeLine,
-            action = "立即更新"
-        ) {
-            downloadAndInstall(info)
-        }
-    }
-
-    private fun downloadAndInstall(info: UpdateInfo) {
-        if (isBusy) return
-        isBusy = true
-        binding.updateSubtitle.text = "下载中…"
-        val appContext = requireContext().applicationContext
-        val mainHandler = Handler(Looper.getMainLooper())
-        viewLifecycleOwner.lifecycleScope.launch {
-            try {
-                val apk = withContext(Dispatchers.IO) {
-                    UpdateService.downloadApk(appContext, info) { percent ->
-                        mainHandler.post {
-                            if (_binding != null) {
-                                binding.updateSubtitle.text = "下载 $percent%"
-                            }
-                        }
-                    }
-                }
-                if (_binding == null) return@launch
-                isBusy = false
-                binding.updateSubtitle.text = "准备安装…"
-                startInstall(apk.absolutePath)
-            } catch (e: Exception) {
-                if (_binding == null) return@launch
-                isBusy = false
-                binding.updateSubtitle.text = "下载失败，点击重试"
-                showSnackbar(binding.root, e.message ?: "下载失败")
-            }
-        }
-    }
-
-    private fun resumePendingInstall() {
-        val apkPath = pendingInstallApk ?: return
-        val canInstall = Build.VERSION.SDK_INT < Build.VERSION_CODES.O ||
-            requireContext().packageManager.canRequestPackageInstalls()
-        if (canInstall) {
-            startInstall(apkPath)
-        } else {
-            binding.updateSubtitle.text = "待允许安装"
-        }
-    }
-
-    private fun startInstall(apkPath: String) {
-        val context = requireContext()
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O &&
-            !context.packageManager.canRequestPackageInstalls()
-        ) {
-            pendingInstallApk = apkPath
-            binding.updateSubtitle.text = "允许未知来源"
-            try {
-                startActivity(
-                    Intent(
-                        AndroidSettings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
-                        Uri.parse("package:${context.packageName}")
-                    )
-                )
-            } catch (e: Exception) {
-                showSnackbar(binding.root, "无法打开系统设置，请手动允许安装未知应用")
-            }
-            return
-        }
-
-        pendingInstallApk = null
-        val apkFile = File(apkPath)
-        if (!apkFile.exists()) {
-            binding.updateSubtitle.text = "检查是否有新版本"
-            showSnackbar(binding.root, "安装包不存在，请重新检查更新")
-            return
-        }
-        try {
-            val uri = FileProvider.getUriForFile(
-                context,
-                "${context.packageName}.fileprovider",
-                apkFile
-            )
-            val intent = Intent(Intent.ACTION_VIEW).apply {
-                setDataAndType(uri, "application/vnd.android.package-archive")
-                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
-            }
-            startActivity(intent)
-            binding.updateSubtitle.text = "检查是否有新版本"
-            showSnackbar(binding.root, "已打开安装程序")
-        } catch (e: Exception) {
-            binding.updateSubtitle.text = "检查是否有新版本"
-            showSnackbar(binding.root, "无法打开安装程序：${e.message ?: "未知错误"}")
-        }
+    private fun showUpdatePrompt(info: UpdateInfo) {
+        (activity as? MainActivity)?.showUpdatePrompt(info, force = true)
     }
 
     override fun onDestroyView() {
