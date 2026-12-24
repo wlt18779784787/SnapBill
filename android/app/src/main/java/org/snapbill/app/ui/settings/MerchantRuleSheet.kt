@@ -1,6 +1,5 @@
 package org.snapbill.app.ui.settings
 
-import android.graphics.Color
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
@@ -8,7 +7,6 @@ import android.view.ViewGroup
 import androidx.core.os.bundleOf
 import androidx.core.widget.doAfterTextChanged
 import androidx.fragment.app.setFragmentResult
-import com.google.android.material.bottomsheet.BottomSheetBehavior
 import com.google.android.material.bottomsheet.BottomSheetDialog
 import com.google.android.material.bottomsheet.BottomSheetDialogFragment
 import org.snapbill.app.R
@@ -21,6 +19,7 @@ import org.snapbill.app.ui.confirmAction
 import org.snapbill.app.util.categoryIcon
 import org.snapbill.app.util.color
 import org.snapbill.app.util.installPressScale
+import org.snapbill.app.util.installLiquidSheetMotion
 import org.snapbill.app.util.tint
 
 class MerchantRuleSheet : BottomSheetDialogFragment() {
@@ -108,10 +107,7 @@ class MerchantRuleSheet : BottomSheetDialogFragment() {
 
     override fun onStart() {
         super.onStart()
-        val dialog = dialog as? BottomSheetDialog ?: return
-        dialog.findViewById<View>(com.google.android.material.R.id.design_bottom_sheet)
-            ?.setBackgroundColor(Color.TRANSPARENT)
-        dialog.behavior.state = BottomSheetBehavior.STATE_EXPANDED
+        installLiquidSheetMotion(expanded = true)
     }
 
     private fun renderCategories() {

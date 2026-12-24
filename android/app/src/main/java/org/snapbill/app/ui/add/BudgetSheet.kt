@@ -1,12 +1,10 @@
 package org.snapbill.app.ui.add
 
-import android.graphics.Color
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import androidx.core.widget.doAfterTextChanged
-import com.google.android.material.bottomsheet.BottomSheetBehavior
 import com.google.android.material.bottomsheet.BottomSheetDialog
 import com.google.android.material.bottomsheet.BottomSheetDialogFragment
 import org.snapbill.app.data.BillService
@@ -14,6 +12,7 @@ import org.snapbill.app.data.BudgetStore
 import org.snapbill.app.data.Period
 import org.snapbill.app.databinding.DialogSetBudgetBinding
 import org.snapbill.app.util.installPressScale
+import org.snapbill.app.util.installLiquidSheetMotion
 import java.util.Locale
 import kotlin.math.abs
 import kotlin.math.roundToLong
@@ -110,10 +109,7 @@ class BudgetSheet : BottomSheetDialogFragment() {
 
     override fun onStart() {
         super.onStart()
-        val dialog = dialog as? BottomSheetDialog ?: return
-        dialog.findViewById<View>(com.google.android.material.R.id.design_bottom_sheet)
-            ?.setBackgroundColor(Color.TRANSPARENT)
-        dialog.behavior.state = BottomSheetBehavior.STATE_EXPANDED
+        installLiquidSheetMotion(expanded = true)
     }
 
     override fun onDismiss(container: android.content.DialogInterface) {

@@ -7,13 +7,13 @@ import android.view.ViewGroup
 import androidx.core.os.bundleOf
 import androidx.recyclerview.widget.GridLayoutManager
 import androidx.recyclerview.widget.RecyclerView
-import com.google.android.material.bottomsheet.BottomSheetBehavior
 import com.google.android.material.bottomsheet.BottomSheetDialogFragment
 import org.snapbill.app.data.Period
 import org.snapbill.app.data.PeriodMode
 import org.snapbill.app.databinding.ItemPeriodCellBinding
 import org.snapbill.app.databinding.SheetPeriodPickerBinding
 import org.snapbill.app.util.installPressScale
+import org.snapbill.app.util.installLiquidSheetMotion
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Locale
@@ -84,8 +84,7 @@ class PeriodPickerSheet : BottomSheetDialogFragment() {
 
     override fun onStart() {
         super.onStart()
-        (dialog as? com.google.android.material.bottomsheet.BottomSheetDialog)
-            ?.behavior?.state = BottomSheetBehavior.STATE_EXPANDED
+        installLiquidSheetMotion(expanded = true)
     }
 
     private fun shiftMonth(delta: Int) {

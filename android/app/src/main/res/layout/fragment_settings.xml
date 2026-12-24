@@ -131,6 +131,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:background="@drawable/bg_mirror_card"
+                android:clipToOutline="true"
                 android:orientation="vertical">
 
                 <LinearLayout
@@ -285,6 +286,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:background="@drawable/bg_mirror_card"
+                android:clipToOutline="true"
                 android:orientation="vertical">
 
                 <LinearLayout
@@ -496,7 +498,8 @@
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:background="@drawable/bg_mirror_card">
+                android:background="@drawable/bg_mirror_card"
+                android:clipToOutline="true">
 
                 <LinearLayout
                     android:id="@+id/rowPlatforms"
@@ -569,6 +572,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:background="@drawable/bg_mirror_card"
+                android:clipToOutline="true"
                 android:orientation="vertical">
 
                 <LinearLayout

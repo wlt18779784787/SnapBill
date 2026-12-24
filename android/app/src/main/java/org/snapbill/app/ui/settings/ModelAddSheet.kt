@@ -5,7 +5,6 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.GridLayout
-import com.google.android.material.bottomsheet.BottomSheetBehavior
 import com.google.android.material.bottomsheet.BottomSheetDialog
 import androidx.core.os.bundleOf
 import com.google.android.material.bottomsheet.BottomSheetDialogFragment
@@ -16,6 +15,7 @@ import org.snapbill.app.data.ModelProviders
 import org.snapbill.app.databinding.ItemAddModelTileBinding
 import org.snapbill.app.databinding.SheetAddModelBinding
 import org.snapbill.app.util.installPressScale
+import org.snapbill.app.util.installLiquidSheetMotion
 
 class ModelAddSheet : BottomSheetDialogFragment() {
 
@@ -112,10 +112,7 @@ class ModelAddSheet : BottomSheetDialogFragment() {
 
     override fun onStart() {
         super.onStart()
-        val sheet = dialog as? BottomSheetDialog ?: return
-        sheet.findViewById<View>(com.google.android.material.R.id.design_bottom_sheet)
-            ?.setBackgroundColor(android.graphics.Color.TRANSPARENT)
-        sheet.behavior.state = BottomSheetBehavior.STATE_EXPANDED
+        installLiquidSheetMotion(expanded = true)
     }
 
     override fun onDestroyView() {

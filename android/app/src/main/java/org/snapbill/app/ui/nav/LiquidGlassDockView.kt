@@ -1,6 +1,8 @@
 package org.snapbill.app.ui.nav
 
 import android.content.Context
+import android.content.res.Configuration
+import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
@@ -9,7 +11,6 @@ import android.graphics.RadialGradient
 import android.graphics.RectF
 import android.graphics.Shader
 import android.graphics.Typeface
-import android.content.res.Configuration
 import android.util.AttributeSet
 import android.util.TypedValue
 import android.view.MotionEvent
@@ -83,9 +84,11 @@ class LiquidGlassDockView @JvmOverloads constructor(
     private val dim = ContextCompat.getColor(context, R.color.dock_dim)
     private var accent = ContextCompat.getColor(context, R.color.dock_blue)
     private var darkMode = false
+    private var mainGlassBitmap: Bitmap? = null
+    private var thumbBitmap: Bitmap? = null
+    private var addBitmap: Bitmap? = null
+    private var mainGlassRect = RectF()
     private val labels = listOf("账单", "洞察", "设置")
-    private val shimmer = Spring(0f, stiffness = 2.2f, damping = 5.2f)
-    private var shimmerDirection = 1f
 
     private var selectedIndex = 0
     private var hoverIndex = -1
@@ -111,18 +114,17 @@ class LiquidGlassDockView @JvmOverloads constructor(
             val dt = if (lastFrameNs == 0L) 0.016f
             else ((frameTimeNanos - lastFrameNs) / 1_000_000_000f).coerceIn(0.001f, 0.032f)
             lastFrameNs = frameTimeNanos
-            indicator.step(dt)
-            press.step(dt)
-            stretch.step(dt)
-            addPress.step(dt)
-            shimmer.step(dt)
-            if (shimmer.settled) {
-                shimmerDirection = -shimmerDirection
-                shimmer.target = abs(shimmer.target) + shimmerDirection * 1f
+            val steps = (dt * 120f).toInt().coerceIn(1, 4)
+            val step = dt / steps
+            repeat(steps) {
+                indicator.step(step)
+                press.step(step)
+                stretch.step(step)
+                addPress.step(step)
             }
             invalidate()
             if (touchActive || !indicator.settled || !press.settled ||
-                !stretch.settled || !addPress.settled || !shimmer.settled
+                !stretch.settled || !addPress.settled
             ) {
                 android.view.Choreographer.getInstance().postFrameCallback(this)
             } else {
@@ -133,19 +135,17 @@ class LiquidGlassDockView @JvmOverloads constructor(
     }
 
     init {
-        setLayerType(LAYER_TYPE_SOFTWARE, null)
         isClickable = true
         isFocusable = true
         contentDescription = "账单，洞察，设置，右侧加号记一笔"
         syncThemeColors()
-        shimmer.snapTo(0f)
-        shimmer.target = 1f
     }
 
     private fun syncThemeColors() {
         darkMode = (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==
             Configuration.UI_MODE_NIGHT_YES
         accent = ContextCompat.getColor(context, R.color.dock_blue)
+        recycleGlassCache()
         invalidate()
     }
 
@@ -204,6 +204,7 @@ class LiquidGlassDockView @JvmOverloads constructor(
 
     override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
         super.onSizeChanged(w, h, oldw, oldh)
+        rebuildGlassCache()
         indicator.snapTo(slotCenter(selectedIndex))
         dragCenter = indicator.value
         stretch.snapTo(1f)
@@ -216,14 +217,66 @@ class LiquidGlassDockView @JvmOverloads constructor(
         super.onDraw(canvas)
         if (width <= 0 || height <= 0) return
         val main = mainRect()
-        val mainRadius = main.height() / 2f
-        capsulePath.reset()
-        capsulePath.addRoundRect(main, mainRadius, mainRadius, Path.Direction.CW)
-
-        drawMainGlass(canvas, main, mainRadius)
+        val cached = mainGlassBitmap
+        if (cached != null && !cached.isRecycled) {
+            canvas.drawBitmap(cached, null, mainGlassRect, null)
+        } else {
+            val mainRadius = main.height() / 2f
+            capsulePath.reset()
+            capsulePath.addRoundRect(main, mainRadius, mainRadius, Path.Direction.CW)
+            drawMainGlass(canvas, main, mainRadius)
+        }
         drawThumb(canvas, main)
         drawIconsAndLabels(canvas, main)
         drawAddButton(canvas)
+    }
+
+    private fun recycleGlassCache() {
+        mainGlassBitmap?.recycle()
+        thumbBitmap?.recycle()
+        addBitmap?.recycle()
+        mainGlassBitmap = null
+        thumbBitmap = null
+        addBitmap = null
+    }
+
+    private fun rebuildGlassCache() {
+        if (width <= 0 || height <= 0) return
+        recycleGlassCache()
+        val main = mainRect()
+        val pad = dp(18f).toInt()
+        val mainW = main.width().toInt().coerceAtLeast(1) + pad * 2
+        val mainH = main.height().toInt().coerceAtLeast(1) + pad * 2
+        mainGlassBitmap = Bitmap.createBitmap(mainW, mainH, Bitmap.Config.ARGB_8888).also { bmp ->
+            val c = Canvas(bmp)
+            val local = RectF(pad.toFloat(), pad.toFloat(), pad + main.width(), pad + main.height())
+            val radius = local.height() / 2f
+            capsulePath.reset()
+            capsulePath.addRoundRect(local, radius, radius, Path.Direction.CW)
+            drawMainGlass(c, local, radius)
+        }
+        mainGlassRect.set(main.left - pad, main.top - pad, main.right + pad, main.bottom + pad)
+
+        val slot = slotWidth().coerceAtLeast(1f)
+        val thumbW = (slot * 1.18f).toInt().coerceAtLeast(1) + pad * 2
+        val thumbH = (main.height() - dp(12f)).toInt().coerceAtLeast(1) + pad * 2
+        thumbBitmap = Bitmap.createBitmap(thumbW, thumbH, Bitmap.Config.ARGB_8888).also { bmp ->
+            val c = Canvas(bmp)
+            val local = RectF(pad.toFloat(), pad.toFloat(), pad + slot * 1.18f, pad + main.height() - dp(12f))
+            drawThumbSurface(c, local)
+        }
+
+        val addSize = dp(64f)
+        val addPad = dp(18f).toInt()
+        val addW = addSize.toInt() + addPad * 2
+        addBitmap = Bitmap.createBitmap(addW, addW, Bitmap.Config.ARGB_8888).also { bmp ->
+            val c = Canvas(bmp)
+            val local = RectF(
+                addPad.toFloat(), addPad.toFloat(),
+                addPad + addSize, addPad + addSize
+            )
+            drawAddSurface(c, local)
+        }
     }
 
     private fun drawMainGlass(canvas: Canvas, main: RectF, radius: Float) {
@@ -251,18 +304,16 @@ class LiquidGlassDockView @JvmOverloads constructor(
 
         canvas.save()
         canvas.clipPath(capsulePath)
-        val drift = shimmer.value.coerceIn(0f, 1f)
-        val shimmerLeft = main.left + main.width() * (0.02f + 0.22f * drift)
         shimmerRect.set(
-            shimmerLeft,
-            main.top - dp(24f),
-            (shimmerLeft + main.width() * 0.62f).coerceAtMost(main.right),
-            main.top + dp(30f)
+            main.left + main.width() * 0.18f,
+            main.top - dp(26f),
+            main.left + main.width() * 0.78f,
+            main.top + dp(28f)
         )
         highlightPaint.shader = RadialGradient(
             shimmerRect.centerX(), shimmerRect.centerY(), shimmerRect.width() * 0.52f,
             intArrayOf(
-                Color.argb(if (darkMode) 38 else 76, 255, 255, 255),
+                Color.argb(if (darkMode) 38 else 72, 255, 255, 255),
                 Color.argb(0, 255, 255, 255)
             ),
             floatArrayOf(0f, 1f),
@@ -297,21 +348,33 @@ class LiquidGlassDockView @JvmOverloads constructor(
         val pressedScale = press.value.coerceIn(0.92f, 1f)
         val thumbW = slot * pressedScale * stretch.value.coerceIn(1f, 1.18f)
         val thumbH = (main.height() - dp(12f)) * pressedScale
-        val left = activeCenter - thumbW / 2f
-        val top = main.centerY() - thumbH / 2f
-        thumbRect.set(left, top, left + thumbW, top + thumbH)
-        val r = thumbH / 2f
+        val pad = dp(18f)
+        val dst = RectF(
+            activeCenter - thumbW / 2f - pad,
+            main.centerY() - thumbH / 2f - pad,
+            activeCenter + thumbW / 2f + pad,
+            main.centerY() + thumbH / 2f + pad
+        )
+        val cached = thumbBitmap
+        if (cached != null && !cached.isRecycled) {
+            canvas.drawBitmap(cached, null, dst, null)
+        } else {
+            thumbRect.set(dst.left + pad, dst.top + pad, dst.right - pad, dst.bottom - pad)
+            drawThumbSurface(canvas, thumbRect)
+        }
+    }
 
+    private fun drawThumbSurface(canvas: Canvas, rectF: RectF) {
+        val r = rectF.height() / 2f
         thumbShadowPaint.color = Color.argb(if (darkMode) 56 else 24, 0, 0, 0)
         thumbShadowPaint.setShadowLayer(
             dp(7f), 0f, dp(4f),
             Color.argb(if (darkMode) 76 else 34, 0, 0, 0)
         )
-        canvas.drawRoundRect(thumbRect, r, r, thumbShadowPaint)
+        canvas.drawRoundRect(rectF, r, r, thumbShadowPaint)
         thumbShadowPaint.clearShadowLayer()
-
         thumbPaint.shader = android.graphics.LinearGradient(
-            thumbRect.left, thumbRect.top, thumbRect.right, thumbRect.bottom,
+            rectF.left, rectF.top, rectF.right, rectF.bottom,
             if (darkMode) intArrayOf(
                 Color.argb(235, 126, 126, 132),
                 Color.argb(184, 96, 96, 102),
@@ -324,15 +387,14 @@ class LiquidGlassDockView @JvmOverloads constructor(
             null,
             Shader.TileMode.CLAMP
         )
-        canvas.drawRoundRect(thumbRect, r, r, thumbPaint)
+        canvas.drawRoundRect(rectF, r, r, thumbPaint)
         thumbPaint.shader = null
         thumbEdgePaint.color = Color.argb(if (darkMode) 82 else 239, 255, 255, 255)
-        canvas.drawRoundRect(thumbRect, r, r, thumbEdgePaint)
-
+        canvas.drawRoundRect(rectF, r, r, thumbEdgePaint)
         canvas.save()
-        canvas.clipRect(thumbRect)
+        canvas.clipRect(rectF)
         innerShadePaint.shader = android.graphics.LinearGradient(
-            0f, thumbRect.top, 0f, thumbRect.bottom,
+            0f, rectF.top, 0f, rectF.bottom,
             intArrayOf(
                 Color.argb(0, 255, 255, 255),
                 Color.argb(if (darkMode) 46 else 26, 150, 150, 160)
@@ -340,7 +402,7 @@ class LiquidGlassDockView @JvmOverloads constructor(
             floatArrayOf(0.55f, 1f),
             Shader.TileMode.CLAMP
         )
-        canvas.drawRect(thumbRect, innerShadePaint)
+        canvas.drawRect(rectF, innerShadePaint)
         innerShadePaint.shader = null
         canvas.restore()
     }
@@ -406,29 +468,17 @@ class LiquidGlassDockView @JvmOverloads constructor(
         val cy = addCenterY()
         val radius = dp(32f) * addPress.value.coerceIn(0.92f, 1f)
         addRect.set(cx - radius, cy - radius, cx + radius, cy + radius)
-
-        addShadowPaint.color = Color.argb(if (darkMode) 74 else 28, 0, 0, 0)
-        addShadowPaint.setShadowLayer(dp(14f), 0f, dp(8f), Color.argb(if (darkMode) 102 else 36, 0, 0, 0))
-        canvas.drawOval(addRect, addShadowPaint)
-        addShadowPaint.clearShadowLayer()
-
-        addGlassPaint.shader = RadialGradient(
-            cx - radius * 0.24f, cy - radius * 0.34f, radius * 1.5f,
-            if (darkMode) intArrayOf(
-                Color.argb(224, 104, 104, 110),
-                Color.argb(133, 72, 72, 78),
-                Color.argb(174, 88, 88, 94)
-            ) else intArrayOf(
-                Color.argb(235, 255, 255, 255),
-                Color.argb(133, 255, 255, 255),
-                Color.argb(176, 250, 250, 252)
-            ),
-            floatArrayOf(0f, 0.56f, 1f),
-            Shader.TileMode.CLAMP
-        )
-        canvas.drawOval(addRect, addGlassPaint)
-        addGlassPaint.shader = null
-
+        val cached = addBitmap
+        if (cached != null && !cached.isRecycled) {
+            val pad = dp(18f)
+            val dst = RectF(
+                addRect.left - pad, addRect.top - pad,
+                addRect.right + pad, addRect.bottom + pad
+            )
+            canvas.drawBitmap(cached, null, dst as RectF, null)
+        } else {
+            drawAddSurface(canvas, addRect)
+        }
         if (addPressed) {
             canvas.save()
             canvas.clipPath(Path().apply { addOval(addRect, Path.Direction.CW) })
@@ -445,9 +495,40 @@ class LiquidGlassDockView @JvmOverloads constructor(
             addGlowPaint.shader = null
             canvas.restore()
         }
+        iconPaint.color = accent
+        iconPaint.strokeWidth = dp(2.4f)
+        val arm = dp(9f)
+        canvas.drawLine(cx - arm, cy, cx + arm, cy, iconPaint)
+        canvas.drawLine(cx, cy - arm, cx, cy + arm, iconPaint)
+        iconPaint.strokeWidth = dp(2.15f)
+    }
 
+    private fun drawAddSurface(canvas: Canvas, rectF: RectF) {
+        val cx = rectF.centerX()
+        val cy = rectF.centerY()
+        val radius = rectF.width() / 2f
+        addShadowPaint.color = Color.argb(if (darkMode) 74 else 28, 0, 0, 0)
+        addShadowPaint.setShadowLayer(dp(14f), 0f, dp(8f), Color.argb(if (darkMode) 102 else 36, 0, 0, 0))
+        canvas.drawOval(rectF, addShadowPaint)
+        addShadowPaint.clearShadowLayer()
+        addGlassPaint.shader = RadialGradient(
+            cx - radius * 0.24f, cy - radius * 0.34f, radius * 1.5f,
+            if (darkMode) intArrayOf(
+                Color.argb(224, 104, 104, 110),
+                Color.argb(133, 72, 72, 78),
+                Color.argb(174, 88, 88, 94)
+            ) else intArrayOf(
+                Color.argb(235, 255, 255, 255),
+                Color.argb(133, 255, 255, 255),
+                Color.argb(176, 250, 250, 252)
+            ),
+            floatArrayOf(0f, 0.56f, 1f),
+            Shader.TileMode.CLAMP
+        )
+        canvas.drawOval(rectF, addGlassPaint)
+        addGlassPaint.shader = null
         addEdgePaint.color = Color.argb(if (darkMode) 71 else 214, 255, 255, 255)
-        canvas.drawOval(addRect, addEdgePaint)
+        canvas.drawOval(rectF, addEdgePaint)
         addHighlightPaint.shader = RadialGradient(
             cx - radius * 0.18f, cy - radius * 0.58f, radius * 0.68f,
             intArrayOf(
@@ -462,13 +543,6 @@ class LiquidGlassDockView @JvmOverloads constructor(
         canvas.drawOval(addRect, addHighlightPaint)
         canvas.restore()
         addHighlightPaint.shader = null
-
-        iconPaint.color = accent
-        iconPaint.strokeWidth = dp(2.4f)
-        val arm = dp(9f)
-        canvas.drawLine(cx - arm, cy, cx + arm, cy, iconPaint)
-        canvas.drawLine(cx, cy - arm, cx, cy + arm, iconPaint)
-        iconPaint.strokeWidth = dp(2.15f)
     }
 
     @Suppress("ClickableViewAccessibility")
@@ -599,6 +673,13 @@ class LiquidGlassDockView @JvmOverloads constructor(
         frameScheduled = true
         lastFrameNs = 0L
         android.view.Choreographer.getInstance().postFrameCallback(frameCallback)
+    }
+
+    override fun onDetachedFromWindow() {
+        super.onDetachedFromWindow()
+        recycleGlassCache()
+        android.view.Choreographer.getInstance().removeFrameCallback(frameCallback)
+        frameScheduled = false
     }
 
     private class Spring(

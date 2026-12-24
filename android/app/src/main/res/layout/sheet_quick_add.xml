@@ -17,7 +17,7 @@
         android:paddingStart="18dp"
         android:paddingTop="8dp"
         android:paddingEnd="18dp"
-        android:paddingBottom="18dp">
+        android:paddingBottom="12dp">
 
         <View
             android:layout_width="38dp"
@@ -130,7 +130,7 @@
             android:baselineAligned="false"
             android:orientation="horizontal">
 
-            <LinearLayout
+            <org.snapbill.app.ui.widget.LiquidCategoryStripView
                 android:id="@+id/categoryContainer"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"

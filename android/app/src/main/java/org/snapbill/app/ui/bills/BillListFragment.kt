@@ -146,18 +146,30 @@ class BillListFragment : Fragment(R.layout.fragment_bill_list) {
         ).format(now.time)
         binding.periodPicker.contentDescription =
             "选择时间范围，当前${period.label()}"
-        binding.heroBalanceLabel.text = when {
-            period.mode == PeriodMode.YEAR -> "全年结余"
-            period.mode == PeriodMode.TODAY -> "今日结余"
-            period.mode == PeriodMode.WEEK -> "本周结余"
-            period.mode == PeriodMode.CUSTOM -> "区间结余"
-            isCurrentMonth() -> "本月结余"
-            else -> "该月结余"
+        val periodLabel = when {
+            period.mode == PeriodMode.YEAR -> "全年"
+            period.mode == PeriodMode.TODAY -> "今日"
+            period.mode == PeriodMode.WEEK -> "本周"
+            period.mode == PeriodMode.CUSTOM -> "区间"
+            isCurrentMonth() -> "本月"
+            else -> "该月"
         }
-        binding.budgetExpense.text = formatSignedBalance(balance)
-        binding.budgetExpense.setTextColor(requireContext().getColor(
-            if (balance < 0.0) R.color.white else R.color.mint
-        ))
+        if (hasBudget) {
+            binding.heroBalanceLabel.text = "${periodLabel}预算还剩"
+            binding.budgetExpense.text = when {
+                remaining < 0.0 -> "−" + formatMoney(abs(remaining))
+                else -> formatMoney(remaining)
+            }
+            binding.budgetExpense.setTextColor(requireContext().getColor(
+                if (remaining < 0.0) R.color.white else R.color.mint
+            ))
+        } else {
+            binding.heroBalanceLabel.text = "${periodLabel}结余"
+            binding.budgetExpense.text = formatSignedBalance(balance)
+            binding.budgetExpense.setTextColor(requireContext().getColor(
+                if (balance < 0.0) R.color.white else R.color.mint
+            ))
+        }
         binding.heroBudgetChip.text =
             if (hasBudget) "预算 ${formatPlainMoney(totalBudget)}" else "设置预算"
         binding.heroExpenseLabel.text = when (period.mode) {
@@ -190,7 +202,7 @@ class BillListFragment : Fragment(R.layout.fragment_bill_list) {
         binding.heroBudgetLeftLabel.text = when {
             !hasBudget -> "设置预算后显示剩余额度"
             remaining < 0.0 -> "已超出 ${formatMoney(abs(remaining))}"
-            else -> "预算还剩 ${formatMoney(remaining)}"
+            else -> "已支出 ${formatMoney(expense)}"
         }
 
         binding.listSectionTitle.text = when (period.mode) {

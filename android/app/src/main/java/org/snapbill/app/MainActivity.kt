@@ -43,9 +43,7 @@ class MainActivity : AppCompatActivity() {
             updateDockVisibility()
         }
 
-        if (savedInstanceState == null) {
-            showRootTab(activeTab)
-        }
+        showRootTab(activeTab, immediate = true)
         updateDockVisibility()
         window.decorView.post { handleNotificationIntent(intent) }
     }
@@ -123,11 +121,13 @@ class MainActivity : AppCompatActivity() {
     private fun returnToBills() {
         activeTab = 0
         binding.liquidDock.setSelectedTab(0, animate = false)
-        supportFragmentManager.popBackStackImmediate(
-            null,
-            androidx.fragment.app.FragmentManager.POP_BACK_STACK_INCLUSIVE
-        )
-        showRootTab(0)
+        if (supportFragmentManager.backStackEntryCount > 0) {
+            supportFragmentManager.popBackStackImmediate(
+                null,
+                androidx.fragment.app.FragmentManager.POP_BACK_STACK_INCLUSIVE
+            )
+        }
+        showRootTab(0, immediate = true)
     }
 
     fun selectTab(index: Int) {
@@ -139,23 +139,47 @@ class MainActivity : AppCompatActivity() {
         }
         activeTab = safe
         binding.liquidDock.setSelectedTab(safe)
-        supportFragmentManager.popBackStackImmediate(
-            null,
-            androidx.fragment.app.FragmentManager.POP_BACK_STACK_INCLUSIVE
-        )
-        showRootTab(safe)
+        if (supportFragmentManager.backStackEntryCount > 0) {
+            supportFragmentManager.popBackStackImmediate(
+                null,
+                androidx.fragment.app.FragmentManager.POP_BACK_STACK_INCLUSIVE
+            )
+        }
+        showRootTab(safe, immediate = true)
     }
 
-    private fun showRootTab(index: Int) {
-        val fragment = when (index) {
+    private fun showRootTab(index: Int, immediate: Boolean = true) {
+        val safe = index.coerceIn(0, ROOT_TAGS.lastIndex)
+        val manager = supportFragmentManager
+        val tag = ROOT_TAGS[safe]
+        val target = manager.findFragmentByTag(tag) ?: when (safe) {
             1 -> InsightsFragment()
             2 -> SettingsFragment()
             else -> BillListFragment()
         }
-        supportFragmentManager.beginTransaction()
-            .replace(R.id.fragmentContainer, fragment)
-            .setReorderingAllowed(true)
-            .commitNow()
+        val transaction = manager.beginTransaction().setReorderingAllowed(true)
+        if (target.isAdded) {
+            transaction.show(target).setMaxLifecycle(
+                target,
+                androidx.lifecycle.Lifecycle.State.RESUMED
+            )
+        } else {
+            transaction.add(R.id.fragmentContainer, target, tag).setMaxLifecycle(
+                target,
+                androidx.lifecycle.Lifecycle.State.RESUMED
+            )
+        }
+        ROOT_TAGS.forEach { rootTag ->
+            val root = manager.findFragmentByTag(rootTag)
+            if (root != null && root !== target && root.isAdded && !root.isHidden) {
+                transaction.hide(root).setMaxLifecycle(
+                    root,
+                    androidx.lifecycle.Lifecycle.State.STARTED
+                )
+            }
+        }
+        // Hidden roots stay attached; transactions are tiny enough to keep the dock in the same frame.
+        if (immediate) transaction.commitNow() else transaction.commit()
         updateDockVisibility()
     }
 
@@ -164,8 +188,19 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun replaceContent(fragment: Fragment, tag: String? = null) {
-        supportFragmentManager.beginTransaction()
-            .replace(R.id.fragmentContainer, fragment, tag)
+        val transaction = supportFragmentManager.beginTransaction()
+        ROOT_TAGS.forEach { rootTag ->
+            supportFragmentManager.findFragmentByTag(rootTag)
+                ?.takeIf { it.isAdded && !it.isHidden }
+                ?.let { root ->
+                    transaction.hide(root).setMaxLifecycle(
+                        root,
+                        androidx.lifecycle.Lifecycle.State.STARTED
+                    )
+                }
+        }
+        transaction
+            .add(R.id.fragmentContainer, fragment, tag)
             .addToBackStack(null)
             .setReorderingAllowed(true)
             .commit()
@@ -188,10 +223,12 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun updateDockVisibility() {
-        val current = supportFragmentManager.findFragmentById(R.id.fragmentContainer)
-        val isTabRoot = current is BillListFragment ||
-            current is InsightsFragment ||
-            current is SettingsFragment
+        val isTabRoot = supportFragmentManager.backStackEntryCount == 0 &&
+            ROOT_TAGS.any {
+                supportFragmentManager.findFragmentByTag(it)?.let { root ->
+                    root.isAdded && !root.isHidden
+                } == true
+            }
         binding.liquidDock.visibility = if (isTabRoot) View.VISIBLE else View.GONE
     }
 
@@ -228,5 +265,6 @@ class MainActivity : AppCompatActivity() {
         private const val KEY_ACTIVE_TAB = "active_tab"
         private const val TAG_QUICK_ADD = "quick_add"
         private const val TAG_IMAGE_ADD = "image_add"
+        private val ROOT_TAGS = arrayOf("root_bills", "root_insights", "root_settings")
     }
 }

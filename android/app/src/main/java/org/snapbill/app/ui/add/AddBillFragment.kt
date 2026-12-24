@@ -14,7 +14,6 @@ import androidx.core.content.FileProvider
 import androidx.core.widget.doAfterTextChanged
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.lifecycleScope
-import com.google.android.material.bottomsheet.BottomSheetBehavior
 import com.google.android.material.bottomsheet.BottomSheetDialog
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -621,9 +620,10 @@ class AddBillFragment : Fragment(R.layout.fragment_add_bill) {
         val dialog = BottomSheetDialog(requireContext())
         val b = DialogEditAiBillBinding.inflate(LayoutInflater.from(dialog.context))
         dialog.setContentView(b.root)
-        dialog.findViewById<View>(com.google.android.material.R.id.design_bottom_sheet)
-            ?.setBackgroundColor(android.graphics.Color.TRANSPARENT)
-        dialog.behavior.state = BottomSheetBehavior.STATE_EXPANDED
+        dialog.behavior.isFitToContents = true
+        dialog.behavior.skipCollapsed = true
+        dialog.behavior.state =
+            com.google.android.material.bottomsheet.BottomSheetBehavior.STATE_EXPANDED
         editingBinding = b
         val draft = editingDraft!!
         editingTime = draft.billTime.takeIf { it.isNotBlank() } ?: TimeUtils.nowBillTime()
@@ -681,6 +681,27 @@ class AddBillFragment : Fragment(R.layout.fragment_add_bill) {
         }
         editingDialog = dialog
         dialog.show()
+        dialog.findViewById<View>(com.google.android.material.R.id.design_bottom_sheet)
+            ?.let { container ->
+                container.setBackgroundColor(android.graphics.Color.TRANSPARENT)
+                val content = (container as? ViewGroup)?.getChildAt(0)
+                content?.let { sheet ->
+                    sheet.translationY = maxOf(
+                        container.height,
+                        sheet.height,
+                        resources.displayMetrics.heightPixels
+                    ).toFloat()
+                    sheet.post {
+                        sheet.animate()
+                            .translationY(0f)
+                            .setDuration(360L)
+                            .setInterpolator(
+                                android.view.animation.PathInterpolator(0.16f, 1f, 0.3f, 1f)
+                            )
+                            .start()
+                    }
+                }
+            }
     }
 
     private fun syncDraftEditor() {

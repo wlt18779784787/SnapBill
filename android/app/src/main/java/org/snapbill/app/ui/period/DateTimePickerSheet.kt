@@ -7,12 +7,12 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.NumberPicker
 import androidx.core.os.bundleOf
-import com.google.android.material.bottomsheet.BottomSheetBehavior
 import com.google.android.material.bottomsheet.BottomSheetDialog
 import com.google.android.material.bottomsheet.BottomSheetDialogFragment
 import org.snapbill.app.databinding.SheetDateTimePickerBinding
 import org.snapbill.app.util.TimeUtils
 import org.snapbill.app.util.installPressScale
+import org.snapbill.app.util.installLiquidSheetMotion
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Date
@@ -60,11 +60,7 @@ class DateTimePickerSheet : BottomSheetDialogFragment() {
     override fun onCreateDialog(savedInstanceState: Bundle?): Dialog =
         super.onCreateDialog(savedInstanceState).also { dialog ->
             dialog.setOnShowListener {
-                (dialog as? BottomSheetDialog)?.behavior?.apply {
-                    isFitToContents = true
-                    skipCollapsed = true
-                    state = BottomSheetBehavior.STATE_EXPANDED
-                }
+                installLiquidSheetMotion(expanded = true)
             }
         }
 

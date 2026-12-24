@@ -1,6 +1,5 @@
 package org.snapbill.app.ui.add
 
-import android.graphics.Color
 import android.os.Build
 import android.os.Bundle
 import android.view.LayoutInflater
@@ -12,7 +11,6 @@ import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.widget.doAfterTextChanged
 import androidx.lifecycle.lifecycleScope
-import com.google.android.material.bottomsheet.BottomSheetBehavior
 import com.google.android.material.bottomsheet.BottomSheetDialog
 import com.google.android.material.bottomsheet.BottomSheetDialogFragment
 import kotlinx.coroutines.Dispatchers
@@ -28,14 +26,16 @@ import org.snapbill.app.util.TimeUtils
 import org.snapbill.app.util.categoryIcon
 import org.snapbill.app.util.color
 import org.snapbill.app.util.installPressScale
+import org.snapbill.app.util.installLiquidSheetMotion
 import org.snapbill.app.util.tint
+import org.snapbill.app.ui.widget.LiquidCategoryStripView
 import kotlin.math.roundToLong
 
 class QuickAddSheet : BottomSheetDialogFragment() {
 
     private var _binding: SheetQuickAddBinding? = null
     private val binding get() = _binding!!
-    private var selectedCategory = "餐饮"
+    private var selectedCategory = NO_CATEGORY
     private var isSaving = false
     private val categoryTiles = mutableListOf<Pair<String, ItemQuickCategoryBinding>>()
 
@@ -50,14 +50,14 @@ class QuickAddSheet : BottomSheetDialogFragment() {
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
-        selectedCategory = savedInstanceState?.getString(STATE_CATEGORY) ?: "餐饮"
+        selectedCategory = savedInstanceState?.getString(STATE_CATEGORY) ?: NO_CATEGORY
         ViewCompat.setOnApplyWindowInsetsListener(binding.root) { target, insets ->
             val bottom = maxOf(
                 insets.getInsets(WindowInsetsCompat.Type.systemBars()).bottom,
                 insets.getInsets(WindowInsetsCompat.Type.ime()).bottom
             )
             target.setPadding(
-                target.paddingLeft, target.paddingTop, target.paddingRight, dp(18) + bottom
+                target.paddingLeft, target.paddingTop, target.paddingRight, dp(10) + bottom
             )
             insets
         }
@@ -82,17 +82,8 @@ class QuickAddSheet : BottomSheetDialogFragment() {
     override fun onStart() {
         super.onStart()
         val sheet = dialog as? BottomSheetDialog ?: return
-        val bottomSheet = sheet.findViewById<View>(
-            com.google.android.material.R.id.design_bottom_sheet
-        ) ?: return
-        bottomSheet.setBackgroundColor(Color.TRANSPARENT)
-        sheet.behavior.apply {
-            isFitToContents = false
-            halfExpandedRatio = 0.7f
-            skipCollapsed = true
-            state = BottomSheetBehavior.STATE_HALF_EXPANDED
-            isDraggable = !isSaving
-        }
+        installLiquidSheetMotion(expanded = true)
+        sheet.behavior.isDraggable = !isSaving
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             runCatching {
                 sheet.window?.addFlags(WindowManager.LayoutParams.FLAG_BLUR_BEHIND)
@@ -122,14 +113,30 @@ class QuickAddSheet : BottomSheetDialogFragment() {
             tile.categoryName.text = category
             tile.root.setOnClickListener {
                 if (!isSaving) {
-                    selectedCategory = category
-                    updateCategoryTiles()
+                    selectCategory(category, animate = true)
                 }
             }
             tile.root.installPressScale(0.94f)
             binding.categoryContainer.addView(tile.root)
             categoryTiles += category to tile
         }
+        binding.categoryContainer.setSelectedIndex(
+            CATEGORIES.indexOf(selectedCategory).coerceAtLeast(0),
+            animate = false
+        )
+        updateCategoryTiles()
+    }
+
+    private fun selectCategory(category: String, animate: Boolean) {
+        if (category == selectedCategory) {
+            binding.categoryContainer.animateToUnselected()
+            return
+        }
+        selectedCategory = category
+        binding.categoryContainer.setSelectedIndex(
+            CATEGORIES.indexOf(category).coerceAtLeast(0),
+            animate
+        )
         updateCategoryTiles()
     }
 
@@ -146,6 +153,11 @@ class QuickAddSheet : BottomSheetDialogFragment() {
 
     private fun save() {
         if (isSaving) return
+        if (selectedCategory == NO_CATEGORY) {
+            showAmountError("请选择分类")
+            binding.categoryContainer.animateToUnselected()
+            return
+        }
         binding.amountError.visibility = View.GONE
         val parsed = binding.amountInput.text?.toString()?.trim()?.toDoubleOrNull()
         if (parsed == null || !parsed.isFinite() || parsed <= 0.0) {
@@ -225,6 +237,8 @@ class QuickAddSheet : BottomSheetDialogFragment() {
 
     companion object {
         private const val STATE_CATEGORY = "selected_category"
+        private const val NO_CATEGORY = ""
+        private val CATEGORIES = listOf("餐饮", "交通", "购物", "其他")
         private const val MAX_AMOUNT = 99_999_999.99
     }
 }

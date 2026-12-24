@@ -8,6 +8,7 @@ import androidx.core.os.bundleOf
 import com.google.android.material.bottomsheet.BottomSheetDialogFragment
 import org.snapbill.app.databinding.SheetImageSourceBinding
 import org.snapbill.app.util.installPressScale
+import org.snapbill.app.util.installLiquidSheetMotion
 
 class ImageSourceSheet : BottomSheetDialogFragment() {
 
@@ -35,6 +36,11 @@ class ImageSourceSheet : BottomSheetDialogFragment() {
     private fun select(source: String) {
         parentFragmentManager.setFragmentResult(REQUEST_KEY, bundleOf(RESULT_KEY to source))
         dismiss()
+    }
+
+    override fun onStart() {
+        super.onStart()
+        installLiquidSheetMotion(expanded = true)
     }
 
     override fun onDestroyView() {

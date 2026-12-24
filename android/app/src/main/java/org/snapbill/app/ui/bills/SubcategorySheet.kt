@@ -12,6 +12,7 @@ import org.snapbill.app.data.SubCategories
 import org.snapbill.app.databinding.ItemSubcategoryBinding
 import org.snapbill.app.databinding.SheetSubcategoryBinding
 import org.snapbill.app.util.installPressScale
+import org.snapbill.app.util.installLiquidSheetMotion
 
 class SubcategorySheet : BottomSheetDialogFragment() {
 
@@ -77,6 +78,11 @@ class SubcategorySheet : BottomSheetDialogFragment() {
         }
 
         override fun getItemCount(): Int = options.size
+    }
+
+    override fun onStart() {
+        super.onStart()
+        installLiquidSheetMotion(expanded = true)
     }
 
     override fun onDestroyView() {

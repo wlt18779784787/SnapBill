@@ -15,6 +15,7 @@ import org.snapbill.app.databinding.SheetCategoryBinding
 import org.snapbill.app.util.categoryIcon
 import org.snapbill.app.util.color
 import org.snapbill.app.util.installPressScale
+import org.snapbill.app.util.installLiquidSheetMotion
 import org.snapbill.app.util.tint
 
 class CategorySheet : BottomSheetDialogFragment() {
@@ -57,6 +58,11 @@ class CategorySheet : BottomSheetDialogFragment() {
         super.onDestroyView()
         binding.categoryRecycler.adapter = null
         _binding = null
+    }
+
+    override fun onStart() {
+        super.onStart()
+        installLiquidSheetMotion(expanded = true)
     }
 
     private class CategoryAdapter(
