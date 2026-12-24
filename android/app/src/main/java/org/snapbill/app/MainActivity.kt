@@ -123,11 +123,11 @@ class MainActivity : AppCompatActivity() {
     private fun returnToBills() {
         activeTab = 0
         binding.liquidDock.setSelectedTab(0, animate = false)
-        showRootTab(0)
-        supportFragmentManager.popBackStack(
+        supportFragmentManager.popBackStackImmediate(
             null,
             androidx.fragment.app.FragmentManager.POP_BACK_STACK_INCLUSIVE
         )
+        showRootTab(0)
     }
 
     fun selectTab(index: Int) {
@@ -139,12 +139,11 @@ class MainActivity : AppCompatActivity() {
         }
         activeTab = safe
         binding.liquidDock.setSelectedTab(safe)
-        supportFragmentManager.popBackStack(
+        supportFragmentManager.popBackStackImmediate(
             null,
             androidx.fragment.app.FragmentManager.POP_BACK_STACK_INCLUSIVE
         )
         showRootTab(safe)
-        updateDockVisibility()
     }
 
     private fun showRootTab(index: Int) {
@@ -156,13 +155,12 @@ class MainActivity : AppCompatActivity() {
         supportFragmentManager.beginTransaction()
             .replace(R.id.fragmentContainer, fragment)
             .setReorderingAllowed(true)
-            .commit()
+            .commitNow()
         updateDockVisibility()
     }
 
     fun openDetail(fragment: Fragment) {
         replaceContent(fragment)
-        updateDockVisibility()
     }
 
     private fun replaceContent(fragment: Fragment, tag: String? = null) {
@@ -171,6 +169,7 @@ class MainActivity : AppCompatActivity() {
             .addToBackStack(null)
             .setReorderingAllowed(true)
             .commit()
+        binding.liquidDock.visibility = View.GONE
     }
 
     fun openAddBill() {
@@ -180,7 +179,6 @@ class MainActivity : AppCompatActivity() {
     fun openImageAddBill() {
         if (supportFragmentManager.findFragmentByTag(TAG_IMAGE_ADD) == null) {
             replaceContent(AddBillFragment.newInstance(autoPickImage = true), TAG_IMAGE_ADD)
-            updateDockVisibility()
         }
     }
 

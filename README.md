@@ -2,13 +2,13 @@
 
 个人安卓记账 App：输入一句话或拍/选一张账单图片，由模型解析出金额、分类、时间并保存到本机 SQLite。界面采用 Apple 风格的全量 Soft Focus 设计，以暖纸色为底、`#176BFF` 为通用主题蓝，底部导航使用严格的 `#1E75E8` 专用强调色与中性白/灰 Liquid Glass 材质。
 
-当前版本：**v1.0.17**（`versionCode 18`，`minSdk 24`，`targetSdk 35`，包名 `org.snapbill.app`）。
+当前版本：**v1.0.18**（`versionCode 19`，`minSdk 24`，`targetSdk 35`，包名 `org.snapbill.app`）。
 
 ## 下载
 
-- **GitHub Release（推荐）**：https://github.com/wlt18779784787/SnapBill/releases/download/v1.0.17/miaojii-v1.0.17.apk
-- **raw 镜像（国内备用）**：https://raw.githubusercontent.com/wlt18779784787/SnapBill/update-channel/miaojii-v1.0.17.apk
-- **GitHub Pages 镜像**：https://wlt18779784787.github.io/SnapBill/miaojii-v1.0.17.apk
+- **GitHub Release（推荐）**：https://github.com/wlt18779784787/SnapBill/releases/download/v1.0.18/miaojii-v1.0.18.apk
+- **raw 镜像（国内备用）**：https://raw.githubusercontent.com/wlt18779784787/SnapBill/update-channel/miaojii-v1.0.18.apk
+- **GitHub Pages 镜像**：https://wlt18779784787.github.io/SnapBill/miaojii-v1.0.18.apk
 - **更新清单**：https://raw.githubusercontent.com/wlt18779784787/SnapBill/update-channel/latest.json
 
 Debug 与 Release 使用同一签名，后续版本可直接覆盖升级。安装包只包含 Android 原生实现，不依赖外部服务即可完成本地记账。
@@ -130,7 +130,7 @@ app/build/outputs/apk/release/app-release.apk
 推送到 `master` / `main` / `android-native` 分支或推送 `v*` tag 时，`Build Android APK` workflow 会：
 
 1. 构建 Debug APK 并上传 Actions Artifact；
-2. 遇到 `v*` tag 时创建或更新 GitHub Release，并上传 `miaojii-v1.0.17.apk`；
+2. 遇到 `v*` tag 时创建或更新 GitHub Release，并上传 `miaojii-v1.0.18.apk`；
 3. 同步生成 `update-channel` 分支的 APK、`index.html` 与 `latest.json`。
 
 ## 设计稿
