@@ -1,0 +1,14 @@
+{
+  "version": "1.0.23",
+  "tag": "v1.0.23",
+  "releaseNotes": "**Full Changelog**: https://github.com/wlt18779784787/SnapBill/compare/v1.0.22...v1.0.23",
+  "assetName": "miaojii-v1.0.23.apk",
+  "size": 6953618,
+  "sha256": "0f761a22403244f8b258871890db0a96d26e42984cf23818d0fa2f30be2eedb3",
+  "downloadUrls": [
+    "https://raw.githubusercontent.com/wlt18779784787/SnapBill/update-channel/miaojii-v1.0.23.apk",
+    "https://wlt18779784787.github.io/SnapBill/miaojii-v1.0.23.apk",
+    "https://github.com/wlt18779784787/SnapBill/releases/download/v1.0.23/miaojii-v1.0.23.apk"
+  ],
+  "assetApiUrl": "https://api.github.com/repos/wlt18779784787/SnapBill/releases/assets/934593805"
+}
