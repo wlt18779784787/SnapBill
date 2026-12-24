@@ -262,13 +262,13 @@ class MainActivity : AppCompatActivity() {
         val message = if (bills.size == 1) {
             val bill = bills.first()
             val categoryText = if (bill.subcategory.isBlank()) bill.category
-            else "${bill.category} ? ${bill.subcategory}"
-            "????$categoryText ${formatMoney(bill.amount)}"
+            else "${bill.category} · ${bill.subcategory}"
+            "已保存：$categoryText ${formatMoney(bill.amount)}"
         } else {
-            "??? ${bills.size} ??? ? ${formatMoney(bills.sumOf { it.amount })}"
+            "已保存 ${bills.size} 笔账单 · ${formatMoney(bills.sumOf { it.amount })}"
         }
         Snackbar.make(binding.root, message, Snackbar.LENGTH_LONG)
-            .setAction("??") {
+            .setAction("查看") {
                 if (bills.size == 1) {
                     openDetail(BillEditFragment.newInstance(bills.first().id))
                 } else {

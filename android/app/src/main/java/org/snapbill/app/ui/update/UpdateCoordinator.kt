@@ -64,7 +64,7 @@ class UpdateCoordinator(
 
         val dialog = BottomSheetDialog(activity)
         val binding = SheetUpdateBinding.inflate(LayoutInflater.from(dialog.context))
-        binding.versionLine.text = "v${info.version}  ?  ?? v${BuildConfig.VERSION_NAME}"
+        binding.versionLine.text = "v${info.version}  ·  当前 v${BuildConfig.VERSION_NAME}"
         binding.releaseNotes.text = displayReleaseNotes(info.releaseNotes)
         binding.packageSize.text = if (info.size > 0L) {
             String.format(Locale.US, "%.1f MB", info.size / 1024.0 / 1024.0)
@@ -109,10 +109,10 @@ class UpdateCoordinator(
         if (downloadJob?.isActive == true) return
         binding.updateButton.isEnabled = false
         binding.laterButton.isEnabled = false
-        binding.updateButton.text = "????"
+        binding.updateButton.text = "下载中…"
         binding.downloadProgress.isVisible = true
         binding.statusText.isVisible = true
-        binding.statusText.text = "???????????????"
+        binding.statusText.text = "正在下载安装包，请保持网络连接"
 
         downloadJob = activity.lifecycleScope.launch {
             try {
@@ -121,7 +121,7 @@ class UpdateCoordinator(
                         activity.runOnUiThread {
                             if (dialog.isShowing) {
                                 binding.downloadProgress.progress = percent
-                                binding.statusText.text = "?? $percent%"
+                                binding.statusText.text = "下载 $percent%"
                             }
                         }
                     }
@@ -139,9 +139,9 @@ class UpdateCoordinator(
                 if (dialog.isShowing) {
                     binding.updateButton.isEnabled = true
                     binding.laterButton.isEnabled = true
-                    binding.updateButton.text = "??"
+                    binding.updateButton.text = "重试"
                     binding.downloadProgress.isVisible = false
-                    binding.statusText.text = e.message ?: "????????"
+                    binding.statusText.text = e.message ?: "下载失败，请重试"
                 }
             }
         }
@@ -168,14 +168,14 @@ class UpdateCoordinator(
 
     private fun installApk(apk: File) {
         if (!apk.isFile) {
-            showSnackbar(rootView, "??????????????")
+            showSnackbar(rootView, "安装包不存在，请重新检查更新")
             return
         }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O &&
             !activity.packageManager.canRequestPackageInstalls()
         ) {
             prefs.edit().putString(KEY_PENDING_APK, apk.absolutePath).apply()
-            showSnackbar(rootView, "??????????????")
+            showSnackbar(rootView, "允许安装未知应用后会继续安装")
             try {
                 activity.startActivity(
                     Intent(
@@ -184,7 +184,7 @@ class UpdateCoordinator(
                     )
                 )
             } catch (e: Exception) {
-                showSnackbar(rootView, "????????????????????")
+                showSnackbar(rootView, "无法打开系统设置，请手动允许安装未知应用")
             }
             return
         }
@@ -206,7 +206,7 @@ class UpdateCoordinator(
             pendingInstallResumed = false
             activity.startActivity(intent)
         } catch (e: Exception) {
-            showSnackbar(rootView, "?????????${e.message ?: "????"}")
+            showSnackbar(rootView, "无法打开安装程序：${e.message ?: "未知错误"}")
         }
     }
 
@@ -241,7 +241,7 @@ class UpdateCoordinator(
             .joinToString("\n")
             .removePrefix("**")
             .removeSuffix("**")
-        return cleaned.ifBlank { "??????????????????" }.take(900)
+        return cleaned.ifBlank { "稳定性改进、界面体验优化与问题修复。" }.take(900)
     }
 
     fun dispose() {
