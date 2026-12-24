@@ -15,19 +15,30 @@ object BillService {
         }
     }
 
+    internal fun databaseHelper(): BillDatabaseHelper = db()
+
     private fun db(): BillDatabaseHelper = helper ?: error("BillService is not initialized")
 
     fun addBill(bill: Bill): Long {
         require(bill.amount.isFinite() && bill.amount > 0.0) { "金额必须大于 0" }
         require(bill.type == "income" || bill.type == "expense") { "账单类型无效" }
-        require(bill.source == "text" || bill.source == "image") { "账单来源无效" }
+        require(
+            bill.source == "text" || bill.source == "image" ||
+                bill.source == "manual" || bill.source == "notification" ||
+                bill.source == "accessibility"
+        ) {
+            "账单来源无效"
+        }
 
+        val category = Categories.normalize(bill.category)
         val values = ContentValues().apply {
             put("amount", bill.amount)
             put("type", bill.type)
-            put("category", Categories.normalize(bill.category))
+            put("category", category)
+            put("subcategory", SubCategories.normalize(category, bill.subcategory))
             put("merchant", bill.merchant)
             put("note", bill.note)
+            put("payment_method", bill.paymentMethod)
             put("source", bill.source)
             put("raw_text", bill.rawText)
             put("bill_time", TimeUtils.normalizeBillTime(bill.billTime))
@@ -40,12 +51,15 @@ object BillService {
         require(bill.amount.isFinite() && bill.amount > 0.0) { "金额必须大于 0" }
         require(bill.type == "income" || bill.type == "expense") { "账单类型无效" }
 
+        val category = Categories.normalize(bill.category)
         val values = ContentValues().apply {
             put("amount", bill.amount)
             put("type", bill.type)
-            put("category", Categories.normalize(bill.category))
+            put("category", category)
+            put("subcategory", SubCategories.normalize(category, bill.subcategory))
             put("merchant", bill.merchant)
             put("note", bill.note)
+            put("payment_method", bill.paymentMethod)
             put("bill_time", TimeUtils.normalizeBillTime(bill.billTime))
             put("updated_at", TimeUtils.nowBillTime())
         }
@@ -75,6 +89,31 @@ object BillService {
     fun getBillsByPeriod(period: Period): List<Bill> {
         val (start, end) = period.range()
         return getBillsBetween(start, end)
+    }
+
+    /** Bills belonging to any of the given periods, deduplicated and sorted oldest first. */
+    fun getBillsForPeriods(periods: List<Period>): List<Bill> {
+        if (periods.isEmpty()) return emptyList()
+        val byId = LinkedHashMap<Long, Bill>()
+        periods.forEach { period ->
+            getBillsByPeriod(period).forEach { bill -> byId[bill.id] = bill }
+        }
+        return byId.values.sortedWith(compareBy<Bill>({ it.billTime }, { it.id }))
+    }
+
+    /** Distinct years that currently have at least one bill, newest first. */
+    fun getBillYears(): List<Int> {
+        val years = LinkedHashSet<Int>()
+        db().readableDatabase.rawQuery(
+            "SELECT DISTINCT substr(bill_time, 1, 4) FROM bills",
+            null
+        ).use { cursor ->
+            while (cursor.moveToNext()) {
+                val year = cursor.getString(0)?.toIntOrNull()
+                if (year != null && year in 1900..2200) years.add(year)
+            }
+        }
+        return years.sortedDescending()
     }
 
     private fun getBillsBetween(start: String, end: String): List<Bill> {
@@ -133,17 +172,22 @@ object BillService {
         }.sortedByDescending { it.total }
     }
 
-    private fun Cursor.toBill(): Bill = Bill(
-        id = getLong(getColumnIndexOrThrow("id")),
-        amount = getDouble(getColumnIndexOrThrow("amount")),
-        type = getString(getColumnIndexOrThrow("type")),
-        category = getString(getColumnIndexOrThrow("category")) ?: "其他",
-        merchant = getString(getColumnIndexOrThrow("merchant")) ?: "",
-        note = getString(getColumnIndexOrThrow("note")) ?: "",
-        source = getString(getColumnIndexOrThrow("source")),
-        rawText = getString(getColumnIndexOrThrow("raw_text")) ?: "",
-        billTime = getString(getColumnIndexOrThrow("bill_time")),
-        createdAt = getString(getColumnIndexOrThrow("created_at")) ?: "",
-        updatedAt = getString(getColumnIndexOrThrow("updated_at")) ?: ""
-    )
+    private fun Cursor.toBill(): Bill {
+        val subIndex = getColumnIndex("subcategory")
+        return Bill(
+            id = getLong(getColumnIndexOrThrow("id")),
+            amount = getDouble(getColumnIndexOrThrow("amount")),
+            type = getString(getColumnIndexOrThrow("type")),
+            category = getString(getColumnIndexOrThrow("category")) ?: "其他",
+            subcategory = if (subIndex >= 0) getString(subIndex) ?: "" else "",
+            merchant = getString(getColumnIndexOrThrow("merchant")) ?: "",
+            note = getString(getColumnIndexOrThrow("note")) ?: "",
+            paymentMethod = getString(getColumnIndexOrThrow("payment_method")) ?: "",
+            source = getString(getColumnIndexOrThrow("source")),
+            rawText = getString(getColumnIndexOrThrow("raw_text")) ?: "",
+            billTime = getString(getColumnIndexOrThrow("bill_time")),
+            createdAt = getString(getColumnIndexOrThrow("created_at")) ?: "",
+            updatedAt = getString(getColumnIndexOrThrow("updated_at")) ?: ""
+        )
+    }
 }

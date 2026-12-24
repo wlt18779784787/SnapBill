@@ -65,3 +65,93 @@ jobs:
         with:
           files: ${{ steps.apk.outputs.path }}
           generate_release_notes: true
+
+      - name: Publish update mirrors
+        if: startsWith(github.ref, 'refs/tags/')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          TAG_NAME="${GITHUB_REF_NAME}"
+          APK_PATH="${{ steps.apk.outputs.path }}"
+          APK_NAME="$(basename "${APK_PATH}")"
+          APK_SIZE="$(stat -c%s "${APK_PATH}")"
+          APK_SHA256="$(sha256sum "${APK_PATH}" | awk '{print $1}')"
+          ASSET_API_URL="$(gh api "repos/${GITHUB_REPOSITORY}/releases/tags/${TAG_NAME}" --jq ".assets[] | select(.name == \"${APK_NAME}\") | .url" | head -n 1)"
+          RELEASE_BODY="$(gh release view "${TAG_NAME}" --repo "${GITHUB_REPOSITORY}" --json body --jq .body)"
+
+          PUBLISH_DIR="$(mktemp -d)"
+          cp "${APK_PATH}" "${PUBLISH_DIR}/${APK_NAME}"
+          touch "${PUBLISH_DIR}/.nojekyll"
+
+          TAG_NAME="${TAG_NAME}" \
+          APK_NAME="${APK_NAME}" \
+          APK_SIZE="${APK_SIZE}" \
+          APK_SHA256="${APK_SHA256}" \
+          ASSET_API_URL="${ASSET_API_URL}" \
+          RELEASE_BODY="${RELEASE_BODY}" \
+          REPO_FULL="${GITHUB_REPOSITORY}" \
+          PUBLISH_DIR="${PUBLISH_DIR}" \
+          python3 <<'PY'
+          import json
+          import os
+
+          tag = os.environ["TAG_NAME"]
+          version = tag[1:] if tag[:1].lower() == "v" else tag
+          repo = os.environ["REPO_FULL"]
+          owner, repo_name = repo.split("/", 1)
+          apk_name = os.environ["APK_NAME"]
+          raw_url = f"https://raw.githubusercontent.com/{repo}/update-channel/{apk_name}"
+          pages_url = f"https://{owner.lower()}.github.io/{repo_name}/{apk_name}"
+          release_url = f"https://github.com/{repo}/releases/download/{tag}/{apk_name}"
+          payload = {
+              "version": version,
+              "tag": tag,
+              "releaseNotes": os.environ.get("RELEASE_BODY", "").strip(),
+              "assetName": apk_name,
+              "size": int(os.environ["APK_SIZE"]),
+              "sha256": os.environ["APK_SHA256"],
+              "downloadUrls": [raw_url, pages_url, release_url],
+          }
+          asset_api_url = os.environ.get("ASSET_API_URL", "").strip()
+          if asset_api_url:
+              payload["assetApiUrl"] = asset_api_url
+          manifest_path = os.path.join(os.environ["PUBLISH_DIR"], "latest.json")
+          with open(manifest_path, "w", encoding="utf-8") as manifest:
+              json.dump(payload, manifest, ensure_ascii=False, indent=2)
+              manifest.write("\n")
+          PY
+
+          cat > "${PUBLISH_DIR}/index.html" <<EOF
+          <!doctype html>
+          <html lang="zh-CN">
+          <head>
+            <meta charset="utf-8">
+            <meta name="viewport" content="width=device-width,initial-scale=1">
+            <title>秒记下载</title>
+            <style>
+              body{margin:0;min-height:100vh;display:grid;place-items:center;background:#F2F2F7;color:#1C1C1E;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+              main{width:min(88vw,420px);padding:32px;border:1px solid #E5E5EA;border-radius:20px;background:#fff;text-align:center}
+              h1{margin:0 0 8px;font-size:28px} p{margin:0 0 24px;color:#8E8E93}
+              a{display:block;padding:14px 18px;border-radius:14px;background:#007AFF;color:#fff;text-decoration:none;font-weight:600}
+            </style>
+          </head>
+          <body>
+            <main>
+              <h1>秒记</h1>
+              <p>${TAG_NAME}</p>
+              <a href="./${APK_NAME}">下载 Android APK</a>
+            </main>
+          </body>
+          </html>
+          EOF
+
+          cd "${PUBLISH_DIR}"
+          git init -q
+          git checkout -q -b update-channel
+          git add .
+          git -c user.name="github-actions[bot]" \
+              -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+              commit -q -m "release: ${TAG_NAME}"
+          gh auth setup-git
+          git push --force "https://github.com/${GITHUB_REPOSITORY}.git" HEAD:refs/heads/update-channel

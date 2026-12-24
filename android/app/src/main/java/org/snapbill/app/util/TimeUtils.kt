@@ -14,6 +14,23 @@ object TimeUtils {
 
     fun nowBillTime(): String = SimpleDateFormat(BILL_TIME_PATTERN, Locale.US).format(Date())
 
+    fun updateDate(date: String, original: String?): String {
+        val originalCalendar = Calendar.getInstance().apply {
+            time = parseBillTime(original) ?: Date()
+        }
+        val parts = date.split("-").mapNotNull { it.toIntOrNull() }
+        if (parts.size != 3) return normalizeBillTime(original)
+        return Calendar.getInstance().apply {
+            set(Calendar.YEAR, parts[0])
+            set(Calendar.MONTH, parts[1] - 1)
+            set(Calendar.DAY_OF_MONTH, parts[2])
+            set(Calendar.HOUR_OF_DAY, originalCalendar.get(Calendar.HOUR_OF_DAY))
+            set(Calendar.MINUTE, originalCalendar.get(Calendar.MINUTE))
+            set(Calendar.SECOND, 0)
+            set(Calendar.MILLISECOND, 0)
+        }.let { SimpleDateFormat(BILL_TIME_PATTERN, Locale.US).format(it.time) }
+    }
+
     fun parseBillTime(value: String?): Date? {
         if (value.isNullOrBlank()) return null
         return try {

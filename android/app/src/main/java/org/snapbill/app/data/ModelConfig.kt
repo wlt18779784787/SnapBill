@@ -8,7 +8,8 @@ data class ModelProvider(
     val name: String,
     val defaultBaseUrl: String,
     val defaultModel: String,
-    val isCustom: Boolean = false
+    val isCustom: Boolean = false,
+    val supportsVision: Boolean = false
 )
 
 object ModelProviders {
@@ -22,26 +23,29 @@ object ModelProviders {
             id = DEEPSEEK,
             name = "DeepSeek",
             defaultBaseUrl = "https://api.deepseek.com/v1",
-            defaultModel = "deepseek-chat"
+            defaultModel = "deepseek-flash"
         ),
         ModelProvider(
             id = KIMI,
             name = "Kimi",
             defaultBaseUrl = "https://api.moonshot.cn/v1",
-            defaultModel = "kimi-latest"
+            defaultModel = "kimi-latest",
+            supportsVision = true
         ),
         ModelProvider(
             id = YUANBAO,
             name = "腾讯元宝",
             defaultBaseUrl = "https://api.hunyuan.cloud.tencent.com/v1",
-            defaultModel = "hunyuan-vision"
+            defaultModel = "hunyuan-vision",
+            supportsVision = true
         ),
         ModelProvider(
             id = CUSTOM,
             name = "自定义",
             defaultBaseUrl = "",
             defaultModel = "",
-            isCustom = true
+            isCustom = true,
+            supportsVision = true
         )
     )
 
@@ -64,6 +68,10 @@ object ModelConfigStore {
 
     fun init(context: Context) {
         prefs = context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        // Migrate the old DeepSeek default once so existing users get the new default model.
+        if (prefs.getString(keyModel(ModelProviders.DEEPSEEK), null)?.trim() == "deepseek-chat") {
+            prefs.edit().putString(keyModel(ModelProviders.DEEPSEEK), "deepseek-flash").apply()
+        }
     }
 
     private fun checkInit() {

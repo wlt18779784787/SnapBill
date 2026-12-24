@@ -51,6 +51,7 @@ build/
 *.aab
 *.keystore
 *.jks
+!android/keystore/miaojii-release.jks
 
 # Local config (不要提交 API keys)
 .env

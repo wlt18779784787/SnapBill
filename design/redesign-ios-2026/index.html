@@ -1,0 +1,285 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>秒记 · Soft Focus 全量改版设计稿</title>
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="#top" aria-label="秒记改版设计稿">
+      <span class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none">
+          <path d="M6.5 4.5h11v15l-2.75-1.8L12 19.5l-2.75-1.8L6.5 19.5z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
+          <path d="M9.2 9h5.6M9.2 12.5h5.6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+        </svg>
+      </span>
+      <span>
+        <strong>秒记</strong>
+        <small>Soft Focus · 2026 改版</small>
+      </span>
+    </a>
+
+    <nav class="mode-tabs" aria-label="设计稿视图">
+      <button class="mode-tab is-active" data-view="play">可交互原型</button>
+      <button class="mode-tab" data-view="board">全量画面 <span>24</span></button>
+      <button class="mode-tab" data-view="system">设计规范</button>
+    </nav>
+
+    <div class="top-actions">
+      <button class="theme-switch" id="themeToggle" type="button" aria-pressed="false">
+        <span class="theme-switch-knob"></span>
+        <span>深色预览</span>
+      </button>
+    </div>
+  </header>
+
+  <main id="top">
+    <section class="view is-active" id="view-play" aria-label="可交互原型">
+      <div class="play-grid">
+        <aside class="panel flow-panel">
+          <div class="panel-kicker">FLOW MAP</div>
+          <h1>从账本开始，<br>但不止账本。</h1>
+          <p class="panel-lead">左侧直接跳到关键页面；手机里的按钮、左滑账单、底部面板和识别流程都可以操作。</p>
+          <div id="flowNav" class="flow-nav"></div>
+          <div class="panel-foot">
+            <span class="live-dot"></span>
+            所有数据均为演示数据
+          </div>
+        </aside>
+
+        <section class="stage-column" aria-label="手机原型">
+          <div class="stage-meta">
+            <span>INTERACTIVE PROTOTYPE</span>
+            <span>390 × 848 · 可拖动底部面板</span>
+          </div>
+          <div class="device-shell">
+            <div class="device">
+              <div class="phone" id="phone" data-theme="light"></div>
+            </div>
+          </div>
+          <div class="gesture-legend">
+            <span><i class="legend-dot coral"></i>账单行左滑</span>
+            <span><i class="legend-dot blue"></i>底部 + 打开记账</span>
+            <span><i class="legend-dot mint"></i>面板顶部可下拉</span>
+            <span><i class="legend-dot gold"></i>识别结果可逐项修改</span>
+          </div>
+        </section>
+
+        <aside class="panel inspector">
+          <div class="panel-kicker">DESIGN INSPECTOR</div>
+          <div id="inspector"></div>
+          <div class="try-card">
+            <div class="try-card-title">先试这 5 个动作</div>
+            <button type="button" onclick="app.openSheet('add')"><span>01</span>打开记一笔面板</button>
+            <button type="button" onclick="app.openCapture('text')"><span>02</span>说一句并完成识别</button>
+            <button type="button" onclick="app.swipeHint()"><span>03</span>左滑一条账单</button>
+            <button type="button" onclick="app.openSheet('budget')"><span>04</span>编辑本月预算</button>
+            <button type="button" onclick="app.toggleTheme()"><span>05</span>切到深色预览</button>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <section class="view" id="view-board" aria-label="全量画面">
+      <div class="section-intro">
+        <div>
+          <div class="panel-kicker">FULL SCREEN MAP · 24 FRAMES</div>
+          <h2>全部界面，放在同一套语法里。</h2>
+          <p>覆盖账本、洞察、识别、确认、编辑、权限、模型、导出、空状态与深色模式。每一张使用同一组组件与状态规则。</p>
+        </div>
+        <div class="board-filters" id="boardFilters" aria-label="画面筛选">
+          <button class="is-active" data-filter="all">全部</button>
+          <button data-filter="core">核心账本</button>
+          <button data-filter="capture">记账与确认</button>
+          <button data-filter="settings">设置与识别</button>
+          <button data-filter="data">数据与系统</button>
+        </div>
+      </div>
+      <div class="board-grid" id="boardGrid"></div>
+    </section>
+
+    <section class="view" id="view-system" aria-label="设计规范">
+      <div class="section-intro">
+        <div>
+          <div class="panel-kicker">DESIGN SYSTEM</div>
+          <h2>不是换皮，是把「看得懂、敢操作、愿意每天打开」写进规则。</h2>
+          <p>设计依据来自 Apple 的流体界面与设计原则：即时响应、直接操纵、可中断、空间一致、克制材质与无障碍降级。</p>
+        </div>
+      </div>
+
+      <div class="system-grid">
+        <article class="spec-card spec-wide theme-spec">
+          <div class="spec-head">
+            <div>
+              <span class="spec-index">01</span>
+              <h3>Soft Focus 色彩方向</h3>
+            </div>
+            <span class="spec-note">暖纸底不是“米色复古”，它让长时间看金额更柔和；墨蓝承担重要数字，蓝绿只表达行动与结果。</span>
+          </div>
+          <div class="swatch-row">
+            <div class="swatch"><i style="background:#176BFF"></i><b>Signal Blue</b><span>#176BFF · 主要操作</span></div>
+            <div class="swatch"><i style="background:#0F2032"></i><b>Ink Navy</b><span>#0F2032 · 总览卡</span></div>
+            <div class="swatch"><i style="background:#12A67D"></i><b>Fresh Mint</b><span>#12A67D · 收入 / 成功</span></div>
+            <div class="swatch"><i style="background:#F05D58"></i><b>Soft Coral</b><span>#F05D58 · 支出 / 警示</span></div>
+            <div class="swatch"><i style="background:#F3F1EB"></i><b>Warm Paper</b><span>#F3F1EB · 页面底</span></div>
+            <div class="swatch"><i style="background:#151719"></i><b>Soft Ink</b><span>#151719 · 主文字</span></div>
+          </div>
+          <div class="semantic-bar">
+            <span><i style="background:#176BFF"></i>蓝色永远代表“可以做什么”</span>
+            <span><i style="background:#12A67D"></i>绿色只给收入、完成与已授权</span>
+            <span><i style="background:#F05D58"></i>珊瑚红只给支出、删除与风险</span>
+            <span><i style="background:#E7A62C"></i>金色只给预算临界与待确认</span>
+          </div>
+        </article>
+
+        <article class="spec-card">
+          <div class="spec-head">
+            <div>
+              <span class="spec-index">02</span>
+              <h3>字体与数字</h3>
+            </div>
+          </div>
+          <div class="type-ladder">
+            <div class="type-row type-display"><b>¥3,761.50</b><span>48 / 52 · 粗 · 紧字距 · 等宽数字</span></div>
+            <div class="type-row type-title"><b>今天，花了多少？</b><span>34 / 40 · 紧字距</span></div>
+            <div class="type-row type-section"><b>最近记录</b><span>18 / 24 · 600</span></div>
+            <div class="type-row type-body"><b>午饭 · 公司附近</b><span>16 / 22 · 正文</span></div>
+            <div class="type-row type-meta"><b>今天 12:35 · 微信支付</b><span>12 / 17 · 次级信息</span></div>
+          </div>
+          <p class="spec-copy">所有金额启用 <code>font-variant-numeric: tabular-nums</code>。字号层级同时由字重、行高、字距一起建立，避免只靠放大。</p>
+        </article>
+
+        <article class="spec-card">
+          <div class="spec-head">
+            <div>
+              <span class="spec-index">03</span>
+              <h3>材质与层级</h3>
+            </div>
+          </div>
+          <div class="material-demo">
+            <div class="mat mat-paper">页面底<br><small>暖纸色 · 静态柔光</small></div>
+            <div class="mat mat-glass">导航 / 工具栏<br><small>高模糊 + 白色高光边</small></div>
+            <div class="mat mat-solid">内容卡<br><small>高可读 · 克制阴影</small></div>
+            <div class="mat mat-night">总览卡<br><small>深墨蓝 · 最强数字对比</small></div>
+          </div>
+          <p class="spec-copy">透明只给“浮在内容上方”的导航、工具栏和 Sheet；账单内容本身保持高可读，不把玻璃叠在玻璃上。</p>
+        </article>
+
+        <article class="spec-card spec-wide">
+          <div class="spec-head">
+            <div>
+              <span class="spec-index">04</span>
+              <h3>控件重生：每个按钮都有“按下之前、按住、松开之后”</h3>
+            </div>
+          </div>
+          <div class="component-grid">
+            <div class="component-box">
+              <span class="demo-label">主要 / 次要 / 图标按钮</span>
+              <div class="demo-buttons">
+                <button class="btn-primary" type="button">确认记账</button>
+                <button class="btn-secondary" type="button">继续记一笔</button>
+                <button class="icon-btn glass" type="button" aria-label="日历">
+                  <svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="4"/><path d="M8 3v4M16 3v4M4 10h16"/></svg>
+                </button>
+              </div>
+              <p>按下即缩放至 0.97；键盘焦点有 3px 外环；禁用时去掉颜色而不是降低到看不清。</p>
+            </div>
+            <div class="component-box">
+              <span class="demo-label">分段控件 · 滑块随选择移动</span>
+              <div class="static-segmented"><i></i><span>今天</span><b>本周</b><span>本月</span><span>今年</span></div>
+              <p>选中块与内容一起动；切换时间范围不重新加载整页，数字连续过渡。</p>
+            </div>
+            <div class="component-box">
+              <span class="demo-label">开关 / 状态</span>
+              <div class="demo-switches">
+                <span class="toggle on"><i></i></span><span>已开启</span>
+                <span class="status-pill mint">已授权</span>
+                <span class="status-pill gold">待确认</span>
+                <span class="status-pill coral">需要处理</span>
+              </div>
+              <p>系统权限状态使用文字 + 色彩双重编码，不逼迫色觉障碍用户只靠颜色判断。</p>
+            </div>
+            <div class="component-box">
+              <span class="demo-label">列表行 · 左滑才显示危险动作</span>
+              <div class="demo-swipe">
+                <span class="cat-icon food">☕</span>
+                <div><b>午饭</b><small>餐饮 · 今天 12:35</small></div>
+                <strong>-¥28.00</strong>
+                <span class="demo-swipe-actions"><em>编辑</em><i>删除</i></span>
+              </div>
+              <p>左滑 1:1 跟手；超过 88px 有橡胶阻力；松手按速度决定吸附，删除后提供撤销。</p>
+            </div>
+          </div>
+        </article>
+
+        <article class="spec-card">
+          <div class="spec-head">
+            <div>
+              <span class="spec-index">05</span>
+              <h3>动作与触感</h3>
+            </div>
+          </div>
+          <div class="motion-list">
+            <div><b>进入页面</b><span>从当前位置延续 0.35s 临界阻尼</span><em>无弹跳</em></div>
+            <div><b>底部 Sheet</b><span>0.8 阻尼 / 0.3s 响应</span><em>可中断</em></div>
+            <div><b>左滑松手</b><span>速度投影 + 最近吸附点</span><em>轻微回弹</em></div>
+            <div><b>成功入账</b><span>图标收拢 + 单次轻触觉</span><em>同帧发生</em></div>
+            <div><b>错误 / 删除</b><span>短促横向反馈 + 可撤销</span><em>不抖动整屏</em></div>
+          </div>
+          <p class="spec-copy">动效不是装饰，而是解释“我从哪里来、刚刚发生了什么、下一步能去哪”。</p>
+        </article>
+
+        <article class="spec-card">
+          <div class="spec-head">
+            <div>
+              <span class="spec-index">06</span>
+              <h3>无障碍与降级</h3>
+            </div>
+          </div>
+          <div class="a11y-grid">
+            <div><b>减少动态效果</b><span>位移改短淡入，取消回弹与视差</span></div>
+            <div><b>减少透明度</b><span>玻璃层变实色，关闭模糊</span></div>
+            <div><b>更高对比度</b><span>增加边界与文字对比，不只靠阴影</span></div>
+            <div><b>动态字号</b><span>卡片与按钮随字号增长，不裁切金额</span></div>
+            <div><b>触控目标</b><span>视觉 36px，热区至少 44px</span></div>
+            <div><b>读屏顺序</b><span>金额 → 分类 → 时间 → 来源 → 动作</span></div>
+          </div>
+        </article>
+
+        <article class="spec-card spec-wide">
+          <div class="spec-head">
+            <div>
+              <span class="spec-index">07</span>
+              <h3>这次改版真正改变的交互</h3>
+            </div>
+          </div>
+          <div class="change-grid">
+            <div class="change"><span>识别结果</span><p>从“识别后直接保存”改为“先对一下，再入账”。用户保留最后决定权，减少 AI 误识别后的返工。</p></div>
+            <div class="change"><span>智能记账</span><p>支付通知与页面识别统一进入「待确认」，首页只保留一个低打扰提醒；确认前绝不进入统计。</p></div>
+            <div class="change"><span>删除账单</span><p>危险操作放进左滑或详情页底部；确认后仍可撤销，而不是每次都用弹窗拦住用户。</p></div>
+            <div class="change"><span>底部导航</span><p>左侧三槽导航主胶囊 + 右侧独立圆形玻璃加号；加号只负责记一笔，不参与页面选中。</p></div>
+            <div class="change"><span>模型设置</span><p>先看“当前模型”和能力，再看其他服务商；测试结果留在页面内，不用跳走或只看 Snackbar。</p></div>
+            <div class="change"><span>权限与隐私</span><p>每个权限都解释“读取什么、什么时候读、不会做什么”；状态一眼可见，未授权时明确给出下一步。</p></div>
+          </div>
+        </article>
+
+        <article class="spec-card spec-wide">
+          <div class="spec-head">
+            <div>
+              <span class="spec-index">08</span>
+              <h3>底部导航：中性液态玻璃，三槽擦选</h3>
+            </div>
+            <p class="spec-note">主题蓝只进入选中图标文字、加号图标和按下辉光，不进入玻璃本体。</p>
+          </div>
+          <p class="spec-copy">左侧主胶囊固定为「账单 / 洞察 / 设置」，选中层是一块中性白玻璃，以 <code>0.48s</code> 弹簧曲线移动。按住主胶囊横向拖动时，选中层 1:1 跟手、最多拉伸到约 <code>1.18×</code>，松手按位置与速度吸附到最近槽位。右侧 <code>64×64</code> 加号是独立入口，只打开半屏「记一笔」Sheet。Dock 悬浮在内容上方，列表滚动时从玻璃下方穿过并实时模糊。</p>
+        </article>
+      </div>
+    </section>
+  </main>
+
+  <script src="./app.js"></script>
+</body>
+</html>

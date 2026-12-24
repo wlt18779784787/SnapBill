@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="prefs_bg">@color/page_bg</color>
+    <color name="prefs_muted">@color/text_secondary</color>
+    <color name="prefs_line">@color/separator</color>
+
+    <style name="PrefsPage">
+        <item name="android:background">@color/prefs_bg</item>
+        <item name="android:paddingStart">16dp</item>
+        <item name="android:paddingEnd">16dp</item>
+        <item name="android:paddingTop">8dp</item>
+    </style>
+
+    <style name="PrefsBack" parent="BackButton">
+        <item name="iconTint">@color/theme_blue</item>
+        <item name="android:stateListAnimator">@null</item>
+    </style>
+
+    <style name="PrefsTitle" parent="HeaderTitle">
+        <item name="android:textSize">17sp</item>
+        <item name="android:gravity">center</item>
+        <item name="android:minHeight">44dp</item>
+    </style>
+
+    <style name="PrefsCard" parent="AppCard">
+        <item name="cardCornerRadius">17dp</item>
+        <item name="strokeWidth">0dp</item>
+        <item name="android:stateListAnimator">@null</item>
+    </style>
+
+    <style name="PrefsLabel">
+        <item name="android:textSize">12sp</item>
+        <item name="android:textColor">@color/prefs_muted</item>
+        <item name="android:layout_marginTop">20dp</item>
+        <item name="android:layout_marginBottom">7dp</item>
+        <item name="android:layout_marginStart">12dp</item>
+    </style>
+
+    <style name="SwipeAction">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">match_parent</item>
+        <item name="android:minWidth">64dp</item>
+        <item name="android:paddingStart">10dp</item>
+        <item name="android:paddingEnd">10dp</item>
+        <item name="android:gravity">center</item>
+        <item name="android:textSize">11sp</item>
+        <item name="android:textColor">@color/white</item>
+        <item name="android:focusable">true</item>
+    </style>
+</resources>

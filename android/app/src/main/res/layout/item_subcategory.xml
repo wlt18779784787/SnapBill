@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<TextView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/subcatCell"
+    android:layout_width="match_parent"
+    android:layout_height="46dp"
+    android:layout_margin="4dp"
+    android:background="@drawable/bg_subcategory_cell"
+    android:gravity="center"
+    android:singleLine="true"
+    android:textColor="@color/subcategory_cell_text"
+    android:textSize="14sp" />

@@ -1,39 +1,42 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<org.snapbill.app.ui.bills.BillSwipeRow xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:orientation="vertical" android:clipToOutline="true">
+    android:background="@color/surface">
 
     <LinearLayout
         android:id="@+id/billRow"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:background="?attr/selectableItemBackground"
+        android:background="@color/surface"
+        android:foreground="?attr/selectableItemBackground"
         android:gravity="center_vertical"
-        android:minHeight="60dp"
+        android:minHeight="68dp"
         android:orientation="horizontal"
-        android:paddingStart="16dp"
-        android:paddingTop="11dp"
-        android:paddingEnd="16dp"
-        android:paddingBottom="11dp">
+        android:paddingStart="14dp"
+        android:paddingTop="10dp"
+        android:paddingEnd="12dp"
+        android:paddingBottom="10dp">
 
         <FrameLayout
-            android:layout_width="38dp"
-            android:layout_height="38dp"
-            android:background="@drawable/bg_icon_tile">
+            android:id="@+id/billIconTile"
+            android:layout_width="40dp"
+            android:layout_height="40dp"
+            android:background="@drawable/bg_category_tile">
 
             <ImageView
                 android:id="@+id/billIcon"
-                android:layout_width="20dp"
-                android:layout_height="20dp"
+                android:layout_width="21dp"
+                android:layout_height="21dp"
                 android:layout_gravity="center"
                 android:contentDescription="@null"
                 android:src="@drawable/ic_cat_other"
-                app:tint="@color/text_secondary" />
+                app:tint="@color/theme_blue" />
         </FrameLayout>
 
         <LinearLayout
+            android:id="@+id/billText"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_marginStart="12dp"
@@ -54,11 +57,11 @@
                 android:id="@+id/billSubtitle"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="2dp"
+                android:layout_marginTop="3dp"
                 android:ellipsize="end"
                 android:maxLines="1"
                 android:textColor="@color/text_secondary"
-                android:textSize="13sp" />
+                android:textSize="11sp" />
         </LinearLayout>
 
         <TextView
@@ -67,15 +70,53 @@
             android:layout_height="wrap_content"
             android:layout_marginStart="10dp"
             android:fontFamily="sans-serif-medium"
+            android:fontFeatureSettings="tnum"
             android:textColor="@color/text_primary"
-            android:textSize="15sp" />
+            android:textSize="15sp"
+            android:textStyle="bold" />
+
+        <ImageView
+            android:layout_width="16dp"
+            android:layout_height="16dp"
+            android:layout_marginStart="4dp"
+            android:contentDescription="@null"
+            android:src="@drawable/ic_chevron"
+            app:tint="@color/text_tertiary" />
     </LinearLayout>
 
     <View
         android:id="@+id/billDivider"
         android:layout_width="match_parent"
         android:layout_height="1dp"
+        android:layout_gravity="bottom"
         android:layout_marginStart="66dp"
-        android:layout_marginEnd="16dp"
         android:background="@color/separator" />
-</LinearLayout>
+
+    <LinearLayout
+        android:id="@+id/actions"
+        android:layout_width="wrap_content"
+        android:layout_height="match_parent"
+        android:layout_gravity="end"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:visibility="invisible">
+
+        <TextView
+            android:id="@+id/edit"
+            style="@style/SwipeAction"
+            android:background="@color/gold"
+            android:drawableTop="@drawable/ic_pencil"
+            android:drawablePadding="3dp"
+            android:drawableTint="@color/white"
+            android:text="编辑" />
+
+        <TextView
+            android:id="@+id/delete"
+            style="@style/SwipeAction"
+            android:background="@color/coral"
+            android:drawableTop="@drawable/ic_trash"
+            android:drawablePadding="3dp"
+            android:drawableTint="@color/white"
+            android:text="删除" />
+    </LinearLayout>
+</org.snapbill.app.ui.bills.BillSwipeRow>

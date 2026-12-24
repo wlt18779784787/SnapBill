@@ -3,6 +3,7 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
+    android:background="@drawable/bg_liquid_sheet"
     android:gravity="center_horizontal"
     android:orientation="vertical"
     android:paddingBottom="12dp">
@@ -13,60 +14,130 @@
         android:layout_marginTop="10dp"
         android:background="@drawable/bg_grip" />
 
-    <TextView
-        android:id="@+id/pickerTitle"
+    <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:gravity="center"
-        android:padding="14dp"
-        android:text="选择月份"
-        android:textColor="@color/text_primary"
-        android:textSize="17sp"
-        android:textStyle="bold" />
+        android:layout_marginStart="18dp"
+        android:layout_marginTop="8dp"
+        android:layout_marginEnd="12dp"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
 
-    <com.google.android.material.button.MaterialButtonToggleGroup
-        android:id="@+id/pickModeGroup"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:background="@drawable/bg_seg_track"
-        android:padding="3dp"
-        app:selectionRequired="true"
-        app:singleSelection="true">
-
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/btnPickMonth"
-            style="@style/SegButtonCompact"
-            android:layout_width="wrap_content"
+        <LinearLayout
+            android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:text="按月" />
+            android:layout_weight="1"
+            android:orientation="vertical">
 
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/btnPickYear"
-            style="@style/SegButtonCompact"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="按年" />
-    </com.google.android.material.button.MaterialButtonToggleGroup>
+            <TextView
+                android:id="@+id/pickerTitle"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="选择时间范围"
+                android:textColor="@color/text_primary"
+                android:textSize="22sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/pickerSubtitle"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="3dp"
+                android:text="账单与洞察会一起切换，不必重复选择。"
+                android:textColor="@color/text_secondary"
+                android:textSize="12sp" />
+        </LinearLayout>
+
+        <ImageButton
+            android:id="@+id/pickerClose"
+            android:layout_width="40dp"
+            android:layout_height="40dp"
+            android:background="@drawable/bg_glass_circle"
+            android:contentDescription="关闭"
+            android:padding="10dp"
+            android:src="@drawable/ic_close"
+            app:tint="@color/text_primary" />
+    </LinearLayout>
 
     <LinearLayout
-        android:id="@+id/monthPanel"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:orientation="vertical">
+        android:layout_marginTop="14dp"
+        android:orientation="horizontal"
+        android:paddingStart="16dp"
+        android:paddingEnd="16dp">
+
+        <TextView
+            android:id="@+id/quickToday"
+            android:layout_width="0dp"
+            android:layout_height="42dp"
+            android:layout_marginEnd="4dp"
+            android:layout_weight="1"
+            android:background="@drawable/bg_period_chip"
+            android:gravity="center"
+            android:text="今天"
+            android:textColor="@color/period_chip_text"
+            android:textSize="13sp" />
+
+        <TextView
+            android:id="@+id/quickWeek"
+            android:layout_width="0dp"
+            android:layout_height="42dp"
+            android:layout_marginStart="4dp"
+            android:layout_marginEnd="4dp"
+            android:layout_weight="1"
+            android:background="@drawable/bg_period_chip"
+            android:gravity="center"
+            android:text="本周"
+            android:textColor="@color/period_chip_text"
+            android:textSize="13sp" />
+
+        <TextView
+            android:id="@+id/quickMonth"
+            android:layout_width="0dp"
+            android:layout_height="42dp"
+            android:layout_marginStart="4dp"
+            android:layout_marginEnd="4dp"
+            android:layout_weight="1"
+            android:background="@drawable/bg_period_chip"
+            android:gravity="center"
+            android:text="本月"
+            android:textColor="@color/period_chip_text"
+            android:textSize="13sp" />
+
+        <TextView
+            android:id="@+id/quickYear"
+            android:layout_width="0dp"
+            android:layout_height="42dp"
+            android:layout_marginStart="4dp"
+            android:layout_weight="1"
+            android:background="@drawable/bg_period_chip"
+            android:gravity="center"
+            android:text="今年"
+            android:textColor="@color/period_chip_text"
+            android:textSize="13sp" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="16dp"
+        android:layout_marginTop="12dp"
+        android:layout_marginEnd="16dp"
+        android:background="@drawable/bg_mirror_card"
+        android:orientation="vertical"
+        android:padding="14dp">
 
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
             android:gravity="center_vertical"
-            android:orientation="horizontal"
-            android:paddingStart="16dp"
-            android:paddingEnd="16dp">
+            android:orientation="horizontal">
 
             <ImageButton
                 android:id="@+id/btnPrevYear"
                 style="@style/PeriodNavButton"
-                android:contentDescription="上一年"
+                android:contentDescription="上个月"
                 android:src="@drawable/ic_back" />
 
             <TextView
@@ -82,56 +153,73 @@
             <ImageButton
                 android:id="@+id/btnNextYear"
                 style="@style/PeriodNavButton"
-                android:contentDescription="下一年"
+                android:contentDescription="下个月"
                 android:src="@drawable/ic_chevron" />
         </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/weekHeader"
+            android:layout_width="match_parent"
+            android:layout_height="26dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <TextView style="@style/CalendarWeekday" android:text="一" />
+            <TextView style="@style/CalendarWeekday" android:text="二" />
+            <TextView style="@style/CalendarWeekday" android:text="三" />
+            <TextView style="@style/CalendarWeekday" android:text="四" />
+            <TextView style="@style/CalendarWeekday" android:text="五" />
+            <TextView style="@style/CalendarWeekday" android:text="六" />
+            <TextView style="@style/CalendarWeekday" android:text="日" />
+        </LinearLayout>
+
+        <TextView
+            android:id="@+id/calendarRangeLabel"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center"
+            android:paddingTop="8dp"
+            android:paddingBottom="4dp"
+            android:text="点选起止日期，任意范围均可筛选"
+            android:textColor="@color/text_secondary"
+            android:textSize="11sp" />
 
         <androidx.recyclerview.widget.RecyclerView
             android:id="@+id/monthGrid"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:overScrollMode="never"
             android:layout_marginTop="4dp"
-            android:clipToPadding="false"
-            android:paddingStart="12dp"
-            android:paddingEnd="12dp" />
+            android:nestedScrollingEnabled="false"
+            android:clipToPadding="false" />
     </LinearLayout>
-
-    <androidx.recyclerview.widget.RecyclerView
-        android:id="@+id/yearGrid"
-        android:layout_width="match_parent"
-        android:layout_height="300dp"
-        android:layout_marginTop="10dp"
-        android:clipToPadding="false"
-        android:paddingStart="12dp"
-        android:paddingEnd="12dp"
-        android:visibility="gone" />
 
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="6dp"
+        android:layout_marginStart="16dp"
+        android:layout_marginTop="12dp"
+        android:layout_marginEnd="16dp"
         android:orientation="horizontal">
 
-        <TextView
+        <com.google.android.material.button.MaterialButton
             android:id="@+id/quickResetText"
+            style="@style/MirrorSecondaryButton"
             android:layout_width="0dp"
-            android:layout_height="48dp"
+            android:layout_height="50dp"
             android:layout_weight="1"
-            android:background="?attr/selectableItemBackground"
-            android:gravity="center"
-            android:text="回到本月"
-            android:textColor="@color/theme_blue"
-            android:textSize="15sp" />
+            android:text="今天" />
 
-        <TextView
+        <Space
+            android:layout_width="8dp"
+            android:layout_height="1dp" />
+
+        <com.google.android.material.button.MaterialButton
             android:id="@+id/pickerCancel"
+            style="@style/MirrorPrimaryButton"
             android:layout_width="0dp"
-            android:layout_height="48dp"
+            android:layout_height="50dp"
             android:layout_weight="1"
-            android:background="?attr/selectableItemBackground"
-            android:gravity="center"
-            android:text="取消"
-            android:textColor="@color/theme_blue"
-            android:textSize="15sp" />
+            android:text="完成" />
     </LinearLayout>
 </LinearLayout>
