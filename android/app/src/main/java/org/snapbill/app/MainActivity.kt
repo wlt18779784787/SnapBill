@@ -22,6 +22,7 @@ import org.snapbill.app.ui.insights.InsightsFragment
 import org.snapbill.app.ui.settings.SettingsFragment
 import org.snapbill.app.ui.update.UpdateCoordinator
 import org.snapbill.app.util.formatMoney
+import org.snapbill.app.util.StaggeredEntrance
 
 class MainActivity : AppCompatActivity() {
 
@@ -155,16 +156,21 @@ class MainActivity : AppCompatActivity() {
         if (safe == activeTab && supportFragmentManager.backStackEntryCount == 0) {
             binding.liquidDock.setSelectedTab(safe)
             updateDockVisibility()
+            supportFragmentManager.findFragmentByTag(ROOT_TAGS[safe])
+                ?.view
+                ?.let(StaggeredEntrance::replay)
             return
         }
         activeTab = safe
         binding.liquidDock.setSelectedTab(safe)
+        val existingTarget = supportFragmentManager.findFragmentByTag(ROOT_TAGS[safe])?.view
         if (supportFragmentManager.backStackEntryCount > 0) {
             supportFragmentManager.popBackStackImmediate(
                 null,
                 androidx.fragment.app.FragmentManager.POP_BACK_STACK_INCLUSIVE
             )
         }
+        StaggeredEntrance.reset(existingTarget)
         showRootTab(safe, immediate = true)
     }
 
@@ -200,14 +206,19 @@ class MainActivity : AppCompatActivity() {
         }
         // Hidden roots stay attached; transactions are tiny enough to keep the dock in the same frame.
         if (immediate) transaction.commitNow() else transaction.commit()
+        target.view?.let { StaggeredEntrance.playOnce(it, delayMs = 28L) }
         updateDockVisibility()
     }
 
     fun openDetail(fragment: Fragment) {
-        replaceContent(fragment)
+        replaceContent(fragment, entranceDelayMs = 36L)
     }
 
-    private fun replaceContent(fragment: Fragment, tag: String? = null) {
+    private fun replaceContent(
+        fragment: Fragment,
+        tag: String? = null,
+        entranceDelayMs: Long = 36L
+    ) {
         val transaction = supportFragmentManager.beginTransaction()
         ROOT_TAGS.forEach { rootTag ->
             supportFragmentManager.findFragmentByTag(rootTag)
@@ -224,6 +235,8 @@ class MainActivity : AppCompatActivity() {
             .addToBackStack(null)
             .setReorderingAllowed(true)
             .commit()
+        supportFragmentManager.executePendingTransactions()
+        fragment.view?.let { StaggeredEntrance.playOnce(it, entranceDelayMs) }
         binding.liquidDock.visibility = View.GONE
     }
 
