@@ -3,8 +3,11 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
+    android:background="@drawable/bg_liquid_sheet"
     android:orientation="vertical"
-    android:paddingBottom="12dp">
+    android:paddingStart="16dp"
+    android:paddingEnd="16dp"
+    android:paddingBottom="20dp">
 
     <View
         android:layout_width="36dp"
@@ -16,80 +19,98 @@
     <TextView
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:gravity="center"
-        android:padding="14dp"
+        android:layout_marginTop="10dp"
         android:text="选择图片来源"
         android:textColor="@color/text_primary"
-        android:textSize="17sp"
+        android:textSize="22sp"
         android:textStyle="bold" />
+
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="4dp"
+        android:text="只上传这次识别所需的图片，提取完成后不会保留副本。"
+        android:textColor="@color/text_secondary"
+        android:textSize="12sp" />
 
     <LinearLayout
         android:id="@+id/actionCamera"
         android:layout_width="match_parent"
-        android:layout_height="56dp"
-        android:background="?attr/selectableItemBackground"
+        android:layout_height="66dp"
+        android:layout_marginTop="15dp"
+        android:background="@drawable/bg_card_press"
         android:gravity="center_vertical"
         android:orientation="horizontal"
-        android:paddingStart="20dp"
-        android:paddingEnd="20dp">
-
-        <ImageView
-            android:layout_width="22dp"
-            android:layout_height="22dp"
-            android:contentDescription="@null"
-            android:src="@drawable/ic_camera"
-            app:tint="@color/theme_blue" />
+        android:paddingStart="14dp"
+        android:paddingEnd="14dp">
 
         <TextView
-            android:layout_width="wrap_content"
+            android:layout_width="40dp"
+            android:layout_height="40dp"
+            android:background="@drawable/bg_category_tile"
+            android:gravity="center"
+            android:text="拍"
+            android:textColor="@color/theme_blue"
+            android:textSize="14sp"
+            android:textStyle="bold" />
+        <TextView
+            android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_marginStart="14dp"
-            android:text="拍一张"
+            android:layout_marginStart="12dp"
+            android:layout_weight="1"
+            android:text="拍一张小票"
             android:textColor="@color/text_primary"
-            android:textSize="16sp" />
+            android:textSize="15sp"
+            android:textStyle="bold" />
+        <ImageView
+            android:layout_width="18dp"
+            android:layout_height="18dp"
+            android:contentDescription="@null"
+            android:src="@drawable/ic_chevron"
+            app:tint="@color/text_tertiary" />
     </LinearLayout>
-
-    <View
-        android:layout_width="match_parent"
-        android:layout_height="1dp"
-        android:layout_marginStart="56dp"
-        android:layout_marginEnd="16dp"
-        android:background="@color/separator" />
 
     <LinearLayout
         android:id="@+id/actionGallery"
         android:layout_width="match_parent"
-        android:layout_height="56dp"
-        android:background="?attr/selectableItemBackground"
+        android:layout_height="66dp"
+        android:layout_marginTop="9dp"
+        android:background="@drawable/bg_card_press"
         android:gravity="center_vertical"
         android:orientation="horizontal"
-        android:paddingStart="20dp"
-        android:paddingEnd="20dp">
-
-        <ImageView
-            android:layout_width="22dp"
-            android:layout_height="22dp"
-            android:contentDescription="@null"
-            android:src="@drawable/ic_photo"
-            app:tint="@color/theme_blue" />
+        android:paddingStart="14dp"
+        android:paddingEnd="14dp">
 
         <TextView
-            android:layout_width="wrap_content"
+            android:layout_width="40dp"
+            android:layout_height="40dp"
+            android:background="@drawable/bg_tile_teal"
+            android:gravity="center"
+            android:text="相"
+            android:textColor="@color/teal"
+            android:textSize="14sp"
+            android:textStyle="bold" />
+        <TextView
+            android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_marginStart="14dp"
-            android:text="从相册选"
+            android:layout_marginStart="12dp"
+            android:layout_weight="1"
+            android:text="从相册选择"
             android:textColor="@color/text_primary"
-            android:textSize="16sp" />
+            android:textSize="15sp"
+            android:textStyle="bold" />
+        <ImageView
+            android:layout_width="18dp"
+            android:layout_height="18dp"
+            android:contentDescription="@null"
+            android:src="@drawable/ic_chevron"
+            app:tint="@color/text_tertiary" />
     </LinearLayout>
 
-    <TextView
+    <com.google.android.material.button.MaterialButton
         android:id="@+id/actionCancel"
+        style="@style/MirrorSecondaryButton"
         android:layout_width="match_parent"
-        android:layout_height="54dp"
-        android:layout_marginTop="6dp"
-        android:background="?attr/selectableItemBackground"
-        android:gravity="center"
-        android:text="取消"
-        android:textColor="@color/theme_blue"
-        android:textSize="16sp" />
+        android:layout_marginTop="13dp"
+        android:text="取消" />
 </LinearLayout>

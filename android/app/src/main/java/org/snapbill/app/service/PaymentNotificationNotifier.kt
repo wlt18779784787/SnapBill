@@ -123,6 +123,11 @@ object PaymentNotificationNotifier {
             .addAction(action(context, "修改", ACTION_MODIFY, pending.id))
             .addAction(action(context, "忽略", ACTION_IGNORE, pending.id))
             .build()
+        if (Build.VERSION.SDK_INT >= 33 &&
+            context.checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) !=
+            android.content.pm.PackageManager.PERMISSION_GRANTED
+        ) return
+        if (!NotificationManagerCompat.from(context).areNotificationsEnabled()) return
         manager.notify(TAG, pending.id.toInt(), notification)
         updateSummary(context)
     }
@@ -158,6 +163,11 @@ object PaymentNotificationNotifier {
             .setNumber(count)
             .setTimeoutAfter(PENDING_RETENTION_MS)
             .build()
+        if (Build.VERSION.SDK_INT >= 33 &&
+            context.checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) !=
+            android.content.pm.PackageManager.PERMISSION_GRANTED
+        ) return
+        if (!NotificationManagerCompat.from(context).areNotificationsEnabled()) return
         manager.notify(TAG, SUMMARY_ID, notification)
     }
 

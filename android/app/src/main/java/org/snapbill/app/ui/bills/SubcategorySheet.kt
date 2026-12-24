@@ -11,6 +11,7 @@ import com.google.android.material.bottomsheet.BottomSheetDialogFragment
 import org.snapbill.app.data.SubCategories
 import org.snapbill.app.databinding.ItemSubcategoryBinding
 import org.snapbill.app.databinding.SheetSubcategoryBinding
+import org.snapbill.app.util.installPressScale
 
 class SubcategorySheet : BottomSheetDialogFragment() {
 
@@ -43,6 +44,8 @@ class SubcategorySheet : BottomSheetDialogFragment() {
         binding.subcatRecycler.layoutManager = GridLayoutManager(requireContext(), 3)
         binding.subcatRecycler.adapter = SubAdapter()
         binding.subcatCancel.setOnClickListener { dismiss() }
+        binding.subcatClose.setOnClickListener { dismiss() }
+        binding.subcatCancel.installPressScale(0.97f)
     }
 
     class SubcatHolder(val binding: ItemSubcategoryBinding) :
@@ -70,6 +73,7 @@ class SubcategorySheet : BottomSheetDialogFragment() {
                 )
                 dismiss()
             }
+            holder.binding.subcatCell.installPressScale(0.95f)
         }
 
         override fun getItemCount(): Int = options.size

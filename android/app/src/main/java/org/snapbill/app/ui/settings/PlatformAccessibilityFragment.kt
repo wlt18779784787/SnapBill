@@ -1,18 +1,17 @@
 package org.snapbill.app.ui.settings
 
-import android.content.pm.PackageManager
-import android.graphics.Color
 import android.os.Bundle
 import android.view.View
-import androidx.core.content.ContextCompat
+import android.view.ViewGroup
+import android.widget.LinearLayout
 import androidx.fragment.app.Fragment
-import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import org.snapbill.app.R
 import org.snapbill.app.data.SmartBookkeepingSettings
 import org.snapbill.app.databinding.FragmentPlatformAccessibilityBinding
 import org.snapbill.app.databinding.ItemPlatformAppBinding
+import org.snapbill.app.data.PaymentApps
+import org.snapbill.app.util.installPressScale
 import org.snapbill.app.util.showSnackbar
-import org.snapbill.app.util.tint
 
 class PlatformAccessibilityFragment : Fragment(R.layout.fragment_platform_accessibility) {
 
@@ -23,7 +22,7 @@ class PlatformAccessibilityFragment : Fragment(R.layout.fragment_platform_access
         super.onViewCreated(view, savedInstanceState)
         _binding = FragmentPlatformAccessibilityBinding.bind(view)
         binding.btnBack.setOnClickListener { parentFragmentManager.popBackStack() }
-        binding.btnAddApp.setOnClickListener { showInstalledApps() }
+        binding.btnBack.installPressScale(0.94f)
     }
 
     override fun onResume() {
@@ -34,80 +33,96 @@ class PlatformAccessibilityFragment : Fragment(R.layout.fragment_platform_access
     private fun refresh() {
         val context = requireContext()
         binding.platformContainer.removeAllViews()
-        val packages = SmartBookkeepingSettings.pageApps().toList().sortedWith(
-            compareBy(
-                { SmartBookkeepingSettings.displayLabel(context, it).lowercase() },
-                { it }
-            )
-        )
-        val enabledInstalledCount = SmartBookkeepingSettings.enabledPageApps().count {
-            SmartBookkeepingSettings.isPackageInstalled(context, it)
+        val packages = PaymentApps.PAGE_DEFAULTS
+        val enabledCount = packages.count { app ->
+            SmartBookkeepingSettings.isPackageInstalled(context, app.packageName) &&
+                SmartBookkeepingSettings.isPageAppEnabled(app.packageName)
         }
-        binding.platformSubtitle.text =
-            "已启用 $enabledInstalledCount 个平台 · 仅读取支付结果文字"
+        binding.platformNotice.text =
+            "$enabledCount 个平台已允许\n每次识别结果只用于生成本地待确认账单，页面内容提取后立即丢弃。"
 
-        packages.forEachIndexed { index, packageName ->
-            val item = ItemPlatformAppBinding.inflate(
-                layoutInflater, binding.platformContainer, false
+        val columnCount = 2
+        var currentRow: LinearLayout? = null
+        packages.forEachIndexed { index, app ->
+            val packageName = app.packageName
+            if (index % columnCount == 0) {
+                currentRow = LinearLayout(context).apply {
+                    orientation = LinearLayout.HORIZONTAL
+                    layoutParams = LinearLayout.LayoutParams(
+                        LinearLayout.LayoutParams.MATCH_PARENT,
+                        LinearLayout.LayoutParams.WRAP_CONTENT
+                    )
+                }
+                binding.platformContainer.addView(currentRow)
+            }
+            val item = ItemPlatformAppBinding.inflate(layoutInflater, currentRow, false)
+            val params = item.root.layoutParams as? LinearLayout.LayoutParams
+                ?: LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT)
+            params.width = 0
+            params.weight = 1f
+            params.setMargins(
+                if (index % 2 == 0) 0 else dp(4),
+                dp(4), if (index % 2 == 0) dp(4) else 0, dp(4)
             )
+            item.root.layoutParams = params
+
             val installed = SmartBookkeepingSettings.isPackageInstalled(context, packageName)
-            item.platformName.text =
-                SmartBookkeepingSettings.displayLabel(context, packageName)
-            item.platformDescription.text = when {
-                !installed -> "未安装"
-                SmartBookkeepingSettings.isPageAppEnabled(packageName) ->
-                    "识别支付成功页 · ${packageName.take(28)}"
-                else ->
-                    "未启用 · ${packageName.take(28)}"
-            }
-            val appIcon = runCatching {
-                context.packageManager.getApplicationIcon(packageName)
-            }.getOrNull()
-            if (appIcon != null) {
-                item.platformIcon.setImageDrawable(appIcon)
-                item.platformIcon.imageTintList = null
-            } else {
-                item.platformIcon.setImageResource(R.drawable.ic_bill)
-                item.platformIcon.tint(R.color.theme_blue)
-            }
-            item.platformSwitch.setOnCheckedChangeListener(null)
-            item.platformSwitch.isChecked =
-                installed && SmartBookkeepingSettings.isPageAppEnabled(packageName)
-            item.platformSwitch.isEnabled = installed
-            item.platformRow.isEnabled = installed
-            item.platformRow.alpha = if (installed) 1f else 0.55f
-            item.platformSwitch.setOnCheckedChangeListener { _, checked ->
-                if (!installed) return@setOnCheckedChangeListener
-                SmartBookkeepingSettings.setPageAppEnabled(packageName, checked)
+            val enabled = installed && SmartBookkeepingSettings.isPageAppEnabled(packageName)
+            item.platformRow.isSelected = enabled
+            item.platformCheck.isSelected = enabled
+            item.platformCheck.text = if (enabled) "✓" else ""
+            item.platformRow.alpha = if (installed) 1f else 0.5f
+            val label = SmartBookkeepingSettings.displayLabel(context, packageName)
+            item.platformName.text = label
+            val brand = platformBrand(packageName, label)
+            item.platformIcon.text = brand.first
+            item.platformIcon.setBackgroundResource(brand.second)
+            item.root.setOnClickListener {
+                if (!installed) {
+                    showSnackbar(binding.root, "该应用尚未安装")
+                    return@setOnClickListener
+                }
+                val currentlyInstalled = SmartBookkeepingSettings.isPackageInstalled(context, packageName)
+                val currentlyEnabled = currentlyInstalled &&
+                    SmartBookkeepingSettings.isPageAppEnabled(packageName)
+                SmartBookkeepingSettings.setPageAppEnabled(packageName, !currentlyEnabled)
                 refresh()
             }
-            item.platformDivider.visibility =
-                if (index == packages.lastIndex) View.GONE else View.VISIBLE
-            binding.platformContainer.addView(item.root)
+            item.root.installPressScale(0.97f)
+            currentRow?.addView(item.root)
         }
     }
 
-    private fun showInstalledApps() {
-        val context = requireContext()
-        val installed = SmartBookkeepingSettings.customLaunchableApps(context)
-            .filterNot { (packageName, _) ->
-                SmartBookkeepingSettings.pageApps().contains(packageName)
-            }
-        if (installed.isEmpty()) {
-            showSnackbar(binding.root, "没有可添加的应用")
-            return
+    private fun dp(value: Int): Int =
+        (value * resources.displayMetrics.density).toInt()
+
+    private fun platformBrand(
+        packageName: String,
+        label: String
+    ): Pair<String, Int> {
+        val mark = when (packageName) {
+            PaymentApps.WECHAT -> "微"
+            PaymentApps.ALIPAY -> "支"
+            PaymentApps.UNIONPAY -> "云"
+            PaymentApps.MEITUAN -> "美"
+            PaymentApps.JD -> "京"
+            PaymentApps.DOUYIN -> "抖"
+            PaymentApps.PINDUODUO -> "拼"
+            PaymentApps.TAOBAO -> "淘"
+            else -> label.take(1).ifBlank { "识" }
         }
-        val labels = installed.map { "${it.second}\n${it.first}" }.toTypedArray()
-        MaterialAlertDialogBuilder(context)
-            .setTitle("选择要识别的应用")
-            .setItems(labels) { _, which ->
-                val (packageName, _) = installed[which]
-                SmartBookkeepingSettings.addPageApp(packageName, enabled = true)
-                refresh()
-                showSnackbar(binding.root, "已添加并开启页面识别")
-            }
-            .setNegativeButton("取消", null)
-            .show()
+        val background = when (packageName) {
+            PaymentApps.WECHAT -> R.drawable.bg_platform_wechat
+            PaymentApps.ALIPAY -> R.drawable.bg_platform_alipay
+            PaymentApps.UNIONPAY -> R.drawable.bg_platform_unionpay
+            PaymentApps.MEITUAN -> R.drawable.bg_platform_meituan
+            PaymentApps.JD -> R.drawable.bg_platform_jd
+            PaymentApps.DOUYIN -> R.drawable.bg_platform_douyin
+            PaymentApps.PINDUODUO -> R.drawable.bg_platform_pdd
+            PaymentApps.TAOBAO -> R.drawable.bg_platform_taobao
+            else -> R.drawable.bg_platform_default
+        }
+        return mark to background
     }
 
     override fun onDestroyView() {

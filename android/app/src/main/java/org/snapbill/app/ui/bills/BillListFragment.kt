@@ -1,31 +1,26 @@
 package org.snapbill.app.ui.bills
 
-import android.content.res.ColorStateList
-import android.graphics.Color
 import android.os.Bundle
 import android.view.View
-import androidx.core.widget.doAfterTextChanged
 import androidx.fragment.app.Fragment
 import androidx.recyclerview.widget.LinearLayoutManager
-import com.google.android.material.bottomsheet.BottomSheetBehavior
-import com.google.android.material.bottomsheet.BottomSheetDialog
 import org.snapbill.app.MainActivity
 import org.snapbill.app.R
 import org.snapbill.app.data.Bill
 import org.snapbill.app.data.BillService
-import org.snapbill.app.data.BudgetMath
 import org.snapbill.app.data.BudgetStore
 import org.snapbill.app.data.PendingBillService
 import org.snapbill.app.data.Period
 import org.snapbill.app.data.PeriodMode
-import org.snapbill.app.data.SubCategories
-import org.snapbill.app.databinding.DialogSetBudgetBinding
 import org.snapbill.app.databinding.FragmentBillListBinding
-import org.snapbill.app.databinding.ItemCategoryGroupBinding
-import org.snapbill.app.databinding.ItemSubcategoryRowBinding
+import org.snapbill.app.ui.add.BudgetSheet
 import org.snapbill.app.ui.period.PeriodPickerSheet
-import org.snapbill.app.util.categoryIcon
 import org.snapbill.app.util.formatMoney
+import org.snapbill.app.util.installPressScale
+import java.text.SimpleDateFormat
+import java.util.Calendar
+import java.util.Locale
+import kotlin.math.abs
 import kotlin.math.roundToInt
 import kotlin.math.roundToLong
 
@@ -35,11 +30,6 @@ class BillListFragment : Fragment(R.layout.fragment_bill_list) {
     private val binding get() = _binding!!
 
     private var period: Period = Period.current()
-    private var viewMode: String = "list"            // "list" or "category"
-    private var categoryType: String = "expense"     // "expense" or "income"
-    private val expandedCategories = LinkedHashSet<String>()
-    private var currentBills: List<Bill> = emptyList()
-
     private lateinit var adapter: BillAdapter
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
@@ -55,8 +45,6 @@ class BillListFragment : Fragment(R.layout.fragment_bill_list) {
                 year = it.getInt(STATE_YEAR, period.year),
                 month = it.getInt(STATE_MONTH, period.month)
             )
-            viewMode = if (it.getString(STATE_VIEW_MODE) == "category") "category" else "list"
-            categoryType = if (it.getString(STATE_CATEGORY_TYPE) == "income") "income" else "expense"
         }
 
         adapter = BillAdapter(daily = true, onDelete = { bill ->
@@ -75,32 +63,44 @@ class BillListFragment : Fragment(R.layout.fragment_bill_list) {
             PeriodPickerSheet.REQUEST_KEY, viewLifecycleOwner
         ) { _, bundle ->
             period = PeriodPickerSheet.readResult(bundle)
+            binding.viewSegment.setSelectedIndex(currentQuickIndex(), animate = false)
             refresh()
         }
 
-        binding.viewSegment.setItems(listOf("流水", "支出分类", "收入分类"))
-        binding.viewSegment.setSelectedIndex(when {
-            viewMode == "list" -> 0
-            categoryType == "expense" -> 1
-            else -> 2
-        }, animate = false)
+        binding.viewSegment.setItems(listOf("今天", "本周", "本月", "今年"))
+        binding.viewSegment.setSelectedIndex(currentQuickIndex(), animate = false)
         binding.viewSegment.onSelectionChanged = { index ->
             adapter.closeActions()
-            viewMode = if (index == 0) "list" else "category"
-            if (index != 0) {
-                categoryType = if (index == 1) "expense" else "income"
-                binding.categoryScroll.scrollTo(0, 0)
+            period = when (index) {
+                0 -> Period.current(PeriodMode.TODAY)
+                1 -> Period.current(PeriodMode.WEEK)
+                3 -> Period.current(PeriodMode.YEAR)
+                else -> Period.current(PeriodMode.MONTH)
             }
-            renderContent(currentBills)
+            binding.billRecycler.scrollToPosition(0)
+            refresh()
         }
 
         binding.pendingBillsCard.setOnClickListener {
             (activity as? MainActivity)?.openDetail(PendingBillsFragment())
         }
-        binding.budgetOverview.setOnClickListener { showBudgetDialog() }
+        binding.budgetOverview.setOnClickListener { showBudgetSheet() }
+        binding.emptyAddButton.setOnClickListener { showQuickAdd() }
+        binding.emptyMonthButton.setOnClickListener {
+            period = Period.current()
+            binding.viewSegment.setSelectedIndex(2, animate = false)
+            refresh()
+        }
+        listOf(
+            binding.periodPicker, binding.budgetOverview, binding.pendingBillsCard,
+            binding.emptyAddButton, binding.emptyMonthButton
+        ).forEach { it.installPressScale() }
 
         parentFragmentManager.setFragmentResultListener(
             MainActivity.KEY_BILLS_CHANGED, viewLifecycleOwner
+        ) { _, _ -> refresh() }
+        parentFragmentManager.setFragmentResultListener(
+            BudgetSheet.BUDGET_CHANGED, viewLifecycleOwner
         ) { _, _ -> refresh() }
     }
 
@@ -114,245 +114,140 @@ class BillListFragment : Fragment(R.layout.fragment_bill_list) {
         outState.putString(STATE_MODE, period.mode.name)
         outState.putInt(STATE_YEAR, period.year)
         outState.putInt(STATE_MONTH, period.month)
-        outState.putString(STATE_VIEW_MODE, viewMode)
-        outState.putString(STATE_CATEGORY_TYPE, categoryType)
+    }
+
+    private fun currentQuickIndex(): Int = when (period.mode) {
+        PeriodMode.TODAY -> 0
+        PeriodMode.WEEK -> 1
+        PeriodMode.YEAR -> 3
+        else -> 2
     }
 
     private fun refresh() {
+        if (_binding == null) return
         val pendingCount = PendingBillService.count()
-        binding.pendingBillsCount.text = pendingCount.toString()
-        binding.pendingBillsCard.visibility =
-            if (pendingCount > 0) View.VISIBLE else View.GONE
+        binding.pendingBillsCount.text = "$pendingCount 笔"
+        binding.pendingBillsTitle.text = "$pendingCount 笔支付等待确认"
+        binding.pendingBillsCard.visibility = if (pendingCount > 0) View.VISIBLE else View.GONE
+
         val bills = BillService.getBillsByPeriod(period)
-        currentBills = bills
         adapter.submit(buildBillItems(bills, period))
 
         val expense = bills.filter { it.type == "expense" }.sumOf { it.amount }
         val income = bills.filter { it.type == "income" }.sumOf { it.amount }
+        val balance = income - expense
         val totalBudget = BudgetStore.getPeriodTotal(requireContext(), period)
-
-        if (period.mode == PeriodMode.YEAR) {
-            binding.monthTitle.text = period.year.toString()
-            binding.yearLabel.text = "全年"
-        } else {
-            binding.monthTitle.text = "${period.month}月"
-            binding.yearLabel.text = "${period.year}年"
-        }
-        binding.budgetExpense.text = formatMoney(expense)
-
         val hasBudget = totalBudget > 0.0
-        val remaining = BudgetMath.remaining(totalBudget, expense)
-        val expenseCount = bills.count { it.type == "expense" }
-        binding.budgetExpenseLabel.text = "支出 · $expenseCount 笔"
-        binding.budgetOverview.contentDescription = buildString {
-            append("支出 ${formatMoney(expense)}，共 $expenseCount 笔，收入 ${formatMoney(income)}，")
-            if (hasBudget) {
-                append("预算 ${formatMoney(totalBudget)}，")
-                append(if (remaining < 0) "超支" else "剩余")
-                append(formatMoney(kotlin.math.abs(remaining)))
-            } else append("未设置预算")
-            append("，点击编辑预算")
-        }
-        val progress = if (hasBudget) {
-            (expense / totalBudget).coerceIn(0.0, 1.0)
-        } else 0.0
-        binding.budgetProgress.visibility = if (hasBudget) View.VISIBLE else View.GONE
-        binding.budgetProgress.progress = (progress * 1000).roundToInt()
+        val remaining = totalBudget - expense
 
-        val over = hasBudget && remaining < 0.0
-        binding.budgetRemainingLabel.text = if (!hasBudget) "预算" else if (over) "超支" else "剩余"
-        binding.budgetRemaining.text = if (hasBudget) formatMoney(kotlin.math.abs(remaining)) else "设置预算"
-        binding.budgetRemaining.setTextColor(requireContext().getColor(
-            if (over) R.color.danger else if (hasBudget) R.color.text_primary else R.color.theme_blue
+        val now = Calendar.getInstance()
+        binding.dateEyebrow.text = SimpleDateFormat(
+            "yyyy年M月d日 · EEEE", Locale.SIMPLIFIED_CHINESE
+        ).format(now.time)
+        binding.periodPicker.contentDescription =
+            "选择时间范围，当前${period.label()}"
+        binding.heroBalanceLabel.text = when {
+            period.mode == PeriodMode.YEAR -> "全年结余"
+            period.mode == PeriodMode.TODAY -> "今日结余"
+            period.mode == PeriodMode.WEEK -> "本周结余"
+            period.mode == PeriodMode.CUSTOM -> "区间结余"
+            isCurrentMonth() -> "本月结余"
+            else -> "该月结余"
+        }
+        binding.budgetExpense.text = formatSignedBalance(balance)
+        binding.budgetExpense.setTextColor(requireContext().getColor(
+            if (balance < 0.0) R.color.white else R.color.mint
         ))
+        binding.heroBudgetChip.text =
+            if (hasBudget) "预算 ${formatPlainMoney(totalBudget)}" else "设置预算"
+        binding.heroExpenseLabel.text = when (period.mode) {
+            PeriodMode.YEAR -> "全年支出"
+            PeriodMode.TODAY -> "今日支出"
+            PeriodMode.WEEK -> "本周支出"
+            PeriodMode.CUSTOM -> "区间支出"
+            PeriodMode.MONTH -> if (isCurrentMonth()) "本月支出" else "该月支出"
+        }
+        binding.heroExpense.text = formatMoney(expense)
         binding.budgetIncome.text = formatMoney(income)
 
-        renderContent(bills)
+        if (period.mode == PeriodMode.YEAR) {
+            binding.heroDays.text = "${bills.size} 笔"
+        } else if (period.mode == PeriodMode.MONTH) {
+            val daysInMonth = now.getActualMaximum(Calendar.DAY_OF_MONTH)
+            val day = if (isCurrentMonth()) now.get(Calendar.DAY_OF_MONTH) else daysInMonth
+            binding.heroDays.text = "$day / $daysInMonth 天"
+        } else {
+            binding.heroDays.text = "${rangeDays()} 天"
+        }
+
+        val progress = if (hasBudget) (expense / totalBudget).coerceIn(0.0, 1.0) else 0.0
+        binding.budgetProgress.progress = (progress * 1000).roundToInt()
+        binding.heroBudgetPct.text = if (hasBudget) {
+            String.format(Locale.US, "%.1f%%", (expense / totalBudget * 100).coerceIn(0.0, 999.0))
+        } else {
+            "未设置"
+        }
+        binding.heroBudgetLeftLabel.text = when {
+            !hasBudget -> "设置预算后显示剩余额度"
+            remaining < 0.0 -> "已超出 ${formatMoney(abs(remaining))}"
+            else -> "预算还剩 ${formatMoney(remaining)}"
+        }
+
+        binding.listSectionTitle.text = when (period.mode) {
+            PeriodMode.YEAR -> "全年记录"
+            PeriodMode.TODAY -> "今日记录"
+            PeriodMode.WEEK -> "本周记录"
+            PeriodMode.CUSTOM -> "区间记录"
+            else -> monthQuickLabel() + "记录"
+        }
+        renderState(bills)
     }
 
-    private fun renderContent(bills: List<Bill>) {
+    private fun renderState(bills: List<Bill>) {
         val empty = bills.isEmpty()
-        binding.viewSegment.visibility = if (empty) View.GONE else View.VISIBLE
+        binding.emptyState.visibility = if (empty) View.VISIBLE else View.GONE
+        binding.contentSection.visibility = if (empty) View.GONE else View.VISIBLE
         if (empty) {
-            binding.emptyState.visibility = View.VISIBLE
-            binding.emptySubtitle.text = "「${period.label()}」还没有账单记录"
-            binding.billRecycler.visibility = View.GONE
-            binding.categoryScroll.visibility = View.GONE
-            return
-        }
-
-        binding.emptyState.visibility = View.GONE
-        val showCategory = viewMode == "category"
-        binding.billRecycler.visibility = if (showCategory) View.GONE else View.VISIBLE
-        binding.categoryScroll.visibility = if (showCategory) View.VISIBLE else View.GONE
-        if (showCategory) {
-            renderCategories(bills)
+            binding.emptySubtitle.text =
+                "「${period.label()}」还没有账单。记下第一笔后，金额、分类和趋势会自动出现在这里。"
         }
     }
 
-    private fun showBudgetDialog() {
-        val current = BudgetStore.getMonthlyTotal(requireContext())
-        val dialogBinding = DialogSetBudgetBinding.inflate(layoutInflater)
-        val dialog = BottomSheetDialog(requireContext())
-        dialog.setContentView(dialogBinding.root)
-        dialog.setOnShowListener {
-            dialog.findViewById<View>(com.google.android.material.R.id.design_bottom_sheet)
-                ?.setBackgroundColor(Color.TRANSPARENT)
-            dialog.behavior.state = BottomSheetBehavior.STATE_EXPANDED
-        }
-        dialogBinding.budgetTitle.text = "月度预算"
-        val input = dialogBinding.budgetAmountInput
-        val options = with(dialogBinding) {
-            listOf(quick3000 to 3000, quick6000 to 6000, quick8000 to 8000, quick10000 to 10000)
-        }
-        options.forEach { (chip, amount) ->
-            chip.setOnClickListener {
-                input.setText(amount.toString())
-                input.setSelection(input.length())
-            }
-        }
-        input.doAfterTextChanged { text ->
-            dialogBinding.budgetError.visibility = View.GONE
-            val amount = text.toString().toDoubleOrNull()
-            options.forEach { (chip, value) ->
-                val selected = amount == value.toDouble()
-                chip.isSelected = selected
-                chip.backgroundTintList = if (selected) {
-                    ColorStateList.valueOf(requireContext().getColor(R.color.theme_blue_light))
-                } else null
-                chip.setTextColor(requireContext().getColor(
-                    if (selected) R.color.theme_blue else R.color.text_primary
-                ))
-            }
-        }
-        if (current > 0.0) {
-            input.setText(java.math.BigDecimal.valueOf(current).stripTrailingZeros().toPlainString())
-            input.setSelection(input.length())
-        }
-        dialogBinding.cancelBudget.setOnClickListener { dialog.dismiss() }
-        dialogBinding.clearBudget.visibility = if (current > 0.0) View.VISIBLE else View.GONE
-        dialogBinding.clearBudget.setOnClickListener {
-            BudgetStore.clear(requireContext())
-            dialog.dismiss()
-            refresh()
-        }
-        fun showError(message: String) {
-            dialogBinding.budgetError.text = message
-            dialogBinding.budgetError.visibility = View.VISIBLE
-        }
-        dialogBinding.saveBudget.setOnClickListener {
-            val raw = input.text.toString().trim()
-            val amount = raw.toDoubleOrNull()
-            if (amount == null || !amount.isFinite() || amount < 0.01) {
-                showError("预算金额至少为 0.01 元")
-                return@setOnClickListener
-            }
-            if (amount > 99_999_999.99) {
-                showError("预算金额过大")
-                return@setOnClickListener
-            }
-            val normalized = (amount * 100.0).roundToLong() / 100.0
-            if (normalized < 0.01) {
-                showError("预算金额至少为 0.01 元")
-                return@setOnClickListener
-            }
-            BudgetStore.setMonthlyTotal(requireContext(), normalized)
-            dialog.dismiss()
-            refresh()
-        }
-        dialog.show()
+    private fun showBudgetSheet() {
+        if (parentFragmentManager.findFragmentByTag(TAG_BUDGET) != null) return
+        BudgetSheet().show(parentFragmentManager, TAG_BUDGET)
     }
 
-    private fun renderCategories(bills: List<Bill>) {
-        if (_binding == null || viewMode != "category") return
-        binding.categoryContainer.removeAllViews()
-        val typeBills = bills.filter { it.type == categoryType }
-        val total = typeBills.sumOf { it.amount }
-
-        if (typeBills.isEmpty()) {
-            binding.categoryCard.visibility = View.GONE
-            binding.categoryEmptyText.visibility = View.VISIBLE
-            binding.categoryEmptyText.text =
-                if (categoryType == "expense") "该时间段暂无支出记录" else "该时间段暂无收入记录"
-            return
-        }
-        binding.categoryCard.visibility = View.VISIBLE
-        binding.categoryEmptyText.visibility = View.GONE
-
-        val groups = typeBills.groupBy { it.category }
-            .map { (category, list) -> category to list }
-            .sortedByDescending { it.second.sumOf { b -> b.amount } }
-
-        for ((category, categoryBills) in groups) {
-            val item = ItemCategoryGroupBinding.inflate(
-                layoutInflater, binding.categoryContainer, false
-            )
-            val amount = categoryBills.sumOf { it.amount }
-            val percent = if (total > 0.0) {
-                (amount / total * 100).roundToInt().coerceIn(1, 100)
-            } else 0
-            item.categoryIcon.setImageResource(categoryIcon(category))
-            item.categoryName.text = category
-            item.categorySubInfo.text = "${categoryBills.size} 笔 · $percent%"
-            item.categoryAmount.text = formatMoney(amount)
-            item.categoryProgress.progress = percent
-
-            val expanded = category in expandedCategories
-            item.categoryArrow.rotation = if (expanded) 180f else 0f
-            item.subcategoryContainer.visibility = if (expanded) View.VISIBLE else View.GONE
-
-            val subGroups = categoryBills
-                .groupBy { SubCategories.displayName(it.subcategory) }
-                .entries
-                .sortedByDescending { entry -> entry.value.sumOf { it.amount } }
-
-            for ((subName, subBills) in subGroups) {
-                val subItem = ItemSubcategoryRowBinding.inflate(
-                    layoutInflater, item.subcategoryContainer, false
-                )
-                val subAmount = subBills.sumOf { it.amount }
-                val subPercent = if (total > 0.0) {
-                    (subAmount / total * 100).roundToInt().coerceIn(1, 100)
-                } else 0
-                subItem.subName.text = subName
-                subItem.subInfo.text = "${subBills.size} 笔 · $subPercent%"
-                subItem.subAmount.text = formatMoney(subAmount)
-                subItem.root.setOnClickListener {
-                    (activity as? MainActivity)?.openDetail(
-                        SubcategoryBillsFragment.newInstance(
-                            period, categoryType, category, subName
-                        )
-                    )
-                }
-                item.subcategoryContainer.addView(subItem.root)
-            }
-
-            item.categoryHeader.setOnClickListener {
-                val nowExpanded = category !in expandedCategories
-                if (nowExpanded) expandedCategories.add(category)
-                else expandedCategories.remove(category)
-                item.categoryArrow.animate()
-                    .rotation(if (nowExpanded) 180f else 0f)
-                    .setDuration(180)
-                    .start()
-                if (nowExpanded) {
-                    item.subcategoryContainer.alpha = 0f
-                    item.subcategoryContainer.visibility = View.VISIBLE
-                    item.subcategoryContainer.animate().alpha(1f).setDuration(180).start()
-                } else {
-                    item.subcategoryContainer.animate()
-                        .alpha(0f)
-                        .setDuration(140)
-                        .withEndAction {
-                            item.subcategoryContainer.visibility = View.GONE
-                            item.subcategoryContainer.alpha = 1f
-                        }
-                        .start()
-                }
-            }
-            binding.categoryContainer.addView(item.root)
-        }
+    private fun showQuickAdd() {
+        if (parentFragmentManager.findFragmentByTag(TAG_QUICK_ADD) != null) return
+        org.snapbill.app.ui.add.QuickAddSheet().show(parentFragmentManager, TAG_QUICK_ADD)
     }
+
+    private fun isCurrentMonth(): Boolean {
+        val now = Calendar.getInstance()
+        return period.mode == PeriodMode.MONTH &&
+            period.year == now.get(Calendar.YEAR) &&
+            period.month == now.get(Calendar.MONTH) + 1
+    }
+
+    private fun monthQuickLabel(): String =
+        if (isCurrentMonth()) "本月" else "${period.month}月"
+
+    private fun rangeDays(): Int {
+        val format = SimpleDateFormat("yyyy-MM-dd", Locale.US)
+        val start = runCatching { format.parse(period.startDate)?.time }.getOrNull() ?: return 1
+        val end = runCatching { format.parse(period.endDate.ifBlank { period.startDate })?.time }
+            .getOrNull() ?: start
+        return ((end - start) / 86_400_000L + 1).toInt().coerceAtLeast(1)
+    }
+
+    private fun formatPlainMoney(value: Double): String {
+        val rounded = (value * 100).roundToLong() / 100.0
+        return "¥" + String.format(Locale.US, "%,.0f", rounded)
+    }
+
+    private fun formatSignedBalance(value: Double): String =
+        (if (value < 0) "−" else "") + formatMoney(abs(value))
 
     override fun onDestroyView() {
         super.onDestroyView()
@@ -364,7 +259,7 @@ class BillListFragment : Fragment(R.layout.fragment_bill_list) {
         private const val STATE_MODE = "period_mode"
         private const val STATE_YEAR = "period_year"
         private const val STATE_MONTH = "period_month"
-        private const val STATE_VIEW_MODE = "view_mode"
-        private const val STATE_CATEGORY_TYPE = "category_type"
+        private const val TAG_BUDGET = "budgetSheet"
+        private const val TAG_QUICK_ADD = "billListQuickAdd"
     }
 }

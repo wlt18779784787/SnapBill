@@ -22,18 +22,37 @@ object SmartBookkeepingSettings {
     private const val KEY_ALIPAY = "alipay_enabled"
     private const val KEY_PAGE_APPS_ALL = "page_apps_all"
     private const val KEY_PAGE_APPS_ENABLED = "page_apps_enabled"
+    private const val KEY_PAGE_APPS_MIGRATION = "page_apps_migration"
+    private const val PAGE_APPS_MIGRATION = 1
 
     private lateinit var prefs: SharedPreferences
 
     fun init(context: Context) {
         prefs = context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        val defaults = PaymentApps.PAGE_DEFAULTS.map { it.packageName }.toSet()
         if (!prefs.contains(KEY_PAGE_APPS_ALL)) {
-            val defaults = PaymentApps.PAGE_DEFAULTS.map { it.packageName }.toSet()
             prefs.edit()
                 .putStringSet(KEY_PAGE_APPS_ALL, defaults)
                 .putStringSet(KEY_PAGE_APPS_ENABLED, defaults)
+                .putInt(KEY_PAGE_APPS_MIGRATION, PAGE_APPS_MIGRATION)
                 .apply()
+            return
         }
+        if (prefs.getInt(KEY_PAGE_APPS_MIGRATION, 0) >= PAGE_APPS_MIGRATION) return
+        val previousApps = pageApps()
+        val all = pageApps().toMutableSet().apply {
+            removeAll(PaymentApps.LEGACY_DEFAULTS)
+            addAll(defaults)
+        }
+        val enabledApps = enabledPageApps().toMutableSet().apply {
+            removeAll(PaymentApps.LEGACY_DEFAULTS)
+            addAll(defaults - previousApps)
+        }
+        prefs.edit()
+            .putStringSet(KEY_PAGE_APPS_ALL, all)
+            .putStringSet(KEY_PAGE_APPS_ENABLED, enabledApps)
+            .putInt(KEY_PAGE_APPS_MIGRATION, PAGE_APPS_MIGRATION)
+            .apply()
     }
 
     private fun checkInit() {
@@ -115,10 +134,7 @@ object SmartBookkeepingSettings {
     }
 
     fun shouldObserveAccessibility(packageName: String): Boolean =
-        isEnabled() && (
-            isPageAppEnabled(packageName) ||
-                (PaymentApps.isGateway(packageName) && isAppEnabled(packageName))
-            )
+        isEnabled() && isPageAppEnabled(packageName)
 
     fun displayLabel(context: Context, packageName: String): String {
         val known = PaymentApps.find(packageName)?.label

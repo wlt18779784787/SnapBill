@@ -1,23 +1,22 @@
 package org.snapbill.app.ui.settings
 
 import android.Manifest
-import android.app.NotificationManager
-import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
-import android.provider.Settings as AndroidSettings
 import android.view.View
 import androidx.core.content.ContextCompat
 import androidx.fragment.app.Fragment
-import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import org.snapbill.app.MainActivity
 import org.snapbill.app.R
 import org.snapbill.app.data.PendingBillService
 import org.snapbill.app.data.SmartBookkeepingSettings
 import org.snapbill.app.databinding.FragmentSmartBookkeepingBinding
 import org.snapbill.app.service.PaymentNotificationNotifier
+import org.snapbill.app.ui.confirmAction
+import org.snapbill.app.util.installPressScale
 import org.snapbill.app.util.showSnackbar
+import android.view.ViewGroup
 
 class SmartBookkeepingFragment : Fragment(R.layout.fragment_smart_bookkeeping) {
 
@@ -34,8 +33,12 @@ class SmartBookkeepingFragment : Fragment(R.layout.fragment_smart_bookkeeping) {
 
         binding.btnBack.setOnClickListener { parentFragmentManager.popBackStack() }
         binding.rowSmartEnabled.setOnClickListener { binding.switchSmartEnabled.toggle() }
-        binding.rowWechat.setOnClickListener { binding.switchWechat.toggle() }
-        binding.rowAlipay.setOnClickListener { binding.switchAlipay.toggle() }
+        binding.rowWechat.setOnClickListener {
+            if (SmartBookkeepingSettings.isEnabled()) binding.switchWechat.toggle()
+        }
+        binding.rowAlipay.setOnClickListener {
+            if (SmartBookkeepingSettings.isEnabled()) binding.switchAlipay.toggle()
+        }
 
         binding.switchSmartEnabled.setOnCheckedChangeListener { _, checked ->
             if (syncingSmartSwitches) return@setOnCheckedChangeListener
@@ -65,37 +68,12 @@ class SmartBookkeepingFragment : Fragment(R.layout.fragment_smart_bookkeeping) {
             }
         }
         binding.rowNotificationAccess.setOnClickListener {
+            if (!SmartBookkeepingSettings.isEnabled()) return@setOnClickListener
             runCatching { startActivity(SmartBookkeepingSettings.notificationListenerSettingsIntent()) }
                 .onFailure { showSnackbar(binding.root, "无法打开通知使用权设置") }
         }
-        binding.rowAppNotification.setOnClickListener {
-            PaymentNotificationNotifier.ensureChannel(requireContext())
-            val hasNotificationAccess =
-                SmartBookkeepingSettings.hasPostNotificationsPermission(requireContext())
-            val settingsIntent = if (
-                hasNotificationAccess && Build.VERSION.SDK_INT >= Build.VERSION_CODES.O
-            ) {
-                Intent(AndroidSettings.ACTION_CHANNEL_NOTIFICATION_SETTINGS).apply {
-                    putExtra(AndroidSettings.EXTRA_APP_PACKAGE, requireContext().packageName)
-                    putExtra(
-                        AndroidSettings.EXTRA_CHANNEL_ID,
-                        PaymentNotificationNotifier.CHANNEL_ID
-                    )
-                }
-            } else {
-                SmartBookkeepingSettings.appNotificationSettingsIntent(requireContext())
-            }
-            runCatching {
-                startActivity(settingsIntent)
-            }.onFailure {
-                runCatching {
-                    startActivity(
-                        SmartBookkeepingSettings.appNotificationSettingsIntent(requireContext())
-                    )
-                }.onFailure { showSnackbar(binding.root, "无法打开通知权限设置") }
-            }
-        }
         binding.rowAccessibilityAccess.setOnClickListener {
+            if (!SmartBookkeepingSettings.isEnabled()) return@setOnClickListener
             runCatching {
                 startActivity(SmartBookkeepingSettings.accessibilitySettingsIntent())
             }.onFailure {
@@ -103,8 +81,14 @@ class SmartBookkeepingFragment : Fragment(R.layout.fragment_smart_bookkeeping) {
             }
         }
         binding.rowPageApps.setOnClickListener {
+            if (!SmartBookkeepingSettings.isEnabled()) return@setOnClickListener
             (activity as? MainActivity)?.openDetail(PlatformAccessibilityFragment())
         }
+        listOf(
+            binding.btnBack, binding.rowSmartEnabled, binding.rowWechat, binding.rowAlipay,
+            binding.rowNotificationAccess,
+            binding.rowAccessibilityAccess, binding.rowPageApps
+        ).forEach { it.installPressScale(0.98f) }
     }
 
     override fun onResume() {
@@ -145,50 +129,64 @@ class SmartBookkeepingFragment : Fragment(R.layout.fragment_smart_bookkeeping) {
         )
         syncingSmartSwitches = false
 
-        binding.smartDetailsContainer.visibility = if (enabled) View.VISIBLE else View.GONE
-        binding.smartEnabledNote.text = if (enabled) {
-            "识别支付信息，等你确认后再入账。"
+        binding.smartDetailsContainer.visibility = View.VISIBLE
+        binding.smartDetailsContainer.alpha = if (enabled) 1f else 0.48f
+        binding.smartDetailsContainer.isEnabled = enabled
+        val configurableRows = listOf(
+            binding.rowWechat,
+            binding.rowAlipay,
+            binding.rowNotificationAccess,
+            binding.rowAccessibilityAccess,
+            binding.rowPageApps
+        )
+        configurableRows.forEach { row ->
+            row.isEnabled = enabled
+            row.isClickable = enabled
+            row.isFocusable = enabled
+        }
+        binding.switchWechat.isEnabled = enabled
+        binding.switchAlipay.isEnabled = enabled
+        val details = binding.smartDetailsContainer
+        details.descendantFocusability = if (enabled) {
+            ViewGroup.FOCUS_AFTER_DESCENDANTS
         } else {
-            "已暂停自动识别，手动记账不受影响。再次开启时保留原有选择。"
+            ViewGroup.FOCUS_BLOCK_DESCENDANTS
+        }
+        binding.smartEnabledNote.text = if (enabled) {
+            "正在等待支付结果，识别后先进入待确认。"
+        } else {
+            "已暂停自动识别，手动记账不受影响。"
         }
 
-        val muted = ContextCompat.getColor(requireContext(), R.color.prefs_muted)
+        val mint = ContextCompat.getColor(requireContext(), R.color.mint)
         val blue = ContextCompat.getColor(requireContext(), R.color.theme_blue)
+        val gold = ContextCompat.getColor(requireContext(), R.color.gold)
 
         val listenerGranted =
             SmartBookkeepingSettings.hasNotificationListenerAccess(requireContext())
         binding.notificationAccessStatus.text = if (listenerGranted) "已授权" else "去授权"
-        binding.notificationAccessStatus.setTextColor(if (listenerGranted) muted else blue)
-
-        val notifStatus = paymentNotificationStatus()
-        binding.appNotificationStatus.text = notifStatus
-        binding.appNotificationStatus.setTextColor(
-            if (notifStatus == "已允许") muted else blue
+        binding.notificationAccessStatus.setTextColor(if (listenerGranted) mint else blue)
+        binding.notificationAccessStatus.setBackgroundResource(
+            if (listenerGranted) R.drawable.bg_status_mint else R.drawable.bg_status_blue
         )
+
 
         val accessibilityEnabled =
             SmartBookkeepingSettings.isAccessibilityServiceEnabled(requireContext())
-        binding.accessibilityAccessStatus.text = if (accessibilityEnabled) "已开启" else "去授权"
-        binding.accessibilityAccessStatus.setTextColor(if (accessibilityEnabled) muted else blue)
+        binding.accessibilityAccessStatus.text = if (accessibilityEnabled) "已开启" else "需授权"
+        binding.accessibilityAccessStatus.setTextColor(if (accessibilityEnabled) mint else gold)
+        binding.accessibilityAccessStatus.setBackgroundResource(
+            if (accessibilityEnabled) R.drawable.bg_status_mint else R.drawable.bg_status_gold
+        )
 
         val activePageApps = SmartBookkeepingSettings.enabledPageApps().count {
             SmartBookkeepingSettings.isPackageInstalled(requireContext(), it)
         }
         binding.pageAppsStatus.text = "$activePageApps 个"
-    }
-
-    private fun paymentNotificationStatus(): String {
-        val context = requireContext()
-        if (!SmartBookkeepingSettings.hasPostNotificationsPermission(context)) return "未授权"
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return "已允许"
-        val manager = context.getSystemService(NotificationManager::class.java)
-        val channel = manager.getNotificationChannel(PaymentNotificationNotifier.CHANNEL_ID)
-            ?: return "未开启"
-        return when {
-            channel.importance == NotificationManager.IMPORTANCE_NONE -> "已关闭"
-            channel.importance < NotificationManager.IMPORTANCE_HIGH -> "仅通知"
-            else -> "已允许"
-        }
+        binding.pageAppsStatus.setTextColor(if (activePageApps > 0) mint else blue)
+        binding.pageAppsStatus.setBackgroundResource(
+            if (activePageApps > 0) R.drawable.bg_status_mint else R.drawable.bg_status_blue
+        )
     }
 
     private fun ensureSmartBookkeepingPermissions() {
@@ -215,29 +213,14 @@ class SmartBookkeepingFragment : Fragment(R.layout.fragment_smart_bookkeeping) {
             refreshSmartBookkeepingState()
             return
         }
-        val dialog = MaterialAlertDialogBuilder(requireContext())
-            .setTitle("关闭智能记账？")
-            .setMessage(
-                "还有 $count 笔待确认账单。保留后仍可继续确认，但关闭期间不会识别新的支付通知和页面。"
-            )
-            .setNeutralButton("取消", null)
-            .setNegativeButton("删除待确认") { _, _ ->
-                PendingBillService.deleteAll()
-                SmartBookkeepingSettings.setEnabled(false)
-                PaymentNotificationNotifier.cancelAll(requireContext())
-                refreshSmartBookkeepingState()
-            }
-            .setPositiveButton("保留待确认") { _, _ ->
-                SmartBookkeepingSettings.setEnabled(false)
-                refreshSmartBookkeepingState()
-            }
-            .create()
-        dialog.setOnShowListener {
-            dialog.getButton(android.content.DialogInterface.BUTTON_NEGATIVE)
-                ?.setTextColor(ContextCompat.getColor(requireContext(), R.color.danger))
+        confirmAction(
+            title = "关闭智能记账？",
+            message = "还有 $count 笔待确认账单。关闭后不会识别新的支付通知和页面，待确认记录会继续保留，稍后仍可确认。",
+            action = "保留并关闭"
+        ) {
+            SmartBookkeepingSettings.setEnabled(false)
+            refreshSmartBookkeepingState()
         }
-        dialog.setOnDismissListener { refreshSmartBookkeepingState() }
-        dialog.show()
     }
 
     override fun onDestroyView() {

@@ -9,6 +9,7 @@ import android.graphics.RadialGradient
 import android.graphics.RectF
 import android.graphics.Shader
 import android.graphics.Typeface
+import android.content.res.Configuration
 import android.util.AttributeSet
 import android.util.TypedValue
 import android.view.MotionEvent
@@ -79,10 +80,12 @@ class LiquidGlassDockView @JvmOverloads constructor(
         typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
     }
 
-    private val blue = ContextCompat.getColor(context, R.color.theme_blue)
     private val dim = ContextCompat.getColor(context, R.color.dock_dim)
-    private val accent = Color.rgb(30, 117, 232)
+    private var accent = ContextCompat.getColor(context, R.color.dock_blue)
+    private var darkMode = false
     private val labels = listOf("账单", "洞察", "设置")
+    private val shimmer = Spring(0f, stiffness = 2.2f, damping = 5.2f)
+    private var shimmerDirection = 1f
 
     private var selectedIndex = 0
     private var hoverIndex = -1
@@ -112,9 +115,14 @@ class LiquidGlassDockView @JvmOverloads constructor(
             press.step(dt)
             stretch.step(dt)
             addPress.step(dt)
+            shimmer.step(dt)
+            if (shimmer.settled) {
+                shimmerDirection = -shimmerDirection
+                shimmer.target = abs(shimmer.target) + shimmerDirection * 1f
+            }
             invalidate()
             if (touchActive || !indicator.settled || !press.settled ||
-                !stretch.settled || !addPress.settled
+                !stretch.settled || !addPress.settled || !shimmer.settled
             ) {
                 android.view.Choreographer.getInstance().postFrameCallback(this)
             } else {
@@ -129,12 +137,30 @@ class LiquidGlassDockView @JvmOverloads constructor(
         isClickable = true
         isFocusable = true
         contentDescription = "账单，洞察，设置，右侧加号记一笔"
+        syncThemeColors()
+        shimmer.snapTo(0f)
+        shimmer.target = 1f
+    }
+
+    private fun syncThemeColors() {
+        darkMode = (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==
+            Configuration.UI_MODE_NIGHT_YES
+        accent = ContextCompat.getColor(context, R.color.dock_blue)
+        invalidate()
+    }
+
+    override fun onConfigurationChanged(newConfig: Configuration?) {
+        super.onConfigurationChanged(newConfig)
+        syncThemeColors()
     }
 
     private fun mainHeight(): Float = dp(64f)
+    private fun outerInset(): Float = dp(16f)
     private fun gap(): Float = dp(10f)
-    private fun mainWidth(): Float = (width - dp(32f) - gap()).coerceAtLeast(0f)
-    private fun innerLeft(): Float = dp(16f) + dp(6f)
+    private fun addSize(): Float = dp(64f)
+    private fun mainWidth(): Float =
+        (width - outerInset() * 2f - addSize() - gap()).coerceAtLeast(0f)
+    private fun innerLeft(): Float = outerInset() + dp(6f)
     private fun innerWidth(): Float = (mainWidth() - dp(12f)).coerceAtLeast(0f)
     private fun slotWidth(): Float = innerWidth() / 3f
 
@@ -143,11 +169,11 @@ class LiquidGlassDockView @JvmOverloads constructor(
 
     private fun mainRect(): RectF {
         val top = (height - mainHeight()) / 2f
-        rect.set(dp(16f), top, dp(16f) + mainWidth(), top + mainHeight())
+        rect.set(outerInset(), top, outerInset() + mainWidth(), top + mainHeight())
         return rect
     }
 
-    private fun addCenterX(): Float = width - dp(16f) - dp(32f)
+    private fun addCenterX(): Float = width - outerInset() - addSize() / 2f
     private fun addCenterY(): Float = height / 2f
 
     private fun slotAt(x: Float): Int {
@@ -160,7 +186,7 @@ class LiquidGlassDockView @JvmOverloads constructor(
         hypot(x - addCenterX(), y - addCenterY()) <= dp(34f)
 
     private fun isMainHit(x: Float, y: Float): Boolean =
-        x >= dp(16f) && x <= dp(16f) + mainWidth() &&
+        x >= outerInset() && x <= outerInset() + mainWidth() &&
             y >= (height - mainHeight()) / 2f && y <= (height + mainHeight()) / 2f
 
     fun setSelectedTab(index: Int, animate: Boolean = true) {
@@ -183,6 +209,7 @@ class LiquidGlassDockView @JvmOverloads constructor(
         stretch.snapTo(1f)
         touchX = w * 0.25f
         touchY = h / 2f
+        startFrames()
     }
 
     override fun onDraw(canvas: Canvas) {
@@ -200,14 +227,18 @@ class LiquidGlassDockView @JvmOverloads constructor(
     }
 
     private fun drawMainGlass(canvas: Canvas, main: RectF, radius: Float) {
-        shadowPaint.color = Color.argb(28, 0, 0, 0)
-        shadowPaint.setShadowLayer(dp(14f), 0f, dp(8f), Color.argb(36, 0, 0, 0))
+        shadowPaint.color = Color.argb(if (darkMode) 74 else 28, 0, 0, 0)
+        shadowPaint.setShadowLayer(dp(14f), 0f, dp(8f), Color.argb(if (darkMode) 102 else 36, 0, 0, 0))
         canvas.drawRoundRect(main, radius, radius, shadowPaint)
         shadowPaint.clearShadowLayer()
 
         glassPaint.shader = android.graphics.LinearGradient(
             main.left, main.top, main.right, main.bottom,
-            intArrayOf(
+            if (darkMode) intArrayOf(
+                Color.argb(158, 104, 104, 110),
+                Color.argb(107, 72, 72, 78),
+                Color.argb(138, 88, 88, 94)
+            ) else intArrayOf(
                 Color.argb(204, 255, 255, 255),
                 Color.argb(117, 255, 255, 255),
                 Color.argb(158, 250, 250, 252)
@@ -220,10 +251,20 @@ class LiquidGlassDockView @JvmOverloads constructor(
 
         canvas.save()
         canvas.clipPath(capsulePath)
-        shimmerRect.set(main.left + main.width() * 0.08f, main.top - dp(24f), main.right * 0.78f, main.top + dp(30f))
+        val drift = shimmer.value.coerceIn(0f, 1f)
+        val shimmerLeft = main.left + main.width() * (0.02f + 0.22f * drift)
+        shimmerRect.set(
+            shimmerLeft,
+            main.top - dp(24f),
+            (shimmerLeft + main.width() * 0.62f).coerceAtMost(main.right),
+            main.top + dp(30f)
+        )
         highlightPaint.shader = RadialGradient(
             shimmerRect.centerX(), shimmerRect.centerY(), shimmerRect.width() * 0.52f,
-            intArrayOf(Color.argb(76, 255, 255, 255), Color.argb(0, 255, 255, 255)),
+            intArrayOf(
+                Color.argb(if (darkMode) 38 else 76, 255, 255, 255),
+                Color.argb(0, 255, 255, 255)
+            ),
             floatArrayOf(0f, 1f),
             Shader.TileMode.CLAMP
         )
@@ -233,10 +274,10 @@ class LiquidGlassDockView @JvmOverloads constructor(
         innerShadePaint.shader = android.graphics.LinearGradient(
             0f, main.top, 0f, main.bottom,
             intArrayOf(
-                Color.argb(42, 255, 255, 255),
+                Color.argb(if (darkMode) 38 else 42, 255, 255, 255),
                 Color.argb(0, 255, 255, 255),
                 Color.argb(0, 255, 255, 255),
-                Color.argb(24, 150, 150, 160)
+                Color.argb(if (darkMode) 44 else 24, 150, 150, 160)
             ),
             floatArrayOf(0f, 0.24f, 0.76f, 1f),
             Shader.TileMode.CLAMP
@@ -246,7 +287,7 @@ class LiquidGlassDockView @JvmOverloads constructor(
         canvas.restore()
 
         edgeRect.set(main.left + dp(0.6f), main.top + dp(0.6f), main.right - dp(0.6f), main.bottom - dp(0.6f))
-        edgePaint.color = Color.argb(209, 255, 255, 255)
+        edgePaint.color = Color.argb(if (darkMode) 71 else 209, 255, 255, 255)
         canvas.drawRoundRect(edgeRect, radius, radius, edgePaint)
     }
 
@@ -261,14 +302,21 @@ class LiquidGlassDockView @JvmOverloads constructor(
         thumbRect.set(left, top, left + thumbW, top + thumbH)
         val r = thumbH / 2f
 
-        thumbShadowPaint.color = Color.argb(24, 0, 0, 0)
-        thumbShadowPaint.setShadowLayer(dp(7f), 0f, dp(4f), Color.argb(34, 0, 0, 0))
+        thumbShadowPaint.color = Color.argb(if (darkMode) 56 else 24, 0, 0, 0)
+        thumbShadowPaint.setShadowLayer(
+            dp(7f), 0f, dp(4f),
+            Color.argb(if (darkMode) 76 else 34, 0, 0, 0)
+        )
         canvas.drawRoundRect(thumbRect, r, r, thumbShadowPaint)
         thumbShadowPaint.clearShadowLayer()
 
         thumbPaint.shader = android.graphics.LinearGradient(
             thumbRect.left, thumbRect.top, thumbRect.right, thumbRect.bottom,
-            intArrayOf(
+            if (darkMode) intArrayOf(
+                Color.argb(235, 126, 126, 132),
+                Color.argb(184, 96, 96, 102),
+                Color.argb(209, 108, 108, 114)
+            ) else intArrayOf(
                 Color.argb(245, 255, 255, 255),
                 Color.argb(163, 255, 255, 255),
                 Color.argb(194, 255, 255, 255)
@@ -278,14 +326,17 @@ class LiquidGlassDockView @JvmOverloads constructor(
         )
         canvas.drawRoundRect(thumbRect, r, r, thumbPaint)
         thumbPaint.shader = null
-        thumbEdgePaint.color = Color.argb(239, 255, 255, 255)
+        thumbEdgePaint.color = Color.argb(if (darkMode) 82 else 239, 255, 255, 255)
         canvas.drawRoundRect(thumbRect, r, r, thumbEdgePaint)
 
         canvas.save()
         canvas.clipRect(thumbRect)
         innerShadePaint.shader = android.graphics.LinearGradient(
             0f, thumbRect.top, 0f, thumbRect.bottom,
-            intArrayOf(Color.argb(0, 255, 255, 255), Color.argb(26, 150, 150, 160)),
+            intArrayOf(
+                Color.argb(0, 255, 255, 255),
+                Color.argb(if (darkMode) 46 else 26, 150, 150, 160)
+            ),
             floatArrayOf(0.55f, 1f),
             Shader.TileMode.CLAMP
         )
@@ -299,7 +350,7 @@ class LiquidGlassDockView @JvmOverloads constructor(
         for (index in 0..2) {
             val x = slotCenter(index)
             val isActive = index == active
-            val color = if (isActive) blue else dim
+            val color = if (isActive) accent else dim
             val iconY = main.top + dp(22f)
             drawIcon(canvas, index, x, iconY, color)
             labelPaint.color = color
@@ -356,14 +407,18 @@ class LiquidGlassDockView @JvmOverloads constructor(
         val radius = dp(32f) * addPress.value.coerceIn(0.92f, 1f)
         addRect.set(cx - radius, cy - radius, cx + radius, cy + radius)
 
-        addShadowPaint.color = Color.argb(28, 0, 0, 0)
-        addShadowPaint.setShadowLayer(dp(14f), 0f, dp(8f), Color.argb(36, 0, 0, 0))
+        addShadowPaint.color = Color.argb(if (darkMode) 74 else 28, 0, 0, 0)
+        addShadowPaint.setShadowLayer(dp(14f), 0f, dp(8f), Color.argb(if (darkMode) 102 else 36, 0, 0, 0))
         canvas.drawOval(addRect, addShadowPaint)
         addShadowPaint.clearShadowLayer()
 
         addGlassPaint.shader = RadialGradient(
             cx - radius * 0.24f, cy - radius * 0.34f, radius * 1.5f,
-            intArrayOf(
+            if (darkMode) intArrayOf(
+                Color.argb(224, 104, 104, 110),
+                Color.argb(133, 72, 72, 78),
+                Color.argb(174, 88, 88, 94)
+            ) else intArrayOf(
                 Color.argb(235, 255, 255, 255),
                 Color.argb(133, 255, 255, 255),
                 Color.argb(176, 250, 250, 252)
@@ -379,7 +434,10 @@ class LiquidGlassDockView @JvmOverloads constructor(
             canvas.clipPath(Path().apply { addOval(addRect, Path.Direction.CW) })
             addGlowPaint.shader = RadialGradient(
                 cx, cy, radius * 0.92f,
-                intArrayOf(Color.argb(30, 30, 117, 232), Color.argb(0, 30, 117, 232)),
+                intArrayOf(
+                    Color.argb(28, Color.red(accent), Color.green(accent), Color.blue(accent)),
+                    Color.argb(0, Color.red(accent), Color.green(accent), Color.blue(accent))
+                ),
                 floatArrayOf(0f, 1f),
                 Shader.TileMode.CLAMP
             )
@@ -388,11 +446,14 @@ class LiquidGlassDockView @JvmOverloads constructor(
             canvas.restore()
         }
 
-        addEdgePaint.color = Color.argb(214, 255, 255, 255)
+        addEdgePaint.color = Color.argb(if (darkMode) 71 else 214, 255, 255, 255)
         canvas.drawOval(addRect, addEdgePaint)
         addHighlightPaint.shader = RadialGradient(
             cx - radius * 0.18f, cy - radius * 0.58f, radius * 0.68f,
-            intArrayOf(Color.argb(120, 255, 255, 255), Color.argb(0, 255, 255, 255)),
+            intArrayOf(
+                Color.argb(if (darkMode) 54 else 120, 255, 255, 255),
+                Color.argb(0, 255, 255, 255)
+            ),
             floatArrayOf(0f, 1f),
             Shader.TileMode.CLAMP
         )

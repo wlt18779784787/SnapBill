@@ -9,6 +9,8 @@ import android.graphics.Typeface
 import android.util.AttributeSet
 import android.util.TypedValue
 import android.view.View
+import androidx.core.content.ContextCompat
+import org.snapbill.app.R
 import kotlin.math.min
 
 class InsightsDonutView @JvmOverloads constructor(
@@ -27,18 +29,18 @@ class InsightsDonutView @JvmOverloads constructor(
     private val trackPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE
         strokeCap = Paint.Cap.ROUND
-        color = Color.argb(22, 255, 255, 255)
+        color = Color.argb(34, 120, 120, 128)
     }
     private val valuePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE
         strokeCap = Paint.Cap.ROUND
-        color = Color.rgb(116, 187, 255)
+        color = Color.rgb(19, 142, 162)
     }
-    private val arcs = listOf(
-        Color.rgb(116, 187, 255),
-        Color.rgb(85, 220, 185),
-        Color.rgb(255, 190, 102),
-        Color.rgb(255, 137, 128)
+    private val arcs = intArrayOf(
+        ContextCompat.getColor(context, R.color.teal),
+        ContextCompat.getColor(context, R.color.violet),
+        ContextCompat.getColor(context, R.color.coral),
+        ContextCompat.getColor(context, R.color.theme_blue)
     )
     private val tickPaint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val labelPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -82,12 +84,12 @@ class InsightsDonutView @JvmOverloads constructor(
             }
         }
 
-        tickPaint.color = Color.WHITE
+        tickPaint.color = ContextCompat.getColor(context, R.color.theme_blue)
         canvas.drawCircle(cx, cy - dp(21f), dp(2f), tickPaint)
-        labelPaint.color = Color.rgb(151, 171, 193)
+        labelPaint.color = ContextCompat.getColor(context, R.color.text_secondary)
         labelPaint.textSize = sp(11f)
         canvas.drawText(centerLabel, cx, cy - dp(6f), labelPaint)
-        labelPaint.color = Color.WHITE
+        labelPaint.color = ContextCompat.getColor(context, R.color.text_primary)
         labelPaint.textSize = sp(19f)
         labelPaint.typeface = Typeface.create("sans-serif-medium", Typeface.BOLD)
         canvas.drawText(centerValue, cx, cy + dp(19f), labelPaint)

@@ -1,6 +1,7 @@
 package org.snapbill.app.ui.settings
 
 import android.content.Intent
+import android.content.res.Configuration
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
@@ -8,10 +9,11 @@ import android.os.Handler
 import android.os.Looper
 import android.provider.Settings as AndroidSettings
 import android.view.View
+import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
+import androidx.core.widget.ImageViewCompat
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.lifecycleScope
-import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -19,6 +21,7 @@ import org.snapbill.app.BuildConfig
 import org.snapbill.app.MainActivity
 import org.snapbill.app.R
 import org.snapbill.app.data.ModelConfigStore
+import org.snapbill.app.data.ModelProviders
 import org.snapbill.app.data.PendingBillService
 import org.snapbill.app.data.SmartBookkeepingSettings
 import org.snapbill.app.databinding.FragmentSettingsBinding
@@ -27,7 +30,9 @@ import org.snapbill.app.service.UpdateCheckResult
 import org.snapbill.app.service.UpdateInfo
 import org.snapbill.app.service.UpdateService
 import org.snapbill.app.ui.bills.PendingBillsFragment
+import org.snapbill.app.ui.confirmAction
 import org.snapbill.app.ui.export.ExportFragment
+import org.snapbill.app.util.installPressScale
 import org.snapbill.app.util.showSnackbar
 import java.io.File
 import java.util.Locale
@@ -44,7 +49,9 @@ class SettingsFragment : Fragment(R.layout.fragment_settings) {
         super.onViewCreated(view, savedInstanceState)
         _binding = FragmentSettingsBinding.bind(view)
         isBusy = false
-
+        binding.btnTheme.setOnClickListener {
+            (activity as? MainActivity)?.toggleTheme()
+        }
         binding.rowModelConfig.setOnClickListener {
             (activity as? MainActivity)?.openDetail(ModelSettingsFragment())
         }
@@ -60,8 +67,21 @@ class SettingsFragment : Fragment(R.layout.fragment_settings) {
         binding.rowExport.setOnClickListener {
             (activity as? MainActivity)?.openDetail(ExportFragment())
         }
+        binding.rowPlatforms.setOnClickListener {
+            (activity as? MainActivity)?.openDetail(PlatformAccessibilityFragment())
+        }
         binding.rowCheckUpdate.setOnClickListener { checkForUpdates() }
-        binding.rowAbout.setOnClickListener { showAboutDialog() }
+        binding.rowAbout.setOnClickListener {
+            (activity as? MainActivity)?.openDetail(AboutFragment())
+        }
+        listOf(
+            binding.btnTheme, binding.rowModelConfig, binding.rowSmartBookkeeping,
+            binding.rowPendingBills, binding.rowMerchantRules, binding.rowExport,
+            binding.rowPlatforms, binding.rowCheckUpdate, binding.rowAbout
+        ).forEach { it.installPressScale(0.97f) }
+        parentFragmentManager.setFragmentResultListener(
+            MainActivity.KEY_BILLS_CHANGED, viewLifecycleOwner
+        ) { _, _ -> refreshHomeState() }
     }
 
     override fun onResume() {
@@ -73,27 +93,56 @@ class SettingsFragment : Fragment(R.layout.fragment_settings) {
     private fun refreshHomeState() {
         if (_binding == null) return
         val active = ModelConfigStore.getActiveModel()
-        binding.currentModelSummary.text = active?.provider?.name ?: "未配置"
-        binding.smartSummary.text =
-            if (SmartBookkeepingSettings.isEnabled()) "已开启" else "已关闭"
-        binding.pendingBillsCount.text = "${PendingBillService.count()} 笔"
-        binding.merchantRulesCount.text =
-            "${MerchantRuleStore.all(requireContext()).size} 条"
-        binding.versionText.text = BuildConfig.VERSION_NAME
-        if (!isBusy && binding.updateSubtitle.text.isNullOrEmpty()) {
-            binding.updateSubtitle.text = ""
-        }
-    }
-
-    private fun showAboutDialog() {
-        MaterialAlertDialogBuilder(requireContext())
-            .setTitle("关于秒记")
-            .setMessage(
-                "个人记账本 · 版本 ${BuildConfig.VERSION_NAME}\n\n" +
-                    "API Key 只保存在本机，不会上传到任何其它地方。"
+        val dark = resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK ==
+            Configuration.UI_MODE_NIGHT_YES
+        ImageViewCompat.setImageTintList(
+            binding.btnTheme,
+            ContextCompat.getColorStateList(
+                requireContext(),
+                R.color.text_primary
             )
-            .setPositiveButton("好", null)
-            .show()
+        )
+        binding.btnTheme.setImageResource(if (dark) R.drawable.ic_sun else R.drawable.ic_moon)
+        binding.btnTheme.contentDescription = if (dark) "切换到浅色主题" else "切换到深色主题"
+        binding.rowModelConfig.alpha = if (active == null) 0.72f else 1f
+        val model = ModelConfigStore.getModelName(active?.provider?.id.orEmpty())
+        binding.currentModelSummary.text = if (active == null) {
+            "未配置，点击添加识别模型"
+        } else {
+            "${active.provider.name} · $model"
+        }
+        binding.currentModelCapability.text = when {
+            active == null -> "未启用"
+            active.provider.supportsVision -> "可看图"
+            else -> "仅文字"
+        }
+
+        val smartEnabled = SmartBookkeepingSettings.isEnabled()
+        val sourceCount = listOf(
+            SmartBookkeepingSettings.WECHAT_PACKAGE,
+            SmartBookkeepingSettings.ALIPAY_PACKAGE
+        ).count { SmartBookkeepingSettings.isAppEnabled(it) }
+        binding.smartSummary.text = if (smartEnabled) "已开启" else "已关闭"
+        binding.smartSummary.setTextColor(
+            ContextCompat.getColor(
+                requireContext(),
+                if (smartEnabled) R.color.mint else R.color.text_secondary
+            )
+        )
+        binding.smartSubtitle.text = if (smartEnabled) {
+            "$sourceCount 个来源正在监听"
+        } else {
+            "已暂停自动识别"
+        }
+        binding.pendingBillsCount.text = "${PendingBillService.count()} 笔"
+        binding.merchantRulesCount.text = "${MerchantRuleStore.all(requireContext()).size} 条"
+        val platforms = SmartBookkeepingSettings.enabledPageApps().count {
+            SmartBookkeepingSettings.isPackageInstalled(requireContext(), it)
+        }
+        binding.platformsCount.text = "$platforms 个"
+        binding.versionText.text = BuildConfig.VERSION_NAME
+        binding.versionFooter.text =
+            "版本 ${BuildConfig.VERSION_NAME} · 为每天几秒钟的记录而设计"
     }
 
     private fun checkForUpdates() {
@@ -112,7 +161,7 @@ class SettingsFragment : Fragment(R.layout.fragment_settings) {
             result.onSuccess { check ->
                 when (check) {
                     is UpdateCheckResult.UpToDate -> {
-                        binding.updateSubtitle.text = ""
+                        binding.updateSubtitle.text = "当前已是最新版本"
                         showSnackbar(binding.root, "已是最新版本（v${check.latestVersion}）")
                     }
                     is UpdateCheckResult.Available -> {
@@ -121,7 +170,7 @@ class SettingsFragment : Fragment(R.layout.fragment_settings) {
                     }
                 }
             }.onFailure { e ->
-                binding.updateSubtitle.text = ""
+                binding.updateSubtitle.text = "检查失败，点击重试"
                 showSnackbar(binding.root, e.message ?: "检查更新失败")
             }
         }
@@ -134,12 +183,13 @@ class SettingsFragment : Fragment(R.layout.fragment_settings) {
         } else {
             ""
         }
-        MaterialAlertDialogBuilder(requireContext())
-            .setTitle("发现新版本 v${info.version}")
-            .setMessage(notes + sizeLine)
-            .setNegativeButton("稍后", null)
-            .setPositiveButton("立即更新") { _, _ -> downloadAndInstall(info) }
-            .show()
+        confirmAction(
+            title = "发现新版本 v${info.version}",
+            message = notes + sizeLine,
+            action = "立即更新"
+        ) {
+            downloadAndInstall(info)
+        }
     }
 
     private fun downloadAndInstall(info: UpdateInfo) {
@@ -166,7 +216,7 @@ class SettingsFragment : Fragment(R.layout.fragment_settings) {
             } catch (e: Exception) {
                 if (_binding == null) return@launch
                 isBusy = false
-                binding.updateSubtitle.text = ""
+                binding.updateSubtitle.text = "下载失败，点击重试"
                 showSnackbar(binding.root, e.message ?: "下载失败")
             }
         }
@@ -206,7 +256,7 @@ class SettingsFragment : Fragment(R.layout.fragment_settings) {
         pendingInstallApk = null
         val apkFile = File(apkPath)
         if (!apkFile.exists()) {
-            binding.updateSubtitle.text = ""
+            binding.updateSubtitle.text = "检查是否有新版本"
             showSnackbar(binding.root, "安装包不存在，请重新检查更新")
             return
         }
@@ -221,10 +271,10 @@ class SettingsFragment : Fragment(R.layout.fragment_settings) {
                 addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
             }
             startActivity(intent)
-            binding.updateSubtitle.text = ""
+            binding.updateSubtitle.text = "检查是否有新版本"
             showSnackbar(binding.root, "已打开安装程序")
         } catch (e: Exception) {
-            binding.updateSubtitle.text = ""
+            binding.updateSubtitle.text = "检查是否有新版本"
             showSnackbar(binding.root, "无法打开安装程序：${e.message ?: "未知错误"}")
         }
     }

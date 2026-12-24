@@ -2,10 +2,10 @@
 <TextView xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/subcatCell"
     android:layout_width="match_parent"
-    android:layout_height="44dp"
+    android:layout_height="46dp"
     android:layout_margin="4dp"
-    android:background="@drawable/bg_period_cell"
+    android:background="@drawable/bg_subcategory_cell"
     android:gravity="center"
     android:singleLine="true"
-    android:textColor="@color/period_cell_text"
+    android:textColor="@color/subcategory_cell_text"
     android:textSize="14sp" />

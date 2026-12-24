@@ -1,155 +1,327 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout
-    xmlns:android="http://schemas.android.com/apk/res/android"
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
-    style="@style/PrefsPage" android:layout_width="match_parent" android:layout_height="match_parent"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/page_bg"
     android:orientation="vertical">
-    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
-        android:gravity="center_vertical">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="56dp"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingStart="8dp"
+        android:paddingEnd="16dp">
+
         <ImageButton
             android:id="@+id/btnBack"
             style="@style/NavIcon"
-            android:src="@drawable/ic_back"
-            android:contentDescription="返回" />
-        <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
-            style="@style/PrefsTitle"
-            android:id="@+id/providerTitle" />
-        <Space android:layout_width="44dp" android:layout_height="1dp" />
+            android:contentDescription="返回"
+            android:src="@drawable/ic_back" />
+
+        <TextView
+            android:id="@+id/providerTitle"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:ellipsize="end"
+            android:fontFamily="sans-serif-medium"
+            android:singleLine="true"
+            android:textColor="@color/text_primary"
+            android:textSize="18sp" />
     </LinearLayout>
-    <ScrollView android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1"
+
+    <ScrollView
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
         android:clipToPadding="false"
-        android:paddingBottom="28dp"
         android:scrollbars="none">
-        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
-            android:orientation="vertical">
-            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
-                style="@style/PrefsLabel"
-                android:text="模型配置" />
-            <LinearLayout
-                style="@style/InsetGroup">
-                <LinearLayout
-                    style="@style/GroupRow"
-                    android:background="@null">
-                    <TextView android:layout_width="80dp" android:layout_height="wrap_content"
-                        android:text="API Key"
-                        android:textSize="16sp"
-                        android:textColor="@color/text_primary"
-                        android:labelFor="@+id/apiKeyInput" />
-                    <EditText
-                        android:id="@+id/apiKeyInput"
-                        style="@style/InlineField"
-                        android:inputType="textPassword"
-                        android:hint="输入密钥" />
-                    <TextView
-                        android:id="@+id/toggleKey" android:layout_width="wrap_content" android:layout_height="48dp"
-                        android:minWidth="44dp"
-                        android:gravity="end|center_vertical"
-                        android:text="显示"
-                        android:textSize="14sp"
-                        android:textColor="@color/theme_blue" />
-                </LinearLayout>
-                <TextView
-                    android:id="@+id/apiKeyError"
-                    style="@style/GroupNote" android:layout_marginTop="0dp" android:layout_marginStart="16dp" android:layout_marginBottom="10dp"
-                    android:textColor="@color/danger"
-                    android:accessibilityLiveRegion="polite"
-                    android:visibility="gone" />
-                <View
-                    style="@style/InsetDivider" />
-                <LinearLayout
-                    style="@style/GroupRow"
-                    android:background="@null">
-                    <TextView android:layout_width="80dp" android:layout_height="wrap_content"
-                        android:text="模型名"
-                        android:textSize="16sp"
-                        android:textColor="@color/text_primary"
-                        android:labelFor="@+id/modelNameInput" />
-                    <EditText
-                        android:id="@+id/modelNameInput"
-                        style="@style/InlineField"
-                        android:inputType="textNoSuggestions"
-                        android:hint="输入模型名" />
-                </LinearLayout>
-                <TextView
-                    android:id="@+id/modelNameError"
-                    style="@style/GroupNote" android:layout_marginTop="0dp" android:layout_marginStart="16dp" android:layout_marginBottom="10dp"
-                    android:textColor="@color/danger"
-                    android:accessibilityLiveRegion="polite"
-                    android:visibility="gone" />
-                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
-                    android:orientation="vertical"
-                    android:id="@+id/rowAdvanced">
-                    <View
-                        style="@style/InsetDivider" />
-                    <LinearLayout
-                        style="@style/GroupRow">
-                        <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
-                            android:text="高级设置"
-                            android:textSize="16sp"
-                            android:textColor="@color/text_primary" />
-                        <ImageView
-                            android:id="@+id/advancedChevron" android:layout_width="18dp" android:layout_height="18dp"
-                            android:contentDescription="@null"
-                            android:src="@drawable/ic_chevron_down"
-                            app:tint="@color/text_secondary" />
-                    </LinearLayout>
-                </LinearLayout>
-                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
-                    android:orientation="vertical"
-                    android:id="@+id/advancedContainer">
-                    <View
-                        style="@style/InsetDivider" />
-                    <LinearLayout
-                        style="@style/GroupRow"
-                        android:background="@null">
-                        <TextView android:layout_width="80dp" android:layout_height="wrap_content"
-                            android:text="接口地址"
-                            android:textSize="16sp"
-                            android:textColor="@color/text_primary"
-                            android:labelFor="@+id/baseUrlInput" />
-                        <EditText
-                            android:id="@+id/baseUrlInput"
-                            style="@style/InlineField"
-                            android:inputType="textUri"
-                            android:hint="https://…/v1" />
-                    </LinearLayout>
-                    <TextView
-                        android:id="@+id/baseUrlError"
-                        style="@style/GroupNote" android:layout_marginTop="0dp" android:layout_marginStart="16dp" android:layout_marginBottom="10dp"
-                        android:textColor="@color/danger"
-                        android:accessibilityLiveRegion="polite"
-                        android:visibility="gone" />
-                </LinearLayout>
-            </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:paddingStart="16dp"
+            android:paddingTop="8dp"
+            android:paddingEnd="16dp"
+            android:paddingBottom="120dp">
+
             <TextView
-                style="@style/GroupNote"
-                android:id="@+id/configHelp" />
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="连接你的模型"
+                android:textColor="@color/text_primary"
+                android:textSize="25sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/configHelp"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:lineSpacingExtra="3dp"
+                android:text="在服务商控制台获取 API Key。"
+                android:textColor="@color/text_secondary"
+                android:textSize="13sp" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="22dp"
+                android:fontFamily="sans-serif-medium"
+                android:text="接口地址"
+                android:textColor="@color/text_secondary"
+                android:textSize="12sp" />
+
+            <EditText
+                android:id="@+id/baseUrlInput"
+                style="@style/MirrorField"
+                android:layout_marginTop="7dp"
+                android:hint="https://…/v1"
+                android:inputType="textUri"
+                android:singleLine="true" />
+
+            <TextView
+                android:id="@+id/baseUrlError"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="4dp"
+                android:layout_marginTop="5dp"
+                android:accessibilityLiveRegion="polite"
+                android:textColor="@color/danger"
+                android:textSize="12sp"
+                android:visibility="gone" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="18dp"
+                android:fontFamily="sans-serif-medium"
+                android:text="模型名"
+                android:textColor="@color/text_secondary"
+                android:textSize="12sp" />
+
+            <EditText
+                android:id="@+id/modelNameInput"
+                style="@style/MirrorField"
+                android:layout_marginTop="7dp"
+                android:hint="输入模型名"
+                android:inputType="textNoSuggestions"
+                android:singleLine="true" />
+
+            <TextView
+                android:id="@+id/modelNameError"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="4dp"
+                android:layout_marginTop="5dp"
+                android:accessibilityLiveRegion="polite"
+                android:textColor="@color/danger"
+                android:textSize="12sp"
+                android:visibility="gone" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="18dp"
+                android:fontFamily="sans-serif-medium"
+                android:text="API Key  ·  仅存本机"
+                android:textColor="@color/text_secondary"
+                android:textSize="12sp" />
+
             <LinearLayout
-                style="@style/InsetGroup" android:layout_marginTop="20dp">
+                android:layout_width="match_parent"
+                android:layout_height="54dp"
+                android:layout_marginTop="7dp"
+                android:background="@drawable/bg_mirror_field"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingStart="14dp"
+                android:paddingEnd="8dp">
+
+                <EditText
+                    android:id="@+id/apiKeyInput"
+                    android:layout_width="0dp"
+                    android:layout_height="match_parent"
+                    android:layout_weight="1"
+                    android:background="@null"
+                    android:hint="输入 API Key"
+                    android:inputType="textPassword"
+                    android:singleLine="true"
+                    android:textColor="@color/text_primary"
+                    android:textColorHint="@color/text_tertiary"
+                    android:textSize="15sp" />
+
+                <TextView
+                    android:id="@+id/toggleKey"
+                    android:layout_width="52dp"
+                    android:layout_height="44dp"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:gravity="center"
+                    android:text="显示"
+                    android:textColor="@color/theme_blue"
+                    android:textSize="13sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
+
+            <TextView
+                android:id="@+id/apiKeyError"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="4dp"
+                android:layout_marginTop="5dp"
+                android:accessibilityLiveRegion="polite"
+                android:textColor="@color/danger"
+                android:textSize="12sp"
+                android:visibility="gone" />
+
+            <LinearLayout
+                android:id="@+id/rowAdvanced"
+                android:layout_width="match_parent"
+                android:layout_height="54dp"
+                android:layout_marginTop="12dp"
+                android:background="@drawable/bg_mirror_field"
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingStart="14dp"
+                android:paddingEnd="14dp">
+
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="高级设置 · 接口地址"
+                    android:textColor="@color/text_primary"
+                    android:textSize="14sp"
+                    android:textStyle="bold" />
+
+                <ImageView
+                    android:id="@+id/advancedChevron"
+                    android:layout_width="20dp"
+                    android:layout_height="20dp"
+                    android:contentDescription="@null"
+                    android:src="@drawable/ic_chevron_down"
+                    app:tint="@color/text_secondary" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:id="@+id/advancedContainer"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:visibility="gone" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="18dp"
+                android:lineSpacingExtra="3dp"
+                android:text="连接测试会发送一条最小请求，不会使用任何账单数据。"
+                android:textColor="@color/text_secondary"
+                android:textSize="12sp" />
+
+            <LinearLayout
+                android:id="@+id/rowTest"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
+                android:background="@drawable/bg_card_press"
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center_vertical"
+                android:minHeight="68dp"
+                android:orientation="horizontal"
+                android:padding="14dp">
+
+                <TextView
+                    android:id="@+id/testIconText"
+                    android:layout_width="42dp"
+                    android:layout_height="42dp"
+                    android:background="@drawable/bg_tile_mint"
+                    android:gravity="center"
+                    android:text="↻"
+                    android:textColor="@color/mint"
+                    android:textSize="17sp"
+                    android:textStyle="bold" />
+
                 <LinearLayout
-                    style="@style/GroupRow"
-                    android:id="@+id/rowTest">
-                    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="12dp"
+                    android:layout_weight="1"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
                         android:text="测试连接"
-                        android:textSize="16sp"
-                        android:textColor="@color/theme_blue" />
-                    <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
-                        android:id="@+id/testResultText" android:layout_marginStart="12dp"
-                        android:paddingTop="10dp"
-                        android:paddingBottom="10dp"
+                        android:textColor="@color/text_primary"
+                        android:textSize="15sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/testResultText"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="2dp"
+                        android:accessibilityLiveRegion="polite"
                         android:text="尚未测试"
-                        android:gravity="end"
-                        android:textSize="14sp"
-                        android:textColor="@color/prefs_muted"
-                        android:accessibilityLiveRegion="polite" />
+                        android:textColor="@color/text_secondary"
+                        android:textSize="12sp" />
                 </LinearLayout>
+
+                <ImageView
+                    android:layout_width="18dp"
+                    android:layout_height="18dp"
+                    android:contentDescription="@null"
+                    android:src="@drawable/ic_chevron"
+                    app:tint="@color/text_tertiary" />
             </LinearLayout>
+
             <TextView
-                style="@style/PrimaryAction"
-                android:id="@+id/btnSave" android:layout_marginTop="24dp" />
-            <TextView
-                style="@style/GroupNote"
-                android:text="密钥仅保存在本机。识别时，文字和图片将发送给所选服务商。" />
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="18dp"
+                android:background="@drawable/bg_hero_mint"
+                android:lineSpacingExtra="3dp"
+                android:padding="14dp"
+                android:text="API Key 使用系统私有存储保存。截图、导出文件和日志中都不包含密钥。"
+                android:textColor="@color/text_secondary"
+                android:textSize="12sp" />
         </LinearLayout>
     </ScrollView>
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="@color/page_bg"
+        android:orientation="horizontal"
+        android:paddingStart="16dp"
+        android:paddingTop="10dp"
+        android:paddingEnd="16dp"
+        android:paddingBottom="16dp">
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnTestBottom"
+            style="@style/MirrorSecondaryButton"
+            android:layout_width="0dp"
+            android:layout_weight="1"
+            android:text="测试" />
+
+        <Space
+            android:layout_width="10dp"
+            android:layout_height="1dp" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnSave"
+            style="@style/MirrorPrimaryButton"
+            android:layout_width="0dp"
+            android:layout_weight="1.35"
+            android:text="保存配置" />
+    </LinearLayout>
 </LinearLayout>

@@ -20,6 +20,7 @@ import org.snapbill.app.data.ModelProvider
 import org.snapbill.app.data.ModelProviders
 import org.snapbill.app.databinding.FragmentProviderConfigBinding
 import org.snapbill.app.service.LlmService
+import org.snapbill.app.util.installPressScale
 import org.snapbill.app.util.showSnackbar
 
 class ProviderConfigFragment : Fragment(R.layout.fragment_provider_config) {
@@ -44,11 +45,10 @@ class ProviderConfigFragment : Fragment(R.layout.fragment_provider_config) {
         }
         provider = found
         selectAfterSave = arguments?.getBoolean(ARG_SELECT_AFTER_SAVE, false) ?: false
-        advancedExpanded = savedInstanceState?.getBoolean(STATE_ADVANCED, provider.isCustom)
-            ?: provider.isCustom
+        advancedExpanded = savedInstanceState?.getBoolean(STATE_ADVANCED, true) ?: true
 
         val alreadyConfigured = ModelConfigStore.isProviderConfigured(provider.id)
-        binding.providerTitle.text = if (provider.isCustom) "自定义模型" else provider.name
+        binding.providerTitle.text = "${provider.name} 配置"
         binding.configHelp.text = if (provider.isCustom) {
             "填写兼容 OpenAI 的接口地址和模型名。"
         } else {
@@ -67,6 +67,7 @@ class ProviderConfigFragment : Fragment(R.layout.fragment_provider_config) {
             field.setSelection(cursor.coerceIn(0, field.length()))
             binding.toggleKey.text = if (reveal) "隐藏" else "显示"
         }
+        binding.toggleKey.installPressScale(0.94f)
         listOf(
             binding.apiKeyInput to binding.apiKeyError,
             binding.modelNameInput to binding.modelNameError,
@@ -77,22 +78,28 @@ class ProviderConfigFragment : Fragment(R.layout.fragment_provider_config) {
                 testJob?.cancel()
                 binding.rowTest.isEnabled = true
                 binding.testResultText.text = "尚未测试"
-                binding.testResultText.setTextColor(requireContext().getColor(R.color.prefs_muted))
+                renderTestState("idle", "尚未测试")
             }
         }
 
         val willSelectOnSave = selectAfterSave || !alreadyConfigured
-        binding.btnSave.text = if (willSelectOnSave) "保存并设为当前" else "保存"
+        binding.btnSave.text = if (willSelectOnSave) "保存并设为当前" else "保存配置"
 
         binding.btnBack.setOnClickListener { parentFragmentManager.popBackStack() }
         binding.btnSave.setOnClickListener { save() }
         binding.rowTest.setOnClickListener { testConnection() }
-        binding.rowAdvanced.visibility =
-            if (provider.isCustom) View.GONE else View.VISIBLE
+        binding.btnTestBottom.setOnClickListener { testConnection() }
+        binding.btnSave.installPressScale()
+        binding.btnTestBottom.installPressScale()
+        binding.rowTest.installPressScale(0.98f)
+        binding.rowAdvanced.installPressScale(0.98f)
+        binding.apiKeyInput.installPressScale(0.99f)
+        binding.rowAdvanced.visibility = View.GONE
         binding.rowAdvanced.setOnClickListener {
             setAdvancedExpanded(!advancedExpanded, animate = true)
         }
         setAdvancedExpanded(advancedExpanded, animate = false)
+        renderTestState("idle", "尚未测试")
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
@@ -165,10 +172,7 @@ class ProviderConfigFragment : Fragment(R.layout.fragment_provider_config) {
             baseUrl = baseUrl
         )
         binding.rowTest.isEnabled = false
-        binding.testResultText.apply {
-            text = "正在测试…"
-            setTextColor(ContextCompat.getColor(requireContext(), R.color.text_secondary))
-        }
+        renderTestState("testing", "验证接口地址、模型名与 API Key。")
         testJob = viewLifecycleOwner.lifecycleScope.launch {
             val result = withContext(Dispatchers.IO) {
                 runCatching { LlmService.testConnection(active) }
@@ -176,22 +180,59 @@ class ProviderConfigFragment : Fragment(R.layout.fragment_provider_config) {
             if (_binding == null) return@launch
             binding.rowTest.isEnabled = true
             result.onSuccess {
-                showTestResult("连接正常", true)
+                renderTestState(
+                    "ok",
+                    "${provider.name} · ${binding.modelNameInput.text?.toString()?.trim().orEmpty()}"
+                )
             }.onFailure {
-                showTestResult(it.message?.take(80) ?: "连接失败", false)
+                renderTestState("error", it.message?.take(90) ?: "请检查 API Key 与接口地址")
             }
         }
     }
 
-    private fun showTestResult(message: String, success: Boolean) {
-        val color = ContextCompat.getColor(
-            requireContext(),
-            if (success) R.color.theme_blue else R.color.danger
-        )
-        binding.testResultText.apply {
-            text = message
-            setTextColor(color)
+    private fun renderTestState(state: String, detail: String) {
+        val context = requireContext()
+        val title: String
+        val icon: String
+        val titleColor: Int
+        val tileDrawable: Int
+        when (state) {
+            "testing" -> {
+                title = "正在测试连接…"
+                icon = "↻"
+                titleColor = R.color.theme_blue
+                tileDrawable = R.drawable.bg_connection_testing
+            }
+            "ok" -> {
+                title = "连接正常"
+                icon = "✓"
+                titleColor = R.color.mint
+                tileDrawable = R.drawable.bg_connection_ok
+            }
+            "error" -> {
+                title = "连接失败"
+                icon = "!"
+                titleColor = R.color.coral
+                tileDrawable = R.drawable.bg_connection_error
+            }
+            else -> {
+                title = "测试连接"
+                icon = "↻"
+                titleColor = R.color.text_secondary
+                tileDrawable = R.drawable.bg_card_press
+            }
         }
+        binding.rowTest.setBackgroundResource(tileDrawable)
+        binding.testIconText.text = icon
+        binding.testIconText.setTextColor(ContextCompat.getColor(context, titleColor))
+        binding.testIconText.background = null
+        binding.testResultText.text = if (state == "idle") detail else "$title\n$detail"
+        binding.testResultText.setTextColor(
+            ContextCompat.getColor(
+                context,
+                if (state == "error") R.color.coral else R.color.text_secondary
+            )
+        )
     }
 
     override fun onDestroyView() {

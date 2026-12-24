@@ -1,9 +1,18 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="theme_blue">#1E75E8</color>
+    <color name="theme_blue">#176BFF</color>
+    <color name="dock_blue">#1E75E8</color>
     <color name="theme_blue_light">#E5F1FF</color>
+    <color name="platform_selected_stroke">#47176BFF</color>
     <color name="page_bg">#F3F1EB</color>
+    <color name="page_top">#F6F4EF</color>
     <color name="white">#FFFFFF</color>
+    <color name="surface">#FFFFFF</color>
+    <color name="surface_solid">#FFFEFA</color>
+    <color name="surface_muted">#EAE8E2</color>
+    <color name="surface_muted_2">#E1DFD8</color>
+    <color name="glass_sheet">#F7FCFBF7</color>
+    <color name="glass_sheet_border">#E6FFFFFF</color>
     <color name="text_primary">#1C1C1E</color>
     <color name="text_secondary">#767676</color>
     <color name="text_tertiary">#C7C7CC</color>
@@ -12,8 +21,36 @@
     <color name="input_stroke">#D1D1D6</color>
     <color name="danger">#FF3B30</color>
     <color name="transparent">#00000000</color>
-    <color name="income">#168458</color>
+    <color name="income">#12A67D</color>
+    <color name="mint">#12A67D</color>
+    <color name="mint_soft">#E1F6EE</color>
+    <color name="coral">#F05D58</color>
+    <color name="coral_soft">#FFEBE9</color>
+    <color name="gold">#DFA129</color>
+    <color name="gold_soft">#FBF0DA</color>
+    <color name="violet">#775FF2</color>
+    <color name="violet_soft">#EEEAFF</color>
+    <color name="teal">#138EA2</color>
+    <color name="teal_soft">#E1F4F7</color>
+    <color name="night">#0F2032</color>
+    <color name="night_2">#173753</color>
+    <color name="night_text">#FFFFFF</color>
+    <color name="model_card_start">#173451</color>
+    <color name="model_card_end">#0F2032</color>
+    <color name="provider_deepseek_start">#4C8DFF</color>
+    <color name="provider_deepseek_end">#2465E6</color>
+    <color name="provider_kimi_start">#1A293A</color>
+    <color name="provider_kimi_end">#101B28</color>
+    <color name="provider_yuanbao_start">#28B493</color>
+    <color name="provider_yuanbao_end">#11886C</color>
+    <color name="provider_custom_start">#8E7BFF</color>
+    <color name="provider_custom_end">#6650DB</color>
+    <color name="blue_soft">#E7EFFF</color>
     <color name="dock_dim">#4A4A4E</color>
     <color name="glass_white">#CCFFFFFF</color>
     <color name="glass_surface">#A6FFFFFF</color>
+    <color name="hero_secondary">#B9C7D7</color>
+    <color name="hero_tertiary">#AEC0D4</color>
+    <color name="switch_thumb_off">#FFFFFF</color>
+    <color name="switch_track_off">#D1D1D6</color>
 </resources>

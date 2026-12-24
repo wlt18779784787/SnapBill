@@ -13,6 +13,7 @@ data class PaymentApp(
 object PaymentApps {
     const val WECHAT = "com.tencent.mm"
     const val ALIPAY = "com.eg.android.AlipayGphone"
+    const val UNIONPAY = "com.unionpay"
     const val TAOBAO = "com.taobao.taobao"
     const val DOUYIN = "com.ss.android.ugc.aweme"
     const val PINDUODUO = "com.xunmeng.pinduoduo"
@@ -28,17 +29,19 @@ object PaymentApps {
     )
 
     val PAGE_DEFAULTS: List<PaymentApp> = listOf(
-        PaymentApp(TAOBAO, "淘宝"),
+        PaymentApp(WECHAT, "微信", isGateway = true),
+        PaymentApp(ALIPAY, "支付宝", isGateway = true),
+        PaymentApp(UNIONPAY, "云闪付"),
+        PaymentApp(MEITUAN, "美团"),
+        PaymentApp(JD, "京东"),
         PaymentApp(DOUYIN, "抖音"),
         PaymentApp(PINDUODUO, "拼多多"),
-        PaymentApp(JD, "京东"),
-        PaymentApp(MEITUAN, "美团"),
-        PaymentApp(DIANPING, "大众点评"),
-        PaymentApp(XIAOHONGSHU, "小红书"),
-        PaymentApp(ELEME, "饿了么")
+        PaymentApp(TAOBAO, "淘宝")
     )
 
-    private val ALL = GATEWAYS + PAGE_DEFAULTS
+    val LEGACY_DEFAULTS: Set<String> = setOf(DIANPING, XIAOHONGSHU, ELEME)
+
+    private val ALL = (GATEWAYS + PAGE_DEFAULTS).distinctBy { it.packageName }
 
     fun find(packageName: String): PaymentApp? =
         ALL.firstOrNull { it.packageName == packageName }

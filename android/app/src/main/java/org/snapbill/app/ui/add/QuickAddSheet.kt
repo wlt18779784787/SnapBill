@@ -4,7 +4,6 @@ import android.graphics.Color
 import android.os.Build
 import android.os.Bundle
 import android.view.LayoutInflater
-import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
 import android.view.WindowManager
@@ -28,6 +27,7 @@ import org.snapbill.app.databinding.SheetQuickAddBinding
 import org.snapbill.app.util.TimeUtils
 import org.snapbill.app.util.categoryIcon
 import org.snapbill.app.util.color
+import org.snapbill.app.util.installPressScale
 import org.snapbill.app.util.tint
 import kotlin.math.roundToLong
 
@@ -35,7 +35,6 @@ class QuickAddSheet : BottomSheetDialogFragment() {
 
     private var _binding: SheetQuickAddBinding? = null
     private val binding get() = _binding!!
-
     private var selectedCategory = "餐饮"
     private var isSaving = false
     private val categoryTiles = mutableListOf<Pair<String, ItemQuickCategoryBinding>>()
@@ -52,34 +51,22 @@ class QuickAddSheet : BottomSheetDialogFragment() {
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
         selectedCategory = savedInstanceState?.getString(STATE_CATEGORY) ?: "餐饮"
-        binding.root.minimumHeight = (resources.displayMetrics.heightPixels * 0.56f).toInt()
         ViewCompat.setOnApplyWindowInsetsListener(binding.root) { target, insets ->
             val bottom = maxOf(
                 insets.getInsets(WindowInsetsCompat.Type.systemBars()).bottom,
                 insets.getInsets(WindowInsetsCompat.Type.ime()).bottom
             )
             target.setPadding(
-                target.paddingLeft,
-                target.paddingTop,
-                target.paddingRight,
-                dp(18) + bottom
+                target.paddingLeft, target.paddingTop, target.paddingRight, dp(18) + bottom
             )
             insets
         }
-
         binding.closeButton.setOnClickListener { dismiss() }
-        installPressScale(binding.saveButton)
-        installPressScale(binding.scanAction, binding.textAction)
-
-        binding.scanAction.setOnClickListener {
-            openFullAddFlow(image = true)
-        }
-        binding.textAction.setOnClickListener {
-            openFullAddFlow(image = false)
-        }
-        binding.amountInput.doAfterTextChanged {
-            binding.amountError.visibility = View.GONE
-        }
+        listOf(binding.closeButton, binding.saveButton, binding.scanAction, binding.textAction)
+            .forEach { it.installPressScale(if (it === binding.closeButton) 0.92f else 0.96f) }
+        binding.scanAction.setOnClickListener { openFullAddFlow(image = true) }
+        binding.textAction.setOnClickListener { openFullAddFlow(image = false) }
+        binding.amountInput.doAfterTextChanged { binding.amountError.visibility = View.GONE }
         binding.noteInput.setOnEditorActionListener { _, actionId, _ ->
             if (actionId == EditorInfo.IME_ACTION_DONE) {
                 save()
@@ -89,7 +76,6 @@ class QuickAddSheet : BottomSheetDialogFragment() {
             }
         }
         binding.saveButton.setOnClickListener { save() }
-
         renderCategories()
     }
 
@@ -102,7 +88,7 @@ class QuickAddSheet : BottomSheetDialogFragment() {
         bottomSheet.setBackgroundColor(Color.TRANSPARENT)
         sheet.behavior.apply {
             isFitToContents = false
-            halfExpandedRatio = 0.68f
+            halfExpandedRatio = 0.7f
             skipCollapsed = true
             state = BottomSheetBehavior.STATE_HALF_EXPANDED
             isDraggable = !isSaving
@@ -121,40 +107,39 @@ class QuickAddSheet : BottomSheetDialogFragment() {
     }
 
     private fun renderCategories() {
-        val quickCategories = listOf("餐饮", "交通", "购物", "其他")
         categoryTiles.clear()
         binding.categoryContainer.removeAllViews()
-        quickCategories.forEach { category ->
+        listOf("餐饮", "交通", "购物", "其他").forEach { category ->
             val tile = ItemQuickCategoryBinding.inflate(
                 layoutInflater, binding.categoryContainer, false
             )
-            val params = tile.root.layoutParams as? ViewGroup.LayoutParams
-                ?: ViewGroup.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT)
+            val params = tile.root.layoutParams as? android.widget.LinearLayout.LayoutParams
+                ?: android.widget.LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT)
             params.width = 0
-            params.height = ViewGroup.LayoutParams.WRAP_CONTENT
-            if (params is android.widget.LinearLayout.LayoutParams) params.weight = 1f
+            params.weight = 1f
             tile.root.layoutParams = params
             tile.categoryIcon.setImageResource(categoryIcon(category))
             tile.categoryName.text = category
             tile.root.setOnClickListener {
-                if (isSaving) return@setOnClickListener
-                selectedCategory = category
-                updateCategoryTiles()
+                if (!isSaving) {
+                    selectedCategory = category
+                    updateCategoryTiles()
+                }
             }
+            tile.root.installPressScale(0.94f)
             binding.categoryContainer.addView(tile.root)
-            categoryTiles.add(category to tile)
+            categoryTiles += category to tile
         }
         updateCategoryTiles()
     }
 
     private fun updateCategoryTiles() {
-        val context = requireContext()
         categoryTiles.forEach { (category, tile) ->
             val selected = category == selectedCategory
             tile.root.isSelected = selected
-            tile.categoryIcon.tint(if (selected) R.color.white else R.color.text_secondary)
+            tile.categoryIcon.tint(if (selected) R.color.theme_blue else R.color.text_secondary)
             tile.categoryName.setTextColor(
-                context.color(if (selected) R.color.white else R.color.text_primary)
+                requireContext().color(if (selected) R.color.theme_blue else R.color.text_primary)
             )
         }
     }
@@ -162,14 +147,9 @@ class QuickAddSheet : BottomSheetDialogFragment() {
     private fun save() {
         if (isSaving) return
         binding.amountError.visibility = View.GONE
-        val raw = binding.amountInput.text?.toString()?.trim().orEmpty()
-        val parsed = raw.toDoubleOrNull()
+        val parsed = binding.amountInput.text?.toString()?.trim()?.toDoubleOrNull()
         if (parsed == null || !parsed.isFinite() || parsed <= 0.0) {
             showAmountError("请输入大于 0 的金额")
-            return
-        }
-        if (parsed > MAX_AMOUNT) {
-            showAmountError("金额过大")
             return
         }
         val amount = (parsed * 100.0).roundToLong() / 100.0
@@ -177,7 +157,10 @@ class QuickAddSheet : BottomSheetDialogFragment() {
             showAmountError("金额至少为 0.01 元")
             return
         }
-
+        if (amount > MAX_AMOUNT) {
+            showAmountError("金额过大")
+            return
+        }
         val draft = Bill(
             amount = amount,
             type = "expense",
@@ -196,6 +179,7 @@ class QuickAddSheet : BottomSheetDialogFragment() {
                 }
                 if (host != null && !host.isFinishing && !host.isDestroyed) {
                     dismissAllowingStateLoss()
+                    parentFragmentManager.setFragmentResult(MainActivity.KEY_BILLS_CHANGED, Bundle.EMPTY)
                     host.onBillSaved(saved)
                 } else {
                     dismissAllowingStateLoss()
@@ -231,22 +215,7 @@ class QuickAddSheet : BottomSheetDialogFragment() {
         }
     }
 
-    private fun installPressScale(vararg views: View) {
-        views.forEach { view ->
-            view.setOnTouchListener { target, event ->
-                when (event.actionMasked) {
-                    MotionEvent.ACTION_DOWN ->
-                        target.animate().scaleX(0.97f).scaleY(0.97f).setDuration(90).start()
-                    MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL ->
-                        target.animate().scaleX(1f).scaleY(1f).setDuration(150).start()
-                }
-                false
-            }
-        }
-    }
-
-    private fun dp(value: Int): Int =
-        (value * resources.displayMetrics.density).toInt()
+    private fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()
 
     override fun onDestroyView() {
         categoryTiles.clear()

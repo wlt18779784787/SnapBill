@@ -1,31 +1,32 @@
 package org.snapbill.app.ui.export
 
 import android.Manifest
+import android.content.Intent
 import android.content.pm.PackageManager
+import android.net.Uri
 import android.os.Build
 import android.os.Bundle
-import android.view.LayoutInflater
 import android.view.View
-import android.view.ViewGroup
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.ContextCompat
+import androidx.core.content.FileProvider
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.lifecycleScope
-import androidx.recyclerview.widget.GridLayoutManager
-import androidx.recyclerview.widget.RecyclerView
-import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.snapbill.app.R
+import org.snapbill.app.data.Bill
 import org.snapbill.app.data.BillService
 import org.snapbill.app.data.Period
 import org.snapbill.app.data.PeriodMode
 import org.snapbill.app.databinding.FragmentExportBinding
-import org.snapbill.app.databinding.ItemPeriodCellBinding
+import org.snapbill.app.ui.period.DateTimePickerSheet
 import org.snapbill.app.util.ExcelExporter
 import org.snapbill.app.util.formatMoney
+import org.snapbill.app.util.installPressScale
 import org.snapbill.app.util.showSnackbar
+import java.io.File
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Date
@@ -37,198 +38,118 @@ class ExportFragment : Fragment(R.layout.fragment_export) {
     private val binding get() = _binding!!
 
     private var mode = PeriodMode.MONTH
-    private var displayedYear: Int = Calendar.getInstance().get(Calendar.YEAR)
-    private val selectedMonths = HashMap<Int, MutableSet<Int>>()
-    private val selectedYears = LinkedHashSet<Int>()
-    private var availableYears: List<Int> = emptyList()
-    private var visibleYears: List<Int> = emptyList()
-
-    private var monthAdapter: CellAdapter? = null
-    private var yearAdapter: CellAdapter? = null
+    private var customStart = ""
+    private var customEnd = ""
     private var isExporting = false
+    private var lastExport: ExcelExporter.SavedExport? = null
+    private var pendingExportDateStart = true
 
     private val writePermissionLauncher = registerForActivityResult(
         ActivityResultContracts.RequestPermission()
     ) { granted ->
-        if (granted) {
-            val periods = currentPeriods()
-            if (periods.isNotEmpty()) performExport(periods) else updateSummary()
-        } else if (_binding != null) {
+        if (granted) startExport() else if (_binding != null) {
             showSnackbar(binding.root, "没有存储权限，无法保存到下载目录")
         }
     }
 
-    override fun onCreateView(
-        inflater: LayoutInflater,
-        container: ViewGroup?,
-        savedInstanceState: Bundle?
-    ): View {
-        _binding = FragmentExportBinding.inflate(inflater, container, false)
-        return binding.root
-    }
-
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
-        isExporting = false
-
+        _binding = FragmentExportBinding.bind(view)
         val now = Calendar.getInstance()
-        displayedYear = now.get(Calendar.YEAR)
-        selectedMonths[displayedYear] = mutableSetOf(now.get(Calendar.MONTH) + 1)
-        selectedYears.add(displayedYear)
-
-        val years = LinkedHashSet<Int>()
-        years.addAll(BillService.getBillYears())
-        years.add(displayedYear)
-        availableYears = years.sortedDescending()
-        visibleYears = availableYears
+        customStart = formatDate(now)
+        customEnd = formatDate(now)
+        binding.monthChoiceSubtitle.text =
+            "${now.get(Calendar.YEAR)} 年 ${now.get(Calendar.MONTH) + 1} 月 · 推荐"
+        binding.yearChoiceSubtitle.text =
+            "${now.get(Calendar.YEAR)} 年 1 月 1 日至今天"
 
         binding.btnBack.setOnClickListener { parentFragmentManager.popBackStack() }
-
-        monthAdapter = CellAdapter(
-            labels = (1..12).map { "${it}月" },
-            isSelected = { position ->
-                selectedMonths[displayedYear]?.contains(position + 1) == true
-            },
-            onClick = { position ->
-                if (isExporting) return@CellAdapter
-                val month = position + 1
-                val set = selectedMonths.getOrPut(displayedYear) { mutableSetOf() }
-                if (!set.add(month)) set.remove(month)
-                if (set.isEmpty()) selectedMonths.remove(displayedYear)
-                monthAdapter?.notifyDataSetChanged()
-                updateSummary()
-            }
-        )
-        binding.monthGrid.layoutManager = GridLayoutManager(requireContext(), 4)
-        binding.monthGrid.adapter = monthAdapter
-
-        yearAdapter = CellAdapter(
-            labels = visibleYears.map { "${it}年" },
-            isSelected = { position -> visibleYears[position] in selectedYears },
-            onClick = { position ->
-                if (isExporting) return@CellAdapter
-                val year = visibleYears[position]
-                if (!selectedYears.add(year)) selectedYears.remove(year)
-                yearAdapter?.notifyDataSetChanged()
-                updateSummary()
-            }
-        )
-        binding.yearGrid.layoutManager = GridLayoutManager(requireContext(), 3)
-        binding.yearGrid.adapter = yearAdapter
-
-        binding.modeSegment.setItems(listOf("按月", "按年"))
-        binding.modeSegment.setSelectedIndex(0, animate = false)
-        binding.modeSegment.onSelectionChanged = { index ->
-            val newMode = if (index == 1) PeriodMode.YEAR else PeriodMode.MONTH
-            if (mode != newMode) {
-                mode = newMode
-                applyMode()
-            }
+        binding.monthChoice.setOnClickListener { setMode(PeriodMode.MONTH) }
+        binding.yearChoice.setOnClickListener { setMode(PeriodMode.YEAR) }
+        binding.customChoice.setOnClickListener {
+            setMode(PeriodMode.CUSTOM)
+            binding.customDateRow.visibility = View.VISIBLE
         }
-
-        binding.btnPrevYear.setOnClickListener {
-            displayedYear -= 1
-            updateYearViews()
+        binding.startDate.setOnClickListener { chooseDate(true) }
+        binding.endDate.setOnClickListener { chooseDate(false) }
+        parentFragmentManager.setFragmentResultListener(
+            DateTimePickerSheet.REQUEST_KEY, viewLifecycleOwner
+        ) { _, bundle ->
+            val picked = bundle.getString(DateTimePickerSheet.RESULT_DATE).orEmpty()
+            if (picked.isBlank()) return@setFragmentResultListener
+            if (pendingExportDateStart) customStart = picked else customEnd = picked
+            if (customStart > customEnd) {
+                if (pendingExportDateStart) customEnd = customStart else customStart = customEnd
+            }
+            setMode(PeriodMode.CUSTOM)
         }
-        binding.btnNextYear.setOnClickListener {
-            displayedYear += 1
-            updateYearViews()
-        }
-        binding.btnSelectAll.setOnClickListener { toggleSelectAll(true) }
-        binding.btnClearSelection.setOnClickListener { toggleSelectAll(false) }
-        binding.btnExport.setOnClickListener { export() }
-
-        applyMode()
+        binding.btnExport.setOnClickListener { requestExport() }
+        binding.btnOpen.setOnClickListener { openExport() }
+        binding.btnShare.setOnClickListener { shareExport() }
+        listOf(
+            binding.btnBack, binding.monthChoice, binding.yearChoice, binding.customChoice,
+            binding.startDate, binding.endDate, binding.btnExport, binding.btnOpen, binding.btnShare
+        ).forEach { it.installPressScale(0.97f) }
+        setMode(PeriodMode.MONTH)
     }
 
-    private fun applyMode() {
-        val isMonth = mode == PeriodMode.MONTH
-        binding.monthPanel.visibility = if (isMonth) View.VISIBLE else View.GONE
-        binding.yearGrid.visibility = if (isMonth) View.GONE else View.VISIBLE
-        if (isMonth) {
-            updateYearViews()
-        } else {
-            yearAdapter?.notifyDataSetChanged()
-        }
+    private fun setMode(newMode: PeriodMode) {
+        mode = newMode
+        lastExport = null
+        binding.monthChoice.isSelected = mode == PeriodMode.MONTH
+        binding.yearChoice.isSelected = mode == PeriodMode.YEAR
+        binding.customChoice.isSelected = mode == PeriodMode.CUSTOM
+        binding.monthRadio.text = if (mode == PeriodMode.MONTH) "●" else "○"
+        binding.yearRadio.text = if (mode == PeriodMode.YEAR) "●" else "○"
+        binding.customRadio.text = if (mode == PeriodMode.CUSTOM) "●" else "○"
+        binding.customDateRow.visibility =
+            if (mode == PeriodMode.CUSTOM) View.VISIBLE else View.GONE
         updateSummary()
     }
 
-    private fun updateYearViews() {
-        binding.yearText.text = "${displayedYear}年"
-        monthAdapter?.notifyDataSetChanged()
+    private fun currentPeriod(): Period = when (mode) {
+        PeriodMode.MONTH -> Period.current(PeriodMode.MONTH)
+        PeriodMode.YEAR -> Period.current(PeriodMode.YEAR)
+        PeriodMode.CUSTOM -> Period.custom(customStart, customEnd)
+        else -> Period.current(PeriodMode.MONTH)
     }
 
-    private fun toggleSelectAll(selectAll: Boolean) {
-        if (isExporting) return
-        if (mode == PeriodMode.MONTH) {
-            if (selectAll) {
-                selectedMonths[displayedYear] = (1..12).toMutableSet()
-            } else {
-                selectedMonths.remove(displayedYear)
-            }
-            monthAdapter?.notifyDataSetChanged()
-        } else {
-            if (selectAll) {
-                selectedYears.addAll(visibleYears)
-            } else {
-                selectedYears.clear()
-            }
-            yearAdapter?.notifyDataSetChanged()
-        }
-        updateSummary()
-    }
-
-    private fun currentPeriods(): List<Period> = when (mode) {
-        PeriodMode.MONTH -> selectedMonths.entries
-            .flatMap { (year, months) ->
-                months.map { month -> Period(PeriodMode.MONTH, year, month) }
-            }
-            .sortedWith(compareBy<Period>({ it.year }, { it.month }))
-        PeriodMode.YEAR -> selectedYears
-            .sorted()
-            .map { year -> Period(PeriodMode.YEAR, year, 1) }
-    }
-
-    private fun selectionLabel(periods: List<Period>): String = when (mode) {
-        PeriodMode.MONTH -> periods
-            .groupBy { it.year }
-            .toSortedMap()
-            .entries
-            .joinToString("；") { (year, list) ->
-                val months = list.map { it.month }.distinct().sorted()
-                if (months.size == 12) "${year}年全年"
-                else "${year}年" + months.joinToString("、") { "${it}月" }
-            }
-        PeriodMode.YEAR -> periods
-            .map { it.year }
-            .distinct()
-            .sorted()
-            .joinToString("、") { "${it}年" }
-    }
+    private fun currentBills(): List<Bill> =
+        BillService.getBillsByPeriod(currentPeriod())
 
     private fun updateSummary() {
-        val periods = currentPeriods()
-        if (periods.isEmpty()) {
-            binding.selectedRangeText.text = "未选择"
-            binding.selectionSummaryText.text =
-                if (mode == PeriodMode.MONTH) "请选择要导出的月份" else "请选择要导出的年份"
-            binding.btnExport.isEnabled = false
-            return
-        }
-        binding.selectedRangeText.text = selectionLabel(periods)
-        val bills = BillService.getBillsForPeriods(periods)
+        val bills = currentBills()
         val expense = bills.filter { it.type == "expense" }.sumOf { it.amount }
-        val income = bills.filter { it.type == "income" }.sumOf { it.amount }
-        binding.selectionSummaryText.text =
-            "共 ${bills.size} 笔 · 支出 ${formatMoney(expense)} · 收入 ${formatMoney(income)}"
-        binding.btnExport.isEnabled = !isExporting
+        binding.countStat.text = "${bills.size} 笔"
+        binding.expenseStat.text = formatMoney(expense)
+        binding.customRangeText.text =
+            if (mode == PeriodMode.CUSTOM) "$customStart 至 $customEnd"
+            else "选择起止日期和包含的分类"
+        val range = currentPeriod().label()
+        val ready = lastExport != null && !isExporting
+        binding.readyCard.visibility = if (ready) View.VISIBLE else View.GONE
+        binding.btnOpen.visibility = if (ready) View.VISIBLE else View.GONE
+        binding.openGap.visibility = if (ready) View.VISIBLE else View.GONE
+        binding.btnShare.visibility = if (ready) View.VISIBLE else View.GONE
+        binding.btnExport.visibility = if (ready) View.GONE else View.VISIBLE
+        binding.btnExport.isEnabled = bills.isNotEmpty() && !isExporting
+        binding.btnExport.text = when {
+            isExporting -> "正在生成…"
+            bills.isEmpty() -> "当前范围没有账单"
+            else -> "导出 Excel"
+        }
+        lastExport?.let {
+            binding.readyFileName.text =
+                "${it.fileName} · ${String.format(Locale.US, "%.1f KB", it.sizeBytes / 1024.0)}"
+        }
+        binding.exportError.visibility = View.GONE
+        if (bills.isNotEmpty() && range.isNotBlank()) binding.exportError.text = ""
     }
 
-    private fun export() {
+    private fun requestExport() {
         if (isExporting) return
-        val periods = currentPeriods()
-        if (periods.isEmpty()) {
-            showSnackbar(binding.root, "请先选择要导出的时间范围")
+        if (currentBills().isEmpty()) {
+            showSnackbar(binding.root, "当前范围没有可导出的账单")
             return
         }
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q &&
@@ -239,77 +160,107 @@ class ExportFragment : Fragment(R.layout.fragment_export) {
             writePermissionLauncher.launch(Manifest.permission.WRITE_EXTERNAL_STORAGE)
             return
         }
-        performExport(periods)
+        startExport()
     }
 
-    private fun performExport(periods: List<Period>) {
+    private fun startExport() {
         if (isExporting) return
+        val period = currentPeriod()
         isExporting = true
-        binding.btnExport.isEnabled = false
-        binding.btnExport.text = "正在导出…"
-
-        val label = selectionLabel(periods)
+        lastExport = null
+        updateSummary()
         val appContext = requireContext().applicationContext
         val fileName = "秒记账单_" +
             SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US).format(Date()) + ".xlsx"
-
         viewLifecycleOwner.lifecycleScope.launch {
             try {
-                val result = withContext(Dispatchers.IO) {
-                    val bills = BillService.getBillsForPeriods(periods)
-                    val bytes = ExcelExporter.buildBytes(bills, label)
-                    val path = ExcelExporter.saveToDownloads(appContext, fileName, bytes)
-                    path to bills.size
+                val saved = withContext(Dispatchers.IO) {
+                    val bills = BillService.getBillsByPeriod(period)
+                    val bytes = ExcelExporter.buildBytes(bills, period.label())
+                    val result = ExcelExporter.saveToDownloads(appContext, fileName, bytes)
+                    result
                 }
                 if (_binding == null) return@launch
                 isExporting = false
-                binding.btnExport.text = "导出为 Excel"
+                lastExport = saved
                 updateSummary()
-                MaterialAlertDialogBuilder(requireContext())
-                    .setTitle("导出成功")
-                    .setMessage("已保存到：\n${result.first}\n\n共导出 ${result.second} 笔账单")
-                    .setPositiveButton("好的", null)
-                    .show()
             } catch (e: Exception) {
                 if (_binding == null) return@launch
                 isExporting = false
-                binding.btnExport.text = "导出为 Excel"
                 updateSummary()
-                showSnackbar(binding.root, "导出失败：${e.message ?: "未知错误"}")
+                binding.exportError.text = "导出失败：${e.message ?: "未知错误"}"
+                binding.exportError.visibility = View.VISIBLE
             }
         }
     }
 
-    override fun onDestroyView() {
-        super.onDestroyView()
-        binding.monthGrid.adapter = null
-        binding.yearGrid.adapter = null
-        monthAdapter = null
-        yearAdapter = null
-        _binding = null
+    private fun exportUri(): Uri? {
+        val saved = lastExport ?: return null
+        return saved.shareUri ?: saved.contentUri
     }
 
-    private class CellAdapter(
-        private val labels: List<String>,
-        private val isSelected: (Int) -> Boolean,
-        private val onClick: (Int) -> Unit
-    ) : RecyclerView.Adapter<CellAdapter.Holder>() {
-
-        class Holder(val binding: ItemPeriodCellBinding) : RecyclerView.ViewHolder(binding.root)
-
-        override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): Holder {
-            val binding = ItemPeriodCellBinding.inflate(
-                LayoutInflater.from(parent.context), parent, false
-            )
-            return Holder(binding)
+    private fun openExport() {
+        val uri = exportUri()
+        if (uri == null) {
+            showSnackbar(binding.root, "文件已保存在「下载/秒记」中")
+            return
         }
-
-        override fun onBindViewHolder(holder: Holder, position: Int) {
-            holder.binding.periodCell.text = labels[position]
-            holder.binding.periodCell.isSelected = isSelected(position)
-            holder.binding.periodCell.setOnClickListener { onClick(position) }
+        val intent = Intent(Intent.ACTION_VIEW).apply {
+            setDataAndType(uri, ExcelExporter.XLSX_MIME)
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
         }
+        runCatching { startActivity(intent) }.onFailure {
+            showSnackbar(binding.root, "没有可打开 Excel 的应用")
+        }
+    }
 
-        override fun getItemCount(): Int = labels.size
+    private fun shareExport() {
+        val uri = exportUri()
+        if (uri == null) {
+            showSnackbar(binding.root, "文件已保存在「下载/秒记」中")
+            return
+        }
+        val intent = Intent(Intent.ACTION_SEND).apply {
+            type = ExcelExporter.XLSX_MIME
+            putExtra(Intent.EXTRA_STREAM, uri)
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        }
+        runCatching {
+            startActivity(Intent.createChooser(intent, "分享账单"))
+        }.onFailure {
+            showSnackbar(binding.root, "无法打开分享面板")
+        }
+    }
+
+    private fun chooseDate(start: Boolean) {
+        pendingExportDateStart = start
+        val current = runCatching {
+            Calendar.getInstance().apply {
+                time = SimpleDateFormat(
+                    "yyyy-MM-dd",
+                    Locale.US
+                ).parse(if (start) customStart else customEnd) ?: Date()
+            }
+        }.getOrElse { Calendar.getInstance() }
+        DateTimePickerSheet.newInstance(
+            current.timeInMillis,
+            0,
+            0,
+            dateOnly = true
+        ).show(parentFragmentManager, "exportDatePicker")
+    }
+
+    private fun formatDate(calendar: Calendar): String =
+        String.format(
+            Locale.US,
+            "%04d-%02d-%02d",
+            calendar.get(Calendar.YEAR),
+            calendar.get(Calendar.MONTH) + 1,
+            calendar.get(Calendar.DAY_OF_MONTH)
+        )
+
+    override fun onDestroyView() {
+        super.onDestroyView()
+        _binding = null
     }
 }

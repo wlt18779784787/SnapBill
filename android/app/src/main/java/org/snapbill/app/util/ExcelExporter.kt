@@ -154,9 +154,28 @@ object ExcelExporter {
         return writeWorkbook(sheets)
     }
 
-    /** Saves the workbook to the public Downloads/秒记 folder and returns the display path. */
-    fun saveToDownloads(context: Context, fileName: String, bytes: ByteArray): String {
+    data class SavedExport(
+        val displayPath: String,
+        val contentUri: android.net.Uri?,
+        val shareUri: android.net.Uri?,
+        val fileName: String,
+        val sizeBytes: Int
+    )
+
+    /** Saves the workbook to Downloads and keeps a cache copy for FileProvider sharing. */
+    fun saveToDownloads(context: Context, fileName: String, bytes: ByteArray): SavedExport {
         val displayPath = "下载/秒记/$fileName"
+        val shareFile = File(context.cacheDir, "exports/$fileName").apply {
+            parentFile?.mkdirs()
+            writeBytes(bytes)
+        }
+        val shareUri = runCatching {
+            androidx.core.content.FileProvider.getUriForFile(
+                context,
+                "${context.packageName}.fileprovider",
+                shareFile
+            )
+        }.getOrNull()
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             val resolver = context.contentResolver
             val values = ContentValues().apply {
@@ -176,7 +195,7 @@ object ExcelExporter {
                 runCatching { resolver.delete(uri, null, null) }
                 throw e
             }
-            return displayPath
+            return SavedExport(displayPath, uri, shareUri, fileName, bytes.size)
         }
 
         val dir = File(
@@ -191,7 +210,7 @@ object ExcelExporter {
                 context, arrayOf(file.absolutePath), arrayOf(XLSX_MIME), null
             )
         }
-        return displayPath
+        return SavedExport(displayPath, shareUri, shareUri, fileName, bytes.size)
     }
 
     private fun header(text: String) = XlsxCell.Text(text, CELL_STYLE_HEADER)

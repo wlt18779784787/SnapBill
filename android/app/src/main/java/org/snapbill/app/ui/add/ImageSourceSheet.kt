@@ -7,6 +7,7 @@ import android.view.ViewGroup
 import androidx.core.os.bundleOf
 import com.google.android.material.bottomsheet.BottomSheetDialogFragment
 import org.snapbill.app.databinding.SheetImageSourceBinding
+import org.snapbill.app.util.installPressScale
 
 class ImageSourceSheet : BottomSheetDialogFragment() {
 
@@ -27,6 +28,8 @@ class ImageSourceSheet : BottomSheetDialogFragment() {
         binding.actionCamera.setOnClickListener { select("camera") }
         binding.actionGallery.setOnClickListener { select("gallery") }
         binding.actionCancel.setOnClickListener { dismiss() }
+        listOf(binding.actionCamera, binding.actionGallery, binding.actionCancel)
+            .forEach { it.installPressScale(0.97f) }
     }
 
     private fun select(source: String) {

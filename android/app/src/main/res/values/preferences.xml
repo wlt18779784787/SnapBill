@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <color name="prefs_bg">@color/page_bg</color>
-    <color name="prefs_muted">#757575</color>
-    <color name="prefs_line">#EEEEEE</color>
+    <color name="prefs_muted">@color/text_secondary</color>
+    <color name="prefs_line">@color/separator</color>
 
     <style name="PrefsPage">
         <item name="android:background">@color/prefs_bg</item>
@@ -39,11 +39,11 @@
     <style name="SwipeAction">
         <item name="android:layout_width">wrap_content</item>
         <item name="android:layout_height">match_parent</item>
-        <item name="android:minWidth">68dp</item>
+        <item name="android:minWidth">64dp</item>
         <item name="android:paddingStart">10dp</item>
         <item name="android:paddingEnd">10dp</item>
         <item name="android:gravity">center</item>
-        <item name="android:textSize">15sp</item>
+        <item name="android:textSize">11sp</item>
         <item name="android:textColor">@color/white</item>
         <item name="android:focusable">true</item>
     </style>

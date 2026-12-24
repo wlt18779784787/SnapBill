@@ -8,7 +8,8 @@ data class ModelProvider(
     val name: String,
     val defaultBaseUrl: String,
     val defaultModel: String,
-    val isCustom: Boolean = false
+    val isCustom: Boolean = false,
+    val supportsVision: Boolean = false
 )
 
 object ModelProviders {
@@ -28,20 +29,23 @@ object ModelProviders {
             id = KIMI,
             name = "Kimi",
             defaultBaseUrl = "https://api.moonshot.cn/v1",
-            defaultModel = "kimi-latest"
+            defaultModel = "kimi-latest",
+            supportsVision = true
         ),
         ModelProvider(
             id = YUANBAO,
             name = "腾讯元宝",
             defaultBaseUrl = "https://api.hunyuan.cloud.tencent.com/v1",
-            defaultModel = "hunyuan-vision"
+            defaultModel = "hunyuan-vision",
+            supportsVision = true
         ),
         ModelProvider(
             id = CUSTOM,
             name = "自定义",
             defaultBaseUrl = "",
             defaultModel = "",
-            isCustom = true
+            isCustom = true,
+            supportsVision = true
         )
     )
 

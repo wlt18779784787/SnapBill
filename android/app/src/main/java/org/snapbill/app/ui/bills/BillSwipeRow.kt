@@ -4,6 +4,7 @@ import android.animation.ValueAnimator
 import android.content.Context
 import android.graphics.Canvas
 import android.graphics.Path
+import android.view.HapticFeedbackConstants
 import android.util.AttributeSet
 import android.view.MotionEvent
 import android.view.View
@@ -24,6 +25,7 @@ class BillSwipeRow(context: Context, attrs: AttributeSet) : FrameLayout(context,
     private var originY = 0f
     private var initialOffset = 0f
     private var animator: ValueAnimator? = null
+    private var edgeNotified = false
     var onDrag: () -> Unit = {}
     var revealed = false
         private set
@@ -37,7 +39,7 @@ class BillSwipeRow(context: Context, attrs: AttributeSet) : FrameLayout(context,
 
     // clipToOutline cannot clip a partial set of corners on older Android releases.
     private fun updateClip() {
-        val radius = 16f * resources.displayMetrics.density
+        val radius = 20f * resources.displayMetrics.density
         val single = groupPosition == BillListItem.Row.SINGLE
         val top = if (single || groupPosition == BillListItem.Row.TOP) radius else 0f
         val bottom = if (single || groupPosition == BillListItem.Row.BOTTOM) radius else 0f
@@ -71,6 +73,7 @@ class BillSwipeRow(context: Context, attrs: AttributeSet) : FrameLayout(context,
                 if (abs(dx) > slop && abs(dx) > abs(event.y - originY) && (dx < 0 || initialOffset > 0)) {
                     parent.requestDisallowInterceptTouchEvent(true)
                     animator?.cancel()
+                    edgeNotified = false
                     onDrag()
                     move(initialOffset - dx)
                     return true
@@ -92,7 +95,13 @@ class BillSwipeRow(context: Context, attrs: AttributeSet) : FrameLayout(context,
     }
 
     private fun move(distance: Float) {
-        val offset = distance.coerceIn(0f, actions.width.toFloat())
+        val width = actions.width.toFloat().coerceAtLeast(1f)
+        val raw = distance.coerceAtLeast(0f)
+        val offset = if (raw <= width) raw else width + (raw - width) * 0.18f
+        if (raw >= width && !edgeNotified) {
+            edgeNotified = true
+            performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
+        }
         content.translationX = -offset
         // Let the icon slide away, then keep the title aligned to the row inset.
         val pinned = (offset - description.left + content.paddingLeft).coerceIn(0f, offset)

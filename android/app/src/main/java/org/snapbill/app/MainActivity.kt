@@ -2,6 +2,7 @@ package org.snapbill.app
 
 import android.os.Bundle
 import android.view.View
+import androidx.appcompat.app.AppCompatDelegate
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
@@ -27,6 +28,7 @@ class MainActivity : AppCompatActivity() {
     private var activeTab = 0
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        applyStoredTheme()
         super.onCreate(savedInstanceState)
         WindowCompat.setDecorFitsSystemWindows(window, false)
         binding = ActivityMainBinding.inflate(layoutInflater)
@@ -89,10 +91,33 @@ class MainActivity : AppCompatActivity() {
             )
             insets
         }
+        val dark = isDarkMode()
         WindowCompat.getInsetsController(window, window.decorView).apply {
-            isAppearanceLightStatusBars = true
-            isAppearanceLightNavigationBars = true
+            isAppearanceLightStatusBars = !dark
+            isAppearanceLightNavigationBars = !dark
         }
+    }
+
+    private fun isDarkMode(): Boolean = (resources.configuration.uiMode
+        and android.content.res.Configuration.UI_MODE_NIGHT_MASK) ==
+        android.content.res.Configuration.UI_MODE_NIGHT_YES
+
+    private fun applyStoredTheme() {
+        val prefs = getSharedPreferences("appearance", MODE_PRIVATE)
+        val mode = prefs.getInt("theme_mode", AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM)
+        AppCompatDelegate.setDefaultNightMode(mode)
+    }
+
+    fun toggleTheme() {
+        val prefs = getSharedPreferences("appearance", MODE_PRIVATE)
+        val current = prefs.getInt("theme_mode", AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM)
+        val next = if (current == AppCompatDelegate.MODE_NIGHT_YES) {
+            AppCompatDelegate.MODE_NIGHT_NO
+        } else {
+            AppCompatDelegate.MODE_NIGHT_YES
+        }
+        prefs.edit().putInt("theme_mode", next).apply()
+        AppCompatDelegate.setDefaultNightMode(next)
     }
 
     private fun returnToBills() {
@@ -130,15 +155,22 @@ class MainActivity : AppCompatActivity() {
         }
         supportFragmentManager.beginTransaction()
             .replace(R.id.fragmentContainer, fragment)
+            .setReorderingAllowed(true)
             .commit()
+        updateDockVisibility()
     }
 
     fun openDetail(fragment: Fragment) {
-        supportFragmentManager.beginTransaction()
-            .replace(R.id.fragmentContainer, fragment)
-            .addToBackStack(null)
-            .commit()
+        replaceContent(fragment)
         updateDockVisibility()
+    }
+
+    private fun replaceContent(fragment: Fragment, tag: String? = null) {
+        supportFragmentManager.beginTransaction()
+            .replace(R.id.fragmentContainer, fragment, tag)
+            .addToBackStack(null)
+            .setReorderingAllowed(true)
+            .commit()
     }
 
     fun openAddBill() {
@@ -146,7 +178,10 @@ class MainActivity : AppCompatActivity() {
     }
 
     fun openImageAddBill() {
-        openDetail(AddBillFragment.newInstance(autoPickImage = true))
+        if (supportFragmentManager.findFragmentByTag(TAG_IMAGE_ADD) == null) {
+            replaceContent(AddBillFragment.newInstance(autoPickImage = true), TAG_IMAGE_ADD)
+            updateDockVisibility()
+        }
     }
 
     private fun openQuickAddSheet() {
@@ -155,8 +190,11 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun updateDockVisibility() {
-        val root = supportFragmentManager.backStackEntryCount == 0
-        binding.liquidDock.visibility = if (root) View.VISIBLE else View.GONE
+        val current = supportFragmentManager.findFragmentById(R.id.fragmentContainer)
+        val isTabRoot = current is BillListFragment ||
+            current is InsightsFragment ||
+            current is SettingsFragment
+        binding.liquidDock.visibility = if (isTabRoot) View.VISIBLE else View.GONE
     }
 
     fun onBillSaved(bill: Bill) {
@@ -191,5 +229,6 @@ class MainActivity : AppCompatActivity() {
         const val EXTRA_OPEN_PENDING = "open_pending"
         private const val KEY_ACTIVE_TAB = "active_tab"
         private const val TAG_QUICK_ADD = "quick_add"
+        private const val TAG_IMAGE_ADD = "image_add"
     }
 }

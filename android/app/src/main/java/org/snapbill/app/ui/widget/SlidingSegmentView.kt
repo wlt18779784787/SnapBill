@@ -7,6 +7,7 @@ import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.RectF
 import android.graphics.Typeface
+import android.content.res.Configuration
 import android.util.AttributeSet
 import android.util.TypedValue
 import android.view.MotionEvent
@@ -31,6 +32,8 @@ class SlidingSegmentView @JvmOverloads constructor(
 
     private var items: List<String> = emptyList()
     private var thumbPosition = 0f
+    private var darkMode = (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==
+        Configuration.UI_MODE_NIGHT_YES
 
     var selectedIndex: Int = 0
         private set
@@ -45,12 +48,12 @@ class SlidingSegmentView @JvmOverloads constructor(
         color = Color.argb(26, 24, 39, 61)
     }
     private val thumbPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = Color.WHITE
+        color = if (isNightMode()) Color.rgb(36, 42, 50) else Color.WHITE
     }
     private val thumbStrokePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE
         strokeWidth = dp(0.6f)
-        color = Color.argb(28, 24, 39, 61)
+        color = ContextCompat.getColor(context, R.color.separator)
     }
     private val labelPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         textAlign = Paint.Align.CENTER
@@ -61,6 +64,8 @@ class SlidingSegmentView @JvmOverloads constructor(
 
     private val colorActive = ContextCompat.getColor(context, R.color.text_primary)
     private val colorInactive = ContextCompat.getColor(context, R.color.prefs_muted)
+    private val colorTrack = ContextCompat.getColor(context, R.color.fill_light)
+    private val colorThumbStroke = ContextCompat.getColor(context, R.color.separator)
 
     private var animator: ValueAnimator? = null
     private var downX = 0f
@@ -117,6 +122,20 @@ class SlidingSegmentView @JvmOverloads constructor(
         super.onSizeChanged(w, h, oldw, oldh)
         if (animator == null) thumbPosition = selectedIndex.toFloat()
     }
+
+    override fun onConfigurationChanged(newConfig: Configuration?) {
+        super.onConfigurationChanged(newConfig)
+        darkMode = ((newConfig?.uiMode ?: resources.configuration.uiMode) and
+            Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
+        trackPaint.color = colorTrack
+        thumbPaint.color = if (darkMode) Color.rgb(36, 42, 50) else Color.WHITE
+        thumbStrokePaint.color = colorThumbStroke
+        invalidate()
+    }
+
+    private fun isNightMode(): Boolean =
+        (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==
+            Configuration.UI_MODE_NIGHT_YES
 
     private fun animateThumbTo(target: Float) {
         animator?.cancel()

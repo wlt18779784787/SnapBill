@@ -14,6 +14,7 @@ import org.snapbill.app.databinding.ItemCategoryBinding
 import org.snapbill.app.databinding.SheetCategoryBinding
 import org.snapbill.app.util.categoryIcon
 import org.snapbill.app.util.color
+import org.snapbill.app.util.installPressScale
 import org.snapbill.app.util.tint
 
 class CategorySheet : BottomSheetDialogFragment() {
@@ -47,7 +48,7 @@ class CategorySheet : BottomSheetDialogFragment() {
             )
             dismiss()
         }
-        binding.categoryRecycler.layoutManager = GridLayoutManager(requireContext(), 4)
+        binding.categoryRecycler.layoutManager = GridLayoutManager(requireContext(), 3)
         binding.categoryRecycler.adapter = adapter
         binding.cancelText.setOnClickListener { dismiss() }
     }
@@ -76,6 +77,12 @@ class CategorySheet : BottomSheetDialogFragment() {
             val category = Categories.ALL[position]
             val isSelected = category == selected
             val context = holder.itemView.context
+            val density = context.resources.displayMetrics.density
+            val width = (context.resources.displayMetrics.widthPixels - dp(context, 48)) / 3
+            holder.itemView.layoutParams = holder.itemView.layoutParams.apply {
+                this.width = width
+                height = dp(context, 86)
+            }
             holder.binding.root.isSelected = isSelected
             holder.binding.catIcon.setImageResource(categoryIcon(category))
             holder.binding.catIcon.tint(
@@ -93,9 +100,13 @@ class CategorySheet : BottomSheetDialogFragment() {
                 }
                 onClick(category)
             }
+            holder.binding.root.installPressScale(0.94f)
         }
 
         override fun getItemCount(): Int = Categories.ALL.size
+
+        private fun dp(context: android.content.Context, value: Int): Int =
+            (value * context.resources.displayMetrics.density + 0.5f).toInt()
     }
 
     companion object {

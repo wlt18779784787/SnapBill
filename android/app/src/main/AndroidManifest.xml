@@ -15,6 +15,7 @@
         </intent>
         <package android:name="com.tencent.mm" />
         <package android:name="com.eg.android.AlipayGphone" />
+        <package android:name="com.unionpay" />
         <package android:name="com.taobao.taobao" />
         <package android:name="com.ss.android.ugc.aweme" />
         <package android:name="com.xunmeng.pinduoduo" />

@@ -1,44 +1,90 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout
-    xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:app="http://schemas.android.com/apk/res-auto" android:layout_width="match_parent" android:layout_height="wrap_content"
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
     android:orientation="vertical">
-    <View
-        android:id="@+id/divider"
-        style="@style/InsetDivider" android:layout_marginStart="64dp" />
+
     <LinearLayout
-        style="@style/GroupRow"
+        android:id="@+id/option"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginBottom="8dp"
+        android:background="@drawable/bg_model_row"
+        android:clickable="true"
+        android:focusable="true"
+        android:gravity="center_vertical"
         android:minHeight="68dp"
-        android:id="@+id/option">
+        android:orientation="horizontal"
+        android:paddingStart="14dp"
+        android:paddingEnd="14dp">
+
         <TextView
-            style="@style/ProviderBadge"
-            android:id="@+id/modelBadge" />
+            android:id="@+id/modelBadge"
+            android:layout_width="38dp"
+            android:layout_height="38dp"
+            android:background="@drawable/bg_category_tile"
+            android:gravity="center"
+            android:textColor="@color/theme_blue"
+            android:textSize="14sp"
+            android:textStyle="bold" />
+
         <ImageView
-            style="@style/ProviderBadge"
             android:id="@+id/manualIcon"
-            android:padding="7dp"
+            android:layout_width="38dp"
+            android:layout_height="38dp"
+            android:background="@drawable/bg_icon_tile"
+            android:contentDescription="@null"
+            android:padding="9dp"
             android:src="@drawable/ic_model_manual"
-            app:tint="@color/text_primary"
-            android:visibility="gone" />
-        <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
-            android:orientation="vertical"
-            android:paddingTop="10dp"
-            android:paddingBottom="10dp" android:layout_marginEnd="8dp">
-            <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:visibility="gone"
+            app:tint="@color/text_primary" />
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="12dp"
+            android:layout_weight="1"
+            android:orientation="vertical">
+
+            <TextView
                 android:id="@+id/modelName"
-                android:textSize="16sp"
-                android:textColor="@color/text_primary" />
-            <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
-                android:id="@+id/modelValue" android:layout_marginTop="2dp"
-                android:textSize="13sp"
-                android:textColor="@color/prefs_muted"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:textColor="@color/text_primary"
+                android:textSize="15sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/modelValue"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
+                android:ellipsize="end"
                 android:maxLines="1"
-                android:ellipsize="end" />
+                android:textColor="@color/text_secondary"
+                android:textSize="12sp" />
         </LinearLayout>
+
+        <TextView
+            android:id="@+id/modelPill"
+            android:layout_width="wrap_content"
+            android:layout_height="26dp"
+            android:background="@drawable/bg_budget_chip"
+            android:gravity="center"
+            android:paddingStart="8dp"
+            android:paddingEnd="8dp"
+            android:text="可看图"
+            android:textColor="@color/text_secondary"
+            android:textSize="10sp" />
+
         <ImageView
-            android:id="@+id/check" android:layout_width="23dp" android:layout_height="23dp"
-            android:src="@drawable/ic_check"
-            app:tint="@color/theme_blue"
-            android:contentDescription="@null" />
+            android:id="@+id/check"
+            android:layout_width="22dp"
+            android:layout_height="22dp"
+            android:layout_marginStart="7dp"
+            android:background="@drawable/bg_radio_dot"
+            android:contentDescription="@null"
+            android:scaleType="centerInside" />
     </LinearLayout>
 </LinearLayout>
